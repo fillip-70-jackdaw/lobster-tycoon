@@ -16,6 +16,7 @@
 - The last day is clear, and is called the Fourth of July. The showdown with Rick is still on
 
 ### Fixes
+- On phones the harbor screen shows the harbor again: the camera aims at the part above the panel (beside it in landscape), and the panel is shorter. Cast off is the main button in the morning, turning in after noon
 - After the season, "keep fishing" no longer turns the leaves orange behind the results
 
 ## 2026-12-22 — The four towns take their real shape
