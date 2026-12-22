@@ -45,7 +45,8 @@ else if(vMk<3.5){float sl=y/max(sqrt(max(0.,1.-nn.y*nn.y)),.25),q=sl/.25,row=flo
 else if(vMk<4.5){float q=y/.62,row=floor(q),t=fract(q),k=FADE(.3),c=u/1.45+hs(vec2(row,5.))*4.,e=fract(c);f=(.8+.32*hs(vec2(row,floor(c))))*(.9+.2*mix(.5,ns(vWP.xz*9.+y*7.),k));f*=1.-.42*k*max(step(t,.07),step(e,.03));}
 else if(vMk<5.5){float c=(abs(nn.y)>.9?vWP.x:u)/.24,e=fract(c),k=FADE(.16);f=(.84+.28*hs(vec2(floor(c),2.)))*(1.-.45*k*step(e,.08));f*=.88+.24*ns(vec2(u*7.,(abs(nn.y)>.9?vWP.z:y)*.7));}
 else if(vMk<6.5){float q=y/.13,row=floor(q),t=fract(q),k=FADE(.13),c=u/.36+mod(row,2.)*.5,e=fract(c);f=.76+.42*hs(vec2(row,floor(c)));b=mix(b*f,vec3(.62,.58,.53),k*.8*max(step(t,.14),step(e,.06)));f=1.;}
-else{f=.84+.2*fb(vWP.xz*.6)+.12*FADE(.1)*(ns(vWP.xz*14.)-.5);}
+else if(vMk<7.5){f=.84+.2*fb(vWP.xz*.6)+.12*FADE(.1)*(ns(vWP.xz*14.)-.5);}
+else{f=.8+.4*fb(vec2(u*.9,y*.8+vWP.z*.5));if(vMk<8.5)f*=.9+.2*mix(.5,ns(vWP.xz*8.+y*9.),FADE(.12));else f*=.94+.06*smoothstep(0.,.04,abs(fract(y/1.2)-.5));}
 if(vMk<2.5||(vMk>4.5&&vMk<5.5))f*=.86+.24*fb(vec2(u*.55+nn.x*3.,y*.16+nn.z*5.));
 diffuseColor.rgb=b*f;}`;
 // Windows are painted: white frame and sash bars, curtains or shelves behind, and the sky on the glass.
@@ -291,7 +292,7 @@ const clearOfTown = (x, z) => { // trees stay off the streets and roofs
 };
 const lots = [];
 const pane = (w, x, y, z, a, h, s) => { a /= 2; h /= 2; s ? w.quad(...(s > 0 ? [[x, y - h, z + a], [x, y - h, z - a], [x, y + h, z - a], [x, y + h, z + a]] : [[x, y - h, z - a], [x, y - h, z + a], [x, y + h, z + a], [x, y + h, z - a]]), '#fff') : w.quad([x - a, y - h, z], [x + a, y - h, z], [x + a, y + h, z], [x - a, y + h, z], '#fff'); };
-// ---------- Carpentry. Surfaces: 1 clapboard, 2 cedar shingle, 3 roof shingle, 4 cut granite, 5 boards, 6 brick, 7 road ----------
+// ---------- Carpentry. Surfaces: 1 clapboard, 2 cedar shingle, 3 roof shingle, 4 cut granite, 5 boards, 6 brick, 7 road, 8 rock, 9 concrete ----------
 const TRIM = '#f6f3ea', STONE = '#b3a69b', lamps = [];
 // a light that comes on at dusk, in the kit's own coordinates
 function glow(k, x, y, z, r, i, spill) { const p = new T.Vector3(x, y, z); if (k.m) p.applyMatrix4(k.m); lamps.push({ x: p.x, y: p.y, z: p.z, r, i, spill }); }
@@ -354,7 +355,7 @@ function chapel(k, w, W, D, H, sp, roof) {
   for (let i = -1; i <= 1; i++) for (const s of [-1, 1]) w.win(s * (W / 2 + .04), 2.6, i * D * .29, s * Math.PI / 2, 1.15, 2.9, 5, d() * .5); w.win(0, H + 1.6, z + 1.44, 0, 1.2, 1.9, 5, .1); door(k, w, 0, z + 1.4, '#6d2933', { hood: roof });
 }
 function sign(text, w, h, x, y, z, ry, bg, fg, font) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.fillStyle = bg || '#f7f3ea'; g.fillRect(0, 0, c.width, c.height); const v = rng(text.length * 7 + 1); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${v() < .5 ? '0,0,0' : '255,255,255'},.035)`; g.fillRect(0, v() * c.height, c.width, 1 + v() * 5); } g.strokeStyle = fg || '#1d2226'; g.lineWidth = 5; if (font !== 'bare') g.strokeRect(14, 14, c.width - 28, c.height - 28); g.fillStyle = fg || '#1d2226'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${c.height * .6}px Georgia,"Times New Roman",serif`; g.fillText(text, c.width / 2, c.height * .53, c.width * .9);
+  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.fillStyle = bg || '#f7f3ea'; g.fillRect(0, 0, c.width, c.height); const v = rng(text.length * 7 + 1); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${v() < .5 ? '0,0,0' : '255,255,255'},.035)`; g.fillRect(0, v() * c.height, c.width, 1 + v() * 5); } g.strokeStyle = fg || '#1d2226'; g.lineWidth = 5; if (font !== 'bare') g.strokeRect(14, 14, c.width - 28, c.height - 28); g.fillStyle = fg || '#1d2226'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = font === 'block' ? `900 ${c.height * .98}px Arial,Helvetica,sans-serif` : `700 ${c.height * .6}px Georgia,"Times New Roman",serif`; g.fillText(text, c.width / 2, c.height * (font === 'block' ? .55 : .53), c.width * .92);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const m = new T.Mesh(new T.PlaneGeometry(w, h), airy(new T.MeshStandardMaterial({ map: t, roughness: .8 }))); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
 }
 // Light from lamps and shop windows, baked once into a map that every surface in town reads after dusk.
@@ -372,16 +373,25 @@ function makeStonington() {
   const lot = (x, z, rad) => lots.push([x, z, rad]);
   const world = (x, z, f, a, b) => [wx_(x) + Math.cos(f) * a + Math.sin(f) * b, wz_(z) - Math.sin(f) * a + Math.cos(f) * b];
 
-  { // Stonington Opera House, 1912: green shingles, a white storefront at street level and a very big sign under the eaves
-    const x = -84, z = -6, f = .32, y = at(x, z, f), g = '#2b6152', d = '#3a3d3f', q = rng(1912), W = 11.6, D = 9.2, H = 14; solid(W, D); solid(10.4, 19.5, .3, -13.6);
-    k.as(4).box(W + .3, 4, D + .3, STONE, 0, -1.7, 0).as(2).box(W, H, D, g, 0, H / 2, 0).as(0); for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(.24, H, .24, '#234f43', a * (W / 2 - .06), H / 2, b * (D / 2 - .06)); k.box(W + .8, .3, D + .8, TRIM, 0, H + .1, 0).box(W + .4, .3, D + .4, TRIM, 0, H - .15, 0);
-    k.as(3); { const a = W / 2 + .5, b = D / 2 + .5, c = 1.2, v = H + 2.5, u = H + .25; k.quad([-a, u, b], [a, u, b], [c, v, 0], [-c, v, 0], d).quad([a, u, -b], [-a, u, -b], [-c, v, 0], [c, v, 0], d).tri([[a, u, b], [a, u, -b], [c, v, 0]], d).tri([[-a, u, -b], [-a, u, b], [-c, v, 0]], d); } k.as(1).box(1.4, 1.2, 1.4, '#e9e4d8', 0, H + 2.8, 0).as(3).add(new T.ConeGeometry(1.3, .9, 4), d, 0, H + 3.8, 0, 0, Math.PI / 4).as(0);
-    shopfront(k, w, W - .4, D / 2, 3.1, '#234f43', -1, 4); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) sash(k, w, s * W / 2, 1.9, (i - 1) * 2.7, s * Math.PI / 2, 1.1, 1.6, q);
-    for (const a of [-3.6, 0, 3.6]) sash(k, w, a, 5.6, D / 2, 0, .95, 1.6, q); for (const a of [-3.6, 3.6]) sash(k, w, a, 9, D / 2, 0, .95, 1.6, q); for (const s of [-1, 1]) for (const [a, b] of [[-2.4, 5.6], [2.2, 5.6], [-.4, 9]]) sash(k, w, s * W / 2, b, a, s * Math.PI / 2, .95, 1.6, q);
-    // the auditorium behind
-    k.m = w.m = k.m.clone().multiply(new T.Matrix4().makeTranslation(.3, 0, -D / 2 - 9)); walls(k, 10.2, 18, 7, g, 2); gable(k, 10.2, 18, 7, 3.4, g, 2, d); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) sash(k, w, s * 5.1, 4, -6.4 + i * 4.2, s * Math.PI / 2, .9, 2, q);
-    at(x, z, f); k.box(.12, 6, .12, '#e8e6df', 7.2, 3, 5.2).box(.05, .85, 1.4, '#a63d33', 7.2, 5.4, 6);
-    const p = world(x, z, f, 0, D / 2 + .08); sign('OPERA HOUSE', W - .6, 1.9, p[0], y + 12, p[1], f, '#f6f3ea', '#1d3b32'); for (const s of [-3.2, 3.2]) { k.box(.07, .07, .9, '#22272b', s, 13.4, D / 2 + .45).cyl(.2, .28, .24, 8, '#22272b', s, 13.35, D / 2 + .9); glow(k, s, 13.1, D / 2 + .9, 6, .7); } lot(x, z, 11); lot(x - 5, z - 14, 11);
+  { // Stonington Opera House, 1912, as it looks today: a nearly blank green wall, a huge painted sign, white clapboards below, all on granite ledge
+    const x = -84, z = -6, f = .32, y = at(x, z, f), g = '#24594a', d = '#3a3d3f', q = rng(1912), W = 12.4, D = 8, H = 12.4, L = 3.1, lattice = '#8d8a80'; solid(W, D);
+    k.as(4).box(W + .1, 4, D + .1, '#a89c92', 0, -1.95, 0).as(1).box(W - .06, L, D - .06, '#f7f5ee', 0, L / 2, 0).as(2).box(W, H - L, D, g, 0, L + (H - L) / 2, 0).as(0).box(W + 1, .16, D + 1, '#e9e7df', 0, H + .08, 0).as(3); { const a = W / 2 + .52, b = D / 2 + .52, u = H + .17, v = H + .95, c = 2.4; k.quad([-a, u, b], [a, u, b], [c, v, 0], [-c, v, 0], d).quad([a, u, -b], [-a, u, -b], [-c, v, 0], [c, v, 0], d).tri([[a, u, b], [a, u, -b], [c, v, 0]], d).tri([[-a, u, -b], [-a, u, b], [-c, v, 0]], d); } k.as(0);
+    for (const a of [-1, 1]) k.box(.16, L, .16, TRIM, a * (W / 2 - .04), L / 2, D / 2 - .04);
+    sash(k, w, -.6, 5.6, D / 2, 0, .95, 1.8, q); sash(k, w, -3, 1.5, D / 2, 0, .8, 1.5, q); sash(k, w, 5, 1.75, D / 2, 0, .85, 1.6, q); sash(k, w, W / 2, 6.3, .2, Math.PI / 2, .95, 1.8, q); sash(k, w, -W / 2, 5.6, 0, -Math.PI / 2, .95, 1.8, q); sash(k, w, W / 2, 1.75, .1, Math.PI / 2, .8, 1.5, q);
+    { const p = world(x, z, f, 0, D / 2 + .06); sign('OPERA HOUSE.', 11.2, 2.15, p[0], y + 9.7, p[1], f, '#f4f3ee', '#16191a', 'block'); }
+    for (const [a, b] of [[-.6, 7], [-3.6, 11.6], [3.6, 11.6]]) { k.box(.07, .07, .8, '#22272b', a, b, D / 2 + .4).cyl(.13, .22, .2, 8, '#22272b', a, b - .05, D / 2 + .8); glow(k, a, b - .3, D / 2 + .8, b > 8 ? 6 : 3, .7); }
+    { // the way in: double doors at the corner, a landing with green rails, and "Show Tonite"
+      const X = W / 2, Z = 2.35, G2 = '#24594a'; k.box(.1, 2.4, 1.9, TRIM, X + .02, 1.35, Z); for (const e of [-1, 1]) k.box(.1, 2.1, .84, '#f2f0e8', X + .07, 1.25, Z + e * .44).box(.05, .7, .5, '#dedbd0', X + .13, .75, Z + e * .44).box(.05, .8, .5, '#dedbd0', X + .13, 1.75, Z + e * .44).ball(.05, '#4a4f52', X + .15, 1.2, Z + e * .12, 0);
+      k.as(5).box(2.2, .16, 3.4, '#9a9184', X + 1.1, .12, Z - .3).as(0); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) k.box(.05, 2, .05, lattice, X + 2.16, -.9, Z - 1.9 + i * .4, 0, s * .6); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) k.box(.05, 2, .05, lattice, X + .2 + i * .38, -.9, Z + 1.36, 0, 0, s * .6);
+      const rail = (a, b, c, e, u, v) => { for (const [up, t] of [[1.05, .14], [.55, .07]]) { const A = new T.Vector3(a, u + up, b), B = new T.Vector3(c, v + up, e), n = B.clone().sub(A), g = new T.BoxGeometry(t, t, n.length() + .1); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), n.normalize())); k.add(g, G2, ...A.add(B).multiplyScalar(.5).toArray()); } for (const [px, pz, py] of [[a, b, u], [c, e, v]]) k.box(.12, 1.5, .12, G2, px, py + .35, pz); };
+      rail(X + .1, Z + 1.35, X + 2.15, Z + 1.35, .2, .2); rail(X + 2.15, Z + 1.35, X + 2.15, Z - .7, .2, .2); rail(X + .1, Z - 2, X + 2.15, Z - 2, .2, .2); for (const s of [-.7, -2]) rail(X + 2.15, Z + s, X + 4, Z + s, .2, -1.3); for (let i = 0; i < 6; i++) k.as(5).box(.42, .1, 1.3, '#9a9184', X + 2.35 + i * .33, -.08 - i * .26, Z - 1.35).as(0); solid(2.2, 3.4, X + 1.1, Z - .3);
+      const p = world(x, z, f, X + 1.15, Z + 1.44); sign('SHOW TONITE', 1.7, .42, p[0], y + 1, p[1], f, '#efc23a', '#1d2226', 'block'); w.box(.14, .28, .14, '#fff', X + .16, 2.75, Z); glow(k, X + .5, 2.7, Z, 7, 1);
+    }
+    k.cyl(.05, .08, 9.5, 8, '#dcdcd6', W / 2 - 1, 3.4, D / 2 + 1.5).ball(.11, '#c9a24a', W / 2 - 1, 8.2, D / 2 + 1.5, 1); for (let i = 0; i < 7; i++) k.box(1.9, .15, .03, i % 2 ? '#f4f1ea' : '#a5352b', W / 2 - .02, 7.9 - i * .15, D / 2 + 1.5); k.box(.8, .6, .05, '#28406b', W / 2 - .58, 7.68, D / 2 + 1.5);
+    for (let i = 0; i < 13; i++) { const s = .7 + q() * .8; k.as(8).add(new T.IcosahedronGeometry(1, 1).scale(s * 1.35, s, s), ['#9d938a', '#a89b90', '#8d857e'][i % 3], -6 + i * .82 + q() * .4, -.75 - q() * .5 - (i > 9 ? .5 : 0), D / 2 + .5 + q() * .7, q(), q() * 3, q()).as(0); }
+    // the auditorium runs back up the hill, green shingles over a concrete wall with poster cases
+    { const X = .9, Z = -D / 2 - 8.6, w2 = 11.4, d2 = 17.6, h2 = 6.4; solid(w2, d2, X, Z); k.as(9).box(w2 - .1, 7, d2 - .1, '#b5a78f', X, -.7, Z).as(2).box(w2, h2 - 2.7, d2, g, X, 2.7 + (h2 - 2.7) / 2, Z); gable(k, w2, d2, h2, 2, g, 2, d, X, Z); for (let i = 0; i < 3; i++) { const e = Z + d2 / 2 - 1.8 - i * 2.1; k.box(.1, 1.5, 1.6, i ? '#4a4038' : '#2a5a6b', X + w2 / 2, 1.75, e).box(.05, 1.25, 1.35, i ? ['#d9b23a', '#b5502f', '#5b86a0'][i] : '#33697c', X + w2 / 2 + .05, 1.75, e); if (i) k.box(.05, .5, .9, '#efe8d6', X + w2 / 2 + .07, 1.95, e); } for (let i = 0; i < 3; i++) sash(k, w, X - w2 / 2, 4.4, Z - 5 + i * 5, -Math.PI / 2, .9, 1.5, q); }
+    lot(x, z, 11); lot(x - 5, z - 14, 11);
   }
   { at(-78.5, 14.5, .3); cottage(k, w, 5.4, 4.6, 2.9, '#3f6480', '#6b665f', { pitch: .4, door: '#f2ede2', plain: 1, kind: 1 }); lot(-79.5, 13.5, 5); } // the little blue gallery in front of it
   { // Town Hall, 1885: built as a schoolhouse, mansard roof and a bell tower at the corner
@@ -449,7 +459,7 @@ function makeStonington() {
     const p = world(x, z, 0, 0, -1.3); sign('CRATE RACE', 3, .75, p[0], 5.7, p[1], 0, '#e0481a', '#f8f0dd'); for (let i = 0; i < 11; i++) k.box(.42, .5, .03, ['#e0481a', '#f2c230', '#35b6a4', '#f8f0dd'][i % 4], -7 + i * 1.3, 4.4 - Math.sin(i / 10 * 3.14) * .7, -2.6); place('crates', 'the lobster-crate race', x, z, 0, 1.2);
     const c = new Kit(); c.box(1.5, .7, 1, '#8a9a4c', 0, 0, 0); for (let i = -1; i <= 1; i++) c.box(1.54, .1, .16, '#6f7c3a', 0, .32, i * .34); crateLine = new T.InstancedMesh(c.geo(), MAT, 16); crateLine.castShadow = true; scene.add(crateLine);
   }
-  place('opera', 'the Opera House', -84, -6, .32, 6.4); place('library', 'the library', 4.5, -23, -.1, 7.2);
+  { const f = .32 + Math.PI / 2; place('opera', 'the Opera House', -84, -6, f, 11.6, -1); shore.places[shore.places.length - 1].view = .32 + .6; } place('library', 'the library', 4.5, -23, -.1, 7.2);
   // streets, and white houses stepping up the hill beside them
   const road = new Kit();
   for (const R of HB.roads) for (let i = 0; i < R.length - 1; i++) {
@@ -775,7 +785,7 @@ let shift = 0, cullOn = false; function camera(mode, b, spd, dt, w) {
   else if (mode === 'walk') { // over the shoulder; with no room behind, look down over the roof
     const D0 = innerWidth < innerHeight ? 12 : 10.5; let e = clamp(.34 + camS.pitch * .8, .08, 1.2), D = D0 * camS.zoom; const cx = Math.sin(w.yaw), cz = Math.cos(w.yaw), hit = d => { const m = Math.min(1, d * .13), x = w.x - cx * Math.cos(e) * d, z = w.z - cz * Math.cos(e) * d, y = w.y + 1.7 + Math.sin(e) * d; return [shore.solids, shore.wharf].some(L => L.some(q => { const ax = x - q.x, az = z - q.z; return Math.abs(ax) < q.r + 1 && Math.abs(az) < q.r + 1 && y < q.y && Math.abs(ax * q.c - az * q.s) < q.w + m && Math.abs(ax * q.s + az * q.c) < q.d + m; })); };
     const far = D, e0 = e; let best = 0, be = e; for (let up = 0; up < 5; up++) { e = Math.max(e0, Math.min(1.25, e0 + up * .23)); D = far; for (let d = .8; d < far; d += .7) if (hit(d)) { D = Math.max(2.4, d - .9); break; } if (D > best) { best = D; be = e; } if (D > far * .5) break; } D = best; e = be; tx = w.x + cx * 1.5; tz = w.z + cz * 1.5; ty = w.y + 1.9; px = w.x - cx * Math.cos(e) * D; pz = w.z - cz * Math.cos(e) * D; py = w.y + 1.9 + Math.sin(e) * D; k = 1 - Math.exp(-dt * 9); }
-  else if (mode === 'place') { const q = w.at, s = innerWidth > 900 ? 7 : 0, t = Math.sin(time * .2) * 2; tx = q.bx - Math.cos(q.f) * s; tz = q.bz + Math.sin(q.f) * s; ty = q.y + (innerWidth > 900 ? 3.4 : -2.5); const o = Math.hypot(q.x - q.bx, q.z - q.bz) + (innerWidth > 900 ? 13 : 17); px = tx + Math.sin(q.f) * o + Math.cos(q.f) * (3 + t); pz = tz + Math.cos(q.f) * o - Math.sin(q.f) * (3 + t); py = q.y + 5; k = 1 - Math.exp(-dt * 3.4); }
+  else if (mode === 'place') { const q = w.at, vf = q.view === undefined ? q.f : q.view, s = innerWidth > 900 ? 7 : 0, t = Math.sin(time * .2) * 2; tx = q.bx - Math.cos(vf) * s; tz = q.bz + Math.sin(vf) * s; ty = q.y + (innerWidth > 900 ? 3.4 : -2.5); const o = Math.hypot(q.x - q.bx, q.z - q.bz) + (innerWidth > 900 ? 13 : 17); px = tx + Math.sin(vf) * o + Math.cos(vf) * (3 + t); pz = tz + Math.cos(vf) * o - Math.sin(vf) * (3 + t); py = q.y + 5; k = 1 - Math.exp(-dt * 3.4); }
   else if (mode === 'haul') { // off the hauling side, low, looking at the rail
     const I = boat.info, f = I.block[2], tall = innerWidth < innerHeight, D = (tall ? 8.2 : 6.6) + I.side * 1.1, at = (x, z) => [b.x + Math.cos(b.a) * x + Math.sin(b.a) * z, b.z - Math.sin(b.a) * x + Math.cos(b.a) * z];
     [tx, tz] = at(-I.side * .55, f - .1); ty = boat.y * .6 + I.rail + .55; [px, pz] = at(-I.side - D * .8, f + D * .62); py = ty + 2.1 + (tall ? 1 : 0); k = 1 - Math.exp(-dt * 5); }

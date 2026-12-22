@@ -1,5 +1,16 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — The Opera House as it looks today
+
+### Session Summary
+Rebuilt the Opera House from 2025 photographs.
+
+### Bug Fixes
+- The Opera House had shop windows, evenly spaced upstairs windows and a cupola from the 1912 photo. It now has the nearly blank green wall, the bold "OPERA HOUSE." sign, white clapboards below, granite ledge, flagpole, side entrance with green railings, and the auditorium on its concrete wall (`makeStonington` in `game/world.js`)
+- You go in by the side door, as you do in town
+
+---
+
 ## 2026-12-22 — Realistic buildings, the Harbor Cafe and lights at night
 
 ### Session Summary
