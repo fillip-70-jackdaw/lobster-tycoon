@@ -1,5 +1,23 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — Realistic buildings, the Harbor Cafe and lights at night
+
+### Session Summary
+Rebuilt every building with real siding, roofs, windows and trim, guided by the period photos on the town's 2022 historic map.
+
+### Features Built
+- **Buildings:** clapboard, cedar shingle, granite, brick and roof shingles; sash windows with curtains and rooms behind them; paneled doors, stone steps, porches, dormers, corner boards and shutters (`cottage`, `mansard`, `shopfront` in `game/world.js`). The other harbors get them too
+- **Harbor Cafe:** replaces the diner, in Central Hall beside the Town Hall, where the real one is listed. Two-story bay windows and double doors come from the old photo
+- **Trading Post:** rebuilt as a false-front store with a porch, after the ones that stood on Main Street
+- **Opera House, Town Hall, library, Noyes house, Oceanview House, churches, fire station** rebuilt in more detail
+- **Night:** windows come on one by one at dusk, with porch lights, shop lights and street lamps that light the streets and the water (`makeLampLight`)
+- Smoother, connected streets with utility poles and wires. A better Big Larry
+
+### Removed
+- The railcar diner and the candlepin lanes
+
+---
+
 ## 2026-12-22 — Going ashore
 
 ### Session Summary

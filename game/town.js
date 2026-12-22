@@ -33,7 +33,7 @@ const FOLK = [
   { name: 'Emmett', hat: 'cap', coat: '#7b7466', legs: '#3f4a55', hair: '#5d4a38', lines: [() => 'Notch the egg-bearing females and throw them back. That’s why there’s still a fishery to complain about.', () => `Quarry’s been blasting on Crotch Island all morning. Shook my ${S.day % 2 ? 'coffee' : 'teeth'} right off the counter.`] },
   { name: 'Priya', hat: 'hair', coat: '#2f7f8a', legs: '#c9b79a', hair: '#22201f', skin: '#a9714b', lines: [() => 'I came for a weekend nine years ago. I’m still looking for a parking space to leave from.', () => 'The Opera House does a tall-tale contest. Read the room, then lie accordingly.'] },
   { name: 'Slick Rick', hat: 'skipper', coat: '#7a3fb0', legs: '#22272b', hair: '#3b2a4a', lines: [() => S.rick.out ? 'Insurance is a growth business. I’m fine. I’m FINE.' : `Look who’s ashore. I’m worth ${money(S.rick.cash)}, in case you were counting. I was.`, () => 'I don’t lose races. I let people arrive first.', () => 'Nice boat. Did it come with the holes?'] },
-  { name: 'Ansel', hat: 'watch', coat: '#34566d', legs: '#6b5a45', hair: '#94703f', lines: [() => 'Tap right as the trap breaks the surface. My wife does it by smell.', () => 'Candlepins are the only honest bowling. Skinny pins, a small ball and nobody’s ever been perfect.'] },
+  { name: 'Ansel', hat: 'watch', coat: '#34566d', legs: '#6b5a45', hair: '#94703f', lines: [() => 'Tap right as the trap breaks the surface. My wife does it by smell.', () => 'My great-grandfather boarded over the cafe when it was all quarrymen. Twenty rooms and one good chair.'] },
   { name: 'Marguerite', hat: 'hair', coat: '#f0ebe0', legs: '#8a5a5f', hair: '#4a3328', skin: '#c98f6a', lines: [() => 'I paint the harbor every morning. Today it was mostly gulls again.', () => 'Six colors of granite in that seawall. Count them. I’ll wait.'] },
 ];
 const SPOTS = [[-103, 6], [-62, 6], [-52, -34], [2, -46], [36, -52], [66, -20], [100, -10], [22, 47], [-46, 30], [-90, 32]]; // grandfather's lost buoys, roughly
@@ -91,10 +91,10 @@ const btn = (d, t, off, hot) => `<button class="btn ${hot === false ? '' : 'prim
 function open(p) { at = p; place = p.id; tale = null; say = null; $('say').hidden = true; Snd.play('bell'); api.mode('place'); api.show('place'); draw(); $('p-body').scrollTop = 0; }
 const LOG = ['“May 3, 1961. Bought the wharf. Told Ruth it was a small wharf.”', '“July 9, 1968. Hauled ninety. Cold hands, warm engine, good day.”', '“The lobsters go shallow to shed at midsummer. By August’s end they walk back to the deep. Follow them.”', '“If five of your traps sit on a ground and few of anyone else’s, it starts to feel like yours. It fishes that way too.”', '“Never take a short one. The warden is patient, and so is the ocean.”', '“Sept 14, 1979. Blue lobster. Let him go. Told no one. Writing it here.”', '“Hid another buoy today. The youngster is getting quick at finding them.”', '“A trap wants a full night. So do I.”'];
 let tale = null, guide = null;
-const WHAT = { shop: 'Bait, hats, paint and buoy colors.', diner: 'Coffee, chowder and pie.', lanes: 'Bowl for the jar.', opera: 'The nightly tall-tale contest.', library: 'Logbooks, forecasts and where they’re biting.', crates: 'Run till you’re wet.', lobster: 'Twenty feet of fiberglass.', boat: 'Tied up at the pier.' };
+const WHAT = { shop: 'Bait, hats, paint and buoy colors.', cafe: 'Coffee, chowder and pie.', opera: 'The nightly tall-tale contest.', library: 'Logbooks, forecasts and where they’re biting.', crates: 'Run till you’re wet.', lobster: 'Twenty feet of fiberglass.', boat: 'Tied up at the pier.' };
 const TALES = [
   ['How big was the one that got away?', ['Big. Fourteen pounds, on my mother’s bathroom scale.', 'So big it had its own mooring.', 'It’s the reason Vinalhaven has a harbor. It sat there.']],
-  ['And how thick was the fog?', ['Couldn’t see my own bow. Steered by the smell of the diner.', 'I drove a nail in it and hung up my coat.', 'We cut it in blocks and sold it to California.']],
+  ['And how thick was the fog?', ['Couldn’t see my own bow. Steered by the smell of the cafe.', 'I drove a nail in it and hung up my coat.', 'We cut it in blocks and sold it to California.']],
   ['What did the storm do to your boat?', ['Took the antenna and most of a sandwich.', 'Blew her clean over Isle au Haut. Landed in the same slip.', 'Blew us into last Tuesday. I hauled the same traps twice.']],
   ['How cold was it that winter?', ['Froze the bait solid. Used it as a hammer.', 'Our words froze on deck. In April it got very loud.', 'The lighthouse beam froze. We used it as a footbridge.']],
   ['And your grandfather? Was he a strong man?', ['Hauled by hand till he was seventy-five.', 'He once towed the ferry home. By the rope. In his teeth.', 'He pulled the plug in Penobscot Bay to find his watch. That’s low tide.']],
@@ -106,15 +106,12 @@ function draw() {
     head('The Trading Post', 'If they don’t have it, you don’t need it.', '#1f7480'); const d = G.DAILY.bait, k = G.KEEPS.oilskins;
     h = row(`${d.name} <b class="px">${money(d.cost)}</b>`, d.blurb, G.perk(S, 'bait') ? '<span class="muted">Aboard</span>' : btn('treat:bait', 'Buy', S.cash < d.cost)) + row(`${k.name} <b class="px">${money(k.cost)}</b>`, k.blurb, S.own.oilskins ? '<span class="muted">Yours</span>' : btn('keep:oilskins', 'Buy', S.cash < k.cost));
     for (const [kind, s] of Object.entries(G.STYLE)) h += `<h4>${s.name}</h4><div class="swatches">${s.list.map(([id, n, c]) => { const own = G.owns(S, kind, id), on = S.style[kind] === id; return `<button class="swatch" data-do="wear:${kind}:${id}" aria-pressed="${on}" ${!own && (c < 0 || S.cash < c) ? 'disabled' : ''}>${id[0] === '#' ? `<i style="background:${id}"></i>` : ''}<b>${n}</b><span>${on ? (kind === 'hat' || kind === 'coat' ? 'On you' : 'In use') : own ? 'Yours' : c < 0 ? `Find all ${G.LOST} lost buoys` : money(c)}</span></button>`; }).join('')}</div>`;
-  } else if (place === 'diner') {
-    head('The Galley', '“Sit anywhere. Not there. That’s Wendell’s.”', '#b8300f'); for (const id of ['coffee', 'chowder', 'pie']) { const d = G.DAILY[id]; h += row(`${d.name} <b class="px">${money(d.cost)}</b>`, d.blurb, G.perk(S, id) ? '<span class="muted">Had it today</span>' : btn('treat:' + id, 'Order', S.cash < d.cost)); }
+  } else if (place === 'cafe') {
+    head('Harbor Cafe', '“Sit anywhere. Not there. That’s Wendell’s.”', '#b8300f'); for (const id of ['coffee', 'chowder', 'pie']) { const d = G.DAILY[id]; h += row(`${d.name} <b class="px">${money(d.cost)}</b>`, d.blurb, G.perk(S, id) ? '<span class="muted">Had it today</span>' : btn('treat:' + id, 'Order', S.cash < d.cost)); }
     h += `<h4>Overheard at the counter</h4><p class="lead">“${G.PORTS[bestPort('chix')].name}’s paying $${G.price(S, bestPort('chix'), 'chix').toFixed(2)} for chix today. Highway robbery, if you’re the highway.”</p>`;
   } else if (place === 'library') {
     head('Public Library', 'Your grandfather’s logbooks fill a whole shelf.', '#1f6b4c'); const b = bestGrounds(), wx = G.weatherOn(S.seed, S.day + 1), p = bestPort('select');
     h = `<blockquote>${LOG[(S.day - 1) % LOG.length]}</blockquote><h4>From the reading room</h4>` + row('Best bottom right now', `${b[0].name}, then ${b[1].name} and ${b[2].name}.`, '') + row('Tomorrow’s forecast', `${G.WEATHER[wx].name}.${wx === 'gale' ? ' Move your shallow traps deeper tonight.' : wx === 'fog' ? ' Know your headings.' : ''}`, '') + row('Best price for Selects', `${G.PORTS[p].name}, at $${G.price(S, p, 'select').toFixed(2)} a pound today.`, '') + row('Grandfather’s lost buoys', S.found.length >= G.LOST ? 'You found all ten. The librarian cried a little.' : `${S.found.length} of ${G.LOST} found. They’re painted orange, and he liked a view.`, '');
-  } else if (place === 'lanes') {
-    head('Candlepin Lanes', 'Skinny pins, a small ball, and knocked-down pins stay where they fall.', '#34566d'); const best = S.town.pins || 0;
-    h = row('Three boxes, three balls each', `Beat 24 to win ${money(40)}, once a day. Your best: ${best || 'none yet'}.`, btn('bowl', 'Bowl, $5', S.cash < 5)) + '<p class="lead">Tap once to place your ball, then again to pick the angle. Hit just off the front pin.</p>';
   } else if (place === 'crates') {
     head('Lobster-Crate Race', 'A string of floating crates. Run until you’re wet.', '#e0481a'); const best = S.town.crates || 0;
     h = row('How far can you get?', `The first run each day pays ${money(1)} a crate, up to ${money(40)}. Your best: ${best ? best + ' crates' : 'none yet'}.`, btn('crates', 'Run', false)) + '<p class="lead">Tap to hop from crate to crate. It keeps getting faster.</p>';
@@ -134,7 +131,6 @@ function click(e) {
   if (k === 'treat') { if (G.treat(S, i)) { Snd.play('cash'); api.toast({ bait: 'Fresh herring aboard. You’ll smell it till Thursday.', coffee: 'Hot, black and bottomless.', chowder: 'You can feel your hands again.', pie: 'Wendell got the biggest slice. +1 reputation' }[i], 2800, 'good'); } }
   else if (k === 'keep') { if (G.keep(S, i)) Snd.play('big'); }
   else if (k === 'wear') { const had = G.owns(S, i, j); if (G.wear(S, i, j)) Snd.play(had ? 'tap' : 'cash'); }
-  else if (k === 'bowl') { if (S.cash >= 5) { S.cash -= 5; S.today.spent += 5; bowl(); } return; }
   else if (k === 'crates') return crates();
   else if (k === 'leave') return leave();
   else if (k === 'guide') { guide = i === 'boat' ? START : W.shore.places.find(p => p.id === i); return leave(); }
@@ -144,7 +140,7 @@ function click(e) {
 }
 function leave() { api.walk(); if (place === 'map') return; if (place === 'shop') me.cheer = .8; me.yaw = at.f; me.a = at.f; }
 
-// ---------- Games. Both draw on one 360 x 480 canvas and need a single button. ----------
+// ---------- The crate race, on a 360 x 480 canvas with a single button ----------
 function play(g, title) {
   game = g; g.over = false; api.mode('play'); api.show('play'); $('g-title').textContent = title; $('g-again').hidden = true; $('g-quit').textContent = 'Leave'; const c = $('g-canvas'), d = Math.min(2, devicePixelRatio || 1); c.width = 360 * d; c.height = 480 * d; let last = 0; cancelAnimationFrame(raf);
   const tick = t => { if (game !== g) return; const dt = Math.min(.033, (t - last) / 1000 || .016); last = t; g.step(dt); const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); g.draw(x); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick);
@@ -152,30 +148,6 @@ function play(g, title) {
 function done(text, again) { game.over = true; $('g-text').textContent = text; $('g-again').hidden = false; $('g-again').textContent = again; api.save(); }
 const quit = () => { game = null; cancelAnimationFrame(raf); api.mode('place'); api.show('place'); draw(); };
 
-function newPins() { const p = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) p.push({ x: 180 + (i - r / 2) * 42, y: 128 - r * 34, vx: 0, vy: 0, r: 7, down: false, a: 0 }); return p; }
-function bowl() {
-  const g = { box: 0, ball: 0, score: 0, boxes: [], pins: newPins(), phase: 'place', t: 0, x: 180, a: 0, b: null, wait: 0, note: '' };
-  g.tap = () => { if (g.over) return; if (g.phase === 'place') { g.phase = 'aim'; g.t = 0; Snd.play('tap'); } else if (g.phase === 'aim') { g.phase = 'roll'; g.b = { x: g.x, y: 440, vx: Math.sin(g.a) * 520, vy: -Math.cos(g.a) * 520, r: 11 }; Snd.play('thump'); } };
-  g.step = dt => {
-    g.t += dt; if (g.phase === 'place') g.x = 180 + Math.sin(g.t * 2.1) * 96; if (g.phase === 'aim') g.a = Math.sin(g.t * 2.4) * .27; $('g-text').textContent = g.over ? $('g-text').textContent : g.phase === 'place' ? 'Tap to place the ball' : g.phase === 'aim' ? 'Tap to roll' : g.note || 'There she goes';
-    if (g.phase === 'roll') {
-      for (let n = 0; n < 4; n++) { const h = dt / 4, all = [g.b, ...g.pins]; for (const o of all) { if (!o || o.gone) continue; o.x += o.vx * h; o.y += o.vy * h; const f = Math.exp(-h * (o === g.b ? .12 : 1.9)); o.vx *= f; o.vy *= f; o.a = (o.a || 0) + (Math.abs(o.vx) + Math.abs(o.vy)) * h * .02; if (o.x < 74 || o.x > 286 || o.y < 4) { o.gone = true; if (o !== g.b) o.down = true; } }
-        for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j]; if (a.gone || b.gone) continue; const ra = a.down ? 10 : a.r, rb = b.down ? 10 : b.r, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01; if (d > ra + rb) continue; const ma = i === 0 ? 2.2 : 1, nx = dx / d, ny = dy / d, v = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; const o = (ra + rb - d) / 2; if (i) { a.x -= nx * o; a.y -= ny * o; } b.x += nx * o * (i ? 1 : 2); b.y += ny * o * (i ? 1 : 2); if (v <= 0) continue; const k = 1.72 * v / (ma + 1); a.vx -= k * nx; a.vy -= k * ny; b.vx += k * ma * nx; b.vy += k * ma * ny; if (v > 16) { if (i && !a.down) a.down = true; if (!b.down) { b.down = true; if (Math.random() < .5) Snd.play('tap'); } } } }
-      g.wait += dt; if (g.wait > 2.3 || g.b.gone && g.wait > .9 && g.pins.every(p => p.gone || Math.hypot(p.vx, p.vy) < 9)) finish();
-    }
-    if (g.phase === 'show' && (g.wait += dt) > 1.15) { g.wait = 0; g.note = ''; if (g.box >= 3) { const best = S.town.pins || 0; S.town.pins = Math.max(best, g.score); let t = `${g.score} pins.`; if (g.score > 24 && G.claim(S, 'bowlwin')) { G.prize(S, 40, 1); t += ' That wins the jar: $40.'; Snd.play('big'); } else t += g.score > 24 ? ' Fine bowling.' : g.score > best ? ' Your best yet.' : ' The pins are smirking.'; g.phase = 'end'; done(t, 'Bowl again, $5'); } else { g.phase = 'place'; g.t = Math.random() * 6; } }
-  };
-  const finish = () => { const n = g.pins.filter(p => p.down).length - (g.before || 0); g.before = (g.before || 0) + n; g.ball++; g.score += n; g.wait = 0; g.phase = 'show'; g.note = n ? `${n} down` : 'Clean miss'; for (const p of g.pins) { p.vx = p.vy = 0; } if (g.before === 10) { const bonus = g.ball === 1 ? 10 : g.ball === 2 ? 5 : 0; g.score += bonus; g.note = g.ball === 1 ? 'Strike! +10' : g.ball === 2 ? 'Spare! +5' : 'All ten down'; Snd.play('big'); } else if (n > 4) Snd.play('good'); if (g.ball === 3 || g.before === 10) { g.boxes.push(g.before); g.box++; g.ball = 0; g.before = 0; g.reset = true; } };
-  g.draw = x => {
-    if (g.reset && g.phase !== 'show') { g.pins = newPins(); g.reset = false; }
-    x.fillStyle = '#34566d'; x.fillRect(0, 0, 360, 480); x.fillStyle = '#22272b'; x.fillRect(58, 0, 244, 480); x.fillStyle = '#e2b878'; x.fillRect(74, 0, 212, 480); x.strokeStyle = '#c99a58'; x.lineWidth = 1.5; for (let i = 1; i < 10; i++) { x.beginPath(); x.moveTo(74 + i * 21.2, 0); x.lineTo(74 + i * 21.2, 480); x.stroke(); } x.fillStyle = '#b3282d'; x.fillRect(74, 400, 212, 3); x.fillStyle = '#7a4f28'; for (let i = -2; i <= 2; i++) { x.beginPath(); x.moveTo(180 + i * 32, 300 + Math.abs(i) * 12); x.lineTo(174 + i * 32, 318 + Math.abs(i) * 12); x.lineTo(186 + i * 32, 318 + Math.abs(i) * 12); x.fill(); }
-    for (const p of g.pins) { if (p.gone) continue; x.save(); x.translate(p.x, p.y); if (p.down) { x.rotate(p.a); x.fillStyle = '#0003'; x.fillRect(-16, -2, 34, 9); x.fillStyle = '#f0e6d2'; x.beginPath(); x.roundRect(-17, -5, 34, 10, 5); x.fill(); x.fillStyle = '#c23a33'; x.fillRect(5, -5, 3, 10); } else { x.fillStyle = '#0003'; x.beginPath(); x.ellipse(3, 4, 9, 8, 0, 0, 7); x.fill(); x.fillStyle = '#fbf6ea'; x.beginPath(); x.arc(0, 0, 8, 0, 7); x.fill(); x.lineWidth = 2; x.strokeStyle = '#c23a33'; x.beginPath(); x.arc(0, 0, 4.5, 0, 7); x.stroke(); } x.restore(); }
-    const B = g.b && (g.phase === 'roll') ? g.b : { x: g.x, y: 440 }; if (g.phase === 'aim') { x.strokeStyle = '#e0481a'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(B.x + Math.sin(g.a) * 20, 440 - Math.cos(g.a) * 20); x.lineTo(B.x + Math.sin(g.a) * 120, 440 - Math.cos(g.a) * 120); x.stroke(); } if (!B.gone && g.phase !== 'show' && g.phase !== 'end') { x.fillStyle = '#0004'; x.beginPath(); x.arc(B.x + 3, B.y + 4, 12, 0, 7); x.fill(); x.fillStyle = '#2b2f36'; x.beginPath(); x.arc(B.x, B.y, 12, 0, 7); x.fill(); x.fillStyle = '#ffffff55'; x.beginPath(); x.arc(B.x - 4, B.y - 4, 3.5, 0, 7); x.fill(); }
-    x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '900 13px "Nunito Sans",sans-serif'; x.fillText('Score', 30, 30); x.fillText('Box', 330, 30); x.font = '700 32px "Passion One",Impact,sans-serif'; x.fillText(g.score, 30, 60); x.fillText(Math.min(3, g.box + 1), 330, 60); for (let i = 0; i < 3 - g.ball; i++) { x.fillStyle = '#22272b'; x.beginPath(); x.arc(330, 90 + i * 26, 9, 0, 7); x.fill(); }
-    if (g.note && g.phase === 'show') { x.fillStyle = '#13262cd9'; x.fillRect(74, 210, 212, 62); x.fillStyle = '#fff'; x.font = '700 34px "Passion One",Impact,sans-serif'; x.fillText(g.note, 180, 252); }
-  };
-  play(g, 'Candlepins');
-}
 function crates() {
   const JUMP = 330, GRAV = 1150, AIR = 2 * JUMP / GRAV, deck = 330, g = { v: 125, x: 60, y: deck, vy: 0, air: false, n: 0, t: 0, list: [], wet: 0, cam: 0, started: false }; const style = S.style;
   const add = () => { const L = g.list, p = L[L.length - 1], reachIt = (125 + L.length * 3.1) * AIR; if (!p) return L.push({ x: 20, w: 190, dip: 0 }); const f = .86 - Math.min(.5, L.length * .0085), gap = reachIt * (Math.max(.3, 1.03 - f) + Math.random() * .15), w = reachIt * f; // narrower and narrower, but wherever you land, the next one can be reached
@@ -200,7 +172,7 @@ function crates() {
 }
 
 window.Shore = {
-  init(a) { api = a; $('p-body').addEventListener('click', click); $('p-leave').addEventListener('click', leave); $('g-quit').addEventListener('click', quit); $('g-again').addEventListener('click', () => { if (place === 'crates') crates(); else if (S.cash >= 5) { S.cash -= 5; S.today.spent += 5; bowl(); } else quit(); }); $('g-canvas').addEventListener('pointerdown', e => { e.preventDefault(); if (game) game.tap(); }); },
+  init(a) { api = a; $('p-body').addEventListener('click', click); $('p-leave').addEventListener('click', leave); $('g-quit').addEventListener('click', quit); $('g-again').addEventListener('click', () => { crates(); }); $('g-canvas').addEventListener('pointerdown', e => { e.preventDefault(); if (game) game.tap(); }); },
   enter, step, context, act, leave, quit, canReach, ground,
   tap() { if (game) game.over ? $('g-again').click() : game.tap(); },
   map() { place = 'map'; $('say').hidden = true; api.mode('place'); api.show('place'); draw(); $('p-body').scrollTop = 0; }, get inside() { return place !== 'map'; }, get guide() { return guide; },

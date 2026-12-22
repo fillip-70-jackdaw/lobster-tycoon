@@ -428,7 +428,7 @@ function buy(S, kind, id) {
   if (kind === 'loan') { if (S.debt) return false; S.debt = 4000; S.cash += 4000; return true; }
   if (kind === 'repay') { const n = Math.min(S.debt, Math.max(0, S.cash)); S.cash -= n; S.debt -= n; return n > 0; }
 }
-// ---------- Ashore: the shop, the diner and what they do for you ----------
+// ---------- Ashore: the shop, the cafe and what they do for you ----------
 const DAILY = { // lasts until you turn in
   bait: { name: 'Fresh herring', cost: 45, blurb: 'Every trap you haul today catches 15% more.' },
   coffee: { name: 'Bottomless coffee', cost: 8, blurb: 'Your boat runs 5% faster until tonight. So do you.' },
