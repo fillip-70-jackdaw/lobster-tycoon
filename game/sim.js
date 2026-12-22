@@ -176,7 +176,7 @@ const cal = (S, day) => 1 + (day - 1) * LONG / len(S); // every season runs on t
 // The season always ends on the Fourth of July
 const dateOf = (S, day) => { const n = 34 - len(S) + day; return day > len(S) ? '' : n > 30 ? `July ${n - 30}` : `June ${n}`; };
 const RANKS = ['Dock hand', 'Highliner', 'Established dealer', 'Lobster tycoon', 'Lobster legend'];
-const stars = S => (short(S) ? [5000, 10000, 16500, 27000, 42000] : [10000, 25000, 60000, 120000, 250000]).map((v, i) => [v, RANKS[i]]);
+const stars = S => (short(S) ? [4000, 10000, 16500, 27000, 42000] : [10000, 25000, 60000, 120000, 250000]).map((v, i) => [v, RANKS[i]]);
 
 const HULLS = [
   { name: 'Outboard skiff', cost: 0, speed: 25, hold: 90, sea: 1.7, blurb: 'Sixteen feet of patched fiberglass. She floats.' },
@@ -347,24 +347,43 @@ function expected(S, x, z) {
   if (h && dist(MATINICUS, { x, z }) < MATINICUS.r) h *= 1.22; // the best bottom in the bay
   return 8.4 * h * S.stock[cellOf(x, z)] * (1 + .15 * S.build.bait);
 }
+// Real colors with their real odds. The game is kinder: about one lobster in a hundred.
+const RARE = {
+  blue: { name: 'Blue', odds: '1 in 2 million', p: .004 }, red: { name: 'Red', odds: '1 in 10 million', p: .0026 }, yellow: { name: 'Yellow', odds: '1 in 30 million', p: .0016 },
+  calico: { name: 'Calico', odds: '1 in 30 million', p: .0016 }, albino: { name: 'Albino', odds: '1 in 100 million', p: .0008 },
+};
+const colorOf = u => { for (const id in RARE) if ((u -= RARE[id].p) < 0) return id; return ''; };
+// Now and then a haul brings up more than lobsters. Decided before the haul, on its own dice, so it never changes the rest of the season.
+const ODD = [['bottle', 3], ['ghost', 2], ['giant', 3], ['seal', 2], ['snag', 4], ['octopus', 2]];
+function oddity(S) {
+  const n = S.stats.hauls; if (S.first && n === 2) return 'bottle'; if (n < 3) return null;
+  const r = rng(hash(S.seed, 'odd', n)); if (r() > .17) return null; let u = r() * ODD.reduce((a, o) => a + o[1], 0); for (const [id, w] of ODD) if ((u -= w) < 0) return id; return null;
+}
+const NOTES = ['“If you found this, I owe you a beer. Bert, 1987.”', '“Dear Finder, I am 8 and this is my best rock.” The rock is a silver dollar.', '“Marry me, Linda.” You hope she got a second copy.', '“The good bottom is south of the Rock. Tell no one.”', '“Gone fishing. Back Tuesday.” It is dated 1964.', '“Whoever hauls this: buy the crew a pie.”'];
 function roll(S, off) { // offshore lobsters run bigger
   const u = draw(S), berried = draw(S), notch = draw(S);
   let c = u < .27 - .14 * off ? lerp(2.5, 3.18, draw(S)) : u < .96 ? 3.3 + 1.6 * Math.pow(draw(S), 1.7 - .75 * off) : lerp(5.1, 5.9, draw(S));
   c = Math.round(c * 100) / 100;
   const female = berried < .11 || notch < .06 || draw(S) < .5;
-  return { c, female, eggs: berried < .11 && c > 3, notched: notch < .06 && c > 3 && berried >= .11, blue: draw(S) < .004 };
+  return { c, female, eggs: berried < .11 && c > 3, notched: notch < .06 && c > 3 && berried >= .11, color: colorOf(draw(S)) };
 }
 const legal = l => l.c >= MIN_CARAPACE && l.c <= MAX_CARAPACE && !l.eggs && !l.notched;
 const gradeOf = l => l.c < 3.55 ? 'chix' : l.c < 4.1 ? 'quarter' : 'select';
 const weigh = l => Math.round((l.c / 3.25) ** 2.6 * 1.05 * 100) / 100;
 
-function haulTrap(S, id, clean) {
+function haulTrap(S, id, clean, odd) {
   const t = S.traps.find(q => q.id === id); if (!t) return null;
   const g = groundAt(t.x, t.z), mine = g && control(S, g.id).yours;
   const mean = expected(S, t.x, t.z) * soak(S, t) * (mine ? 1.15 : 1) * (clean ? 1.15 : 1) * (perk(S, 'bait') ? 1.15 : 1);
   let n = Math.floor(mean * (.55 + .9 * draw(S)) + draw(S));
   const off = exposure(t.x, t.z); n = clamp(n, 0, 9 + Math.round(4 * off));
-  const catchList = Array.from({ length: n }, () => roll(S, off));
+  let list = Array.from({ length: n }, () => roll(S, off)), text = '';
+  if (odd === 'giant') { list.push({ c: 6.7, female: false, eggs: false, notched: false, color: '', giant: true }); S.stats.giants = (S.stats.giants || 0) + 1; }
+  else if (odd === 'snag' && clean) { list.push({ c: 4.2, female: false, eggs: false, notched: false, color: '' }, { c: 3.7, female: true, eggs: false, notched: false, color: '' }); }
+  else if (odd === 'seal') list = list.slice(0, Math.ceil(list.length * .6));
+  else if (odd === 'ghost') { S.aboard++; text = 'Tangled in the line: a good trap somebody lost. It’s yours now.'; }
+  else if (odd === 'bottle') { const r = rng(hash(S.seed, 'note', S.stats.hauls)), c = 30 + Math.floor(r() * 8) * 10; S.cash += c; S.today.earned += c; text = `${NOTES[Math.floor(r() * NOTES.length)]} There’s ${money(c)} rolled up inside.`; }
+  const catchList = list; catchList.odd = odd || null; catchList.text = text;
   const c = cellOf(t.x, t.z); S.stock[c] = clamp(S.stock[c] - n * .012, .08, 1);
   t.day = S.day; t.hour = S.hour; S.today.hauls++; S.stats.hauls++;
   spend(S, Math.min(S.cash, baitCost(S)));
@@ -391,7 +410,7 @@ function cull(S, l, what, at) {
     out.good = true; out.text = 'Notched and released'; S.stats.notched++; S.rep = Math.min(100, S.rep + .35);
     if (at) { const c = cellOf(at.x, at.z); S.stock[c] = Math.min(1, S.stock[c] + .03); }
   } else {
-    S.stats.released++; out.good = !ok; out.text = ok ? 'That one was a keeper' : l.eggs ? 'Released. Notch her next time.' : 'Released';
+    S.stats.released++; out.good = !ok; if (l.giant) { S.rep = Math.min(100, S.rep + 2); out.text = 'Back she goes. Reputation up'; } else out.text = ok ? 'That one was a keeper' : l.eggs ? 'Released. Notch her next time.' : 'Released';
   }
   S.streak = out.good ? S.streak + 1 : 0; S.bestStreak = Math.max(S.bestStreak, S.streak);
   if (S.streak && S.streak % 10 === 0) { S.rep = Math.min(100, S.rep + 1); out.bonus = `${S.streak} in a row: reputation up`; }
@@ -696,7 +715,7 @@ const EVENTS = [
     ['Shake on it', null, S => { S.rick.anger = 0; const g = GROUNDS[0]; S.rick.traps = S.rick.traps.filter(t => Math.hypot(t.x - g.x, t.z - g.z) > g.r); return 'By noon his buoys are gone from Merchant Row.'; }], ['Not a chance', null, S => { S.rick.anger += 2; return '“Then keep an eye on your buoys.”'; }]] },
   { id: 'tourists', who: 'A family from Ohio', when: S => cal(S, S.day) >= 4, text: 'We’d pay to ride along and haul a trap! Is that a thing you do?', a: [['Climb aboard', null, S => { S.hour = 7; earn(S, 350); return '$350, and a very seasick eight-year-old. You start at 7.'; }], ['Not today', null, () => 'They photograph your boat instead.']] },
   { id: 'glut', who: 'Harbor radio', when: S => cal(S, S.day) >= 5, text: 'Canadian landings are down hard this week. Dealers are hunting for Selects.', a: [['Good to know', null, S => { S.orders.push({ id: S.nextId++, who: 'A Boston buyer', port: 'rockland', grade: 'select', lb: 40, due: S.day + 4, pay: 940 }); return 'A Boston buyer in Rockland will pay $940 for 40 lb of Selects.'; }]] },
-  { id: 'bluebug', who: 'State aquarium', when: S => S.seen.blue, text: 'We heard you hauled a blue lobster. One in two million! We’d love to give it a home.', a: [['Donate it', null, S => { S.rep += 12; return 'It has a tank, a plaque, and your boat’s name on it.'; }], ['Sell it to them for $1,200', null, S => { earn(S, 1200); return '$1,200. It gets a plaque without your name.'; }]] },
+  { id: 'bluebug', who: 'State aquarium', when: S => RARE[S.seen.rare], text: S => `We heard you hauled ${/^a/i.test(S.seen.rare) ? 'an' : 'a'} ${S.seen.rare} lobster. That’s ${RARE[S.seen.rare].odds}! We’d love to give it a home.`, a: [['Donate it', null, S => { S.rep += 12; return 'It has a tank, a plaque, and your boat’s name on it.'; }], ['Sell it to them', null, S => { const n = short(S) ? 400 : 1200; earn(S, n); return `${money(n)}. It gets a plaque without your name.`; }]] },
   { id: 'fog', who: 'Coast Guard radio', when: S => cal(S, S.day) >= 6 && weatherOn(S, S.day) === 'fog', text: 'A kayaker is missing off Isle au Haut. Can any vessel in the area help search?', a: [['Join the search', null, S => { S.hour = 8.5; S.rep += 10; return 'You find her by nine, cold and very grateful.'; }], ['Leave it to them', null, S => { S.rep = Math.max(0, S.rep - 2); return 'Someone else finds her.'; }]] },
   { id: 'winch', who: 'Your deck', when: S => cal(S, S.day) >= 10 && S.gear.hauler, text: 'The hauler is leaking hydraulic fluid all over the deck.', a: [['Fix it properly ($350)', S => S.cash >= 350, S => { spend(S, 350); return 'Good as new.'; }], ['Tape it up', null, S => { if (draw(S) < .5) { S.gear.hauler = false; return 'The tape held until breakfast. You need a new hauler.'; } return 'The tape holds. Don’t tell anyone.'; }]] },
 ];
@@ -748,6 +767,6 @@ function settle(S) {
   for (const p of [S.boat, ...S.traps, ...S.rick.traps]) if (depth(p.x, p.z) < 2.5 || mooredHit(p.x, p.z, 5)) wet(p);
   return ashore(S);
 }
-const Sim = { ANCHORED, SHIP, afloat, dateOf, spoil, freshWord, cruise, nextShip, contracts, signContract, deliver, SUPPER, supper, serve, SHORES, street, ROCK, inland, outward, townAt, BREAKWATER, CURTIS, SIGHTS, ALLSIGHTS, stamp, STANDS, stand, len, short, SHORT, LONG, stars, BIG, BIGNAME, bigDay, front, skyNow, forecast, oclock, exposure, runOn, inRun, runGone, strain, seaTick, dump, recent, derbyStakes, derbyStart, derbyRick, regatta, capOf, costOf, rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, HARBOR, HX, HZ, NAMED, MOORED, islandNear, mooredHit, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, DAWN, DUSK, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path, settle, DAILY, KEEPS, STYLE, LOST, perk, ashore, treat, keep, owns, wear, prize, claim, findBuoy };
+const Sim = { RARE, oddity, ANCHORED, SHIP, afloat, dateOf, spoil, freshWord, cruise, nextShip, contracts, signContract, deliver, SUPPER, supper, serve, SHORES, street, ROCK, inland, outward, townAt, BREAKWATER, CURTIS, SIGHTS, ALLSIGHTS, stamp, STANDS, stand, len, short, SHORT, LONG, stars, BIG, BIGNAME, bigDay, front, skyNow, forecast, oclock, exposure, runOn, inRun, runGone, strain, seaTick, dump, recent, derbyStakes, derbyStart, derbyRick, regatta, capOf, costOf, rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, HARBOR, HX, HZ, NAMED, MOORED, islandNear, mooredHit, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, DAWN, DUSK, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path, settle, DAILY, KEEPS, STYLE, LOST, perk, ashore, treat, keep, owns, wear, prize, claim, findBuoy };
 if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -754,7 +754,7 @@ function makeHaul() {
   bugs = new T.InstancedMesh(k.geo(), MAT, 16); bugs.frustumCulled = false; bugs.castShadow = true; bugs.count = 0; bugs.setColorAt(0, C('#fff')); scene.add(bugs);
 }
 const deckPoint = (o, x, y, z) => o.set(x, y, z).applyMatrix4(boat.g.matrixWorld);
-const shell = l => l && l.blue ? '#2f7bff' : '#8f6a34';
+const SHELL = { blue: '#2f7bff', red: '#e0301c', yellow: '#f2c330', calico: '#d9862c', albino: '#f4f1ea' }, shell = l => l && SHELL[l.color] || '#8f6a34';
 function haulFx(S, v, dt) {
   const I = boat.info, b = S.boat, h = v.haul, list = h ? h.list : v.cull, sw = h ? h.swing : v.cull ? 1 : undefined; boat.g.updateMatrixWorld(); hot = lerp(hot, h || v.cull ? 1 : 0, 1 - Math.exp(-dt * 5));
   const M = boat.man, W = I.work, H = I.helm, P = M.g.position; P.set(lerp(H[0], W[0], hot), lerp(H[1], W[1], hot), lerp(H[2], W[2], hot)); M.g.rotation.y = -Math.PI / 2 * hot; M.cheer = Math.max(0, M.cheer - dt);
@@ -862,5 +862,5 @@ function update(dt, S, v) {
 }
 const project = (x, y, z) => { const p = new T.Vector3(x, y, z).project(cam); return p.z > 1 ? null : { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; };
 { const p = G.PORTS.stonington; deck(p.sx - 8, p.sz + 8, 0, 5, 46, 2.97); deck(p.sx + 4, p.sz - 7, 0, 62, 11, 2.67); }
-window.World = { get shore() { return shore; }, get life() { return life; }, towns, goTown, left, burst, fling, init, update, setHeat, project, wave, puff: (x, z, n) => puff(x, .4, z, n || 16, .8, 1.6), shake: n => shake = Math.max(shake, n), cam: camS, info: () => R.info.render, look: setLook, get step() { return step; }, snap: () => camS.init = false, eye: () => cam.position };
+window.World = { get shore() { return shore; }, get life() { return life; }, towns, goTown, left, burst, fling, init, update, setHeat, project, wave, puff: (x, z, n) => puff(x, .4, z, n || 16, .8, 1.6), shake: n => shake = Math.max(shake, n), cam: camS, info: () => R.info.render, look: setLook, ease(n) { setLook(step + n); try { localStorage.setItem('lt_look', JSON.stringify({ s: step, t: Date.now() })); } catch (e) { /* private mode */ } }, get step() { return step; }, snap: () => camS.init = false, eye: () => cam.position };
 })();

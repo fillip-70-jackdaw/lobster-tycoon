@@ -1,5 +1,18 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — A faster start, surprises in the traps, and a safety net
+
+### New Features
+- First-time visitors get one "Start fishing" button and open beside a trap that's ready to haul. Short cards explain the haul and the helm, then get out of the way
+- Six surprises can come up with a trap, about one haul in seven: a message in a bottle, a trap somebody lost, a giant to let go, a snagged line, a thieving seal, an octopus
+- Rare colors: blue, red, yellow, calico and albino, about one lobster in a hundred (the real odds are shown). A catch book keeps them from season to season; it's in the menu, on the results page and on the title screen
+- If the browser drops the 3D picture, the season is saved and the picture comes back lighter, or one tap reloads right where you were. A page that died on screen starts lighter next time
+- Anonymous counts in Google Analytics: `season_start`, `first_haul`, `first_steer`, `first_minute`, `first_set`, `first_sale`, `day_N_done`, `season_end`, `tutorial_done`, `rare_lobster`, `picture_lost`, `picture_back`, `page_died`
+
+### Changes
+- The first star of a 10-day season is at $4,000, down from $5,000
+- The aquarium asks about any rare color, and pays $400 in a 10-day season
+
 ## 2026-12-22 — Town jobs, sails, seals and the Fourth of July
 
 ### New Features

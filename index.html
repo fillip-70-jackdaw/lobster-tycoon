@@ -24,6 +24,8 @@
 <div id="load"><h1>Lobster Tycoon 2</h1><p>Rowing out to the mooring…</p></div>
 <div id="fail" hidden><h1>No 3D here</h1><p>This game needs WebGL, and this browser has it turned off.</p></div>
 
+<div id="lost" role="alert" hidden><h1>The picture dropped out</h1><p id="lo-p"></p><button class="btn primary" id="lo-go">Bring it back</button></div>
+
 <section id="title" class="screen" hidden>
   <h1>Lobster<br>Tycoon 2</h1>
   <p>One skiff, five old traps, and ten days to the Fourth of July.</p>
@@ -35,7 +37,7 @@
     <button class="btn" id="t-daily">Today’s shared challenge</button>
     <!--classic--><a class="btn" id="t-classic" href="classic/index.html">Play the original game</a><!--/classic-->
   </nav>
-  <small id="t-best"></small>
+  <small id="t-best"></small><small id="t-book" hidden><button id="t-bookb"></button></small>
 </section>
 
 <div id="hud" hidden>
@@ -116,7 +118,7 @@
 
 <section id="season" class="screen panel mid" hidden>
   <h2 id="s-rank"></h2><div id="s-stars"></div><div id="s-worth"></div><p id="s-line"></p><div id="s-stats"></div>
-  <button class="btn primary" id="s-share">Copy a challenge for a friend</button><button class="btn" id="s-more">Keep fishing after the Fourth</button><button class="btn" id="s-new">Start a new season</button>
+  <button class="btn primary" id="s-share">Copy a challenge for a friend</button><button class="btn" id="s-book">Catch book</button><button class="btn" id="s-more">Keep fishing after the Fourth</button><button class="btn" id="s-new">Start a new season</button>
 </section>
 
 <section id="length" class="screen panel mid" hidden>
@@ -130,10 +132,15 @@
   <div class="stack"><button class="btn primary" id="ta-go" hidden></button><button class="btn primary" id="ta-new">Start a new season</button><button class="btn" id="ta-home">Back to the title</button></div>
 </section>
 
+<section id="book" class="screen panel mid" hidden>
+  <h2>Catch book</h2><p class="muted" id="bk-p"></p><div id="bk-list"></div>
+  <div class="stack"><button class="btn primary" id="bk-back">Back</button></div>
+</section>
+
 <section id="menu" class="screen panel mid" hidden>
   <h2>Hove to</h2>
   <dl><dt>Steer</dt><dd>WASD or arrows. On a phone, drag on the left.</dd><dt>Act</dt><dd>E or space, or tap the button</dd><dt>Bring a trap aboard</dt><dd>Q</dd><dt>Chart and autopilot</dt><dd>M, or tap the round map</dd><dt>Look around</dt><dd>Drag, and scroll to zoom</dd><dt>Sounder colors</dt><dd>H</dd><dt>Go ashore</dt><dd>Tie up at Stonington, then use the button on the harbor screen</dd></dl>
-  <div class="stack"><button class="btn primary" id="mn-back">Back to the boat</button><button class="btn" id="mn-tut">Play the tutorial</button><button class="btn" id="mn-sound"></button><button class="btn" id="mn-quit">Save and quit to title</button></div>
+  <div class="stack"><button class="btn primary" id="mn-back">Back to the boat</button><button class="btn" id="mn-book">Catch book</button><button class="btn" id="mn-tut">Play the tutorial</button><button class="btn" id="mn-sound"></button><button class="btn" id="mn-quit">Save and quit to title</button></div>
   <p class="muted"><small>The five harbors’ shorelines, streets and buildings are drawn from real map data, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>. Hills from the US Geological Survey.</small></p>
 </section>
 

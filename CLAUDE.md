@@ -26,6 +26,7 @@ You start a 10-day (or 30-day) summer in Stonington with $1,500, a skiff and ten
 ## Testing
 - `node tests/balance.js` after changing any price, cost or catch rate
 - `node tests/jobs.js` after changing freshness, contracts, suppers, cruise ships, the calendar or anything at anchor
+- `node tests/first.js [folder]` after changing the title screen, the first minutes, `oddity`, `RARE`, the catch book or how a lost 3D picture is handled (needs Playwright)
 - `node tests/fourth.js` after changing `life.js`, the dog or the end of the season (needs Playwright). Most browser tests switch drawing off; this one draws
 - `node tests/storm.js` after changing weather, boats or the offshore grounds
 - `node tests/playthrough.js 1 31` and `node tests/touch.js` after changing the interface (both need Playwright)
@@ -35,7 +36,7 @@ You start a 10-day (or 30-day) summer in Stonington with $1,500, a skiff and ten
 - `node tests/race.js` after changing boat speeds or Rick. A sharp line should win about 90% of first races, a sloppy one about a third. Run it after moving islands too
 
 ## Hosting
-lobstertycoon.com, served from `master`. Google Analytics is G-T964PW0X9P.
+lobstertycoon.com, served from `master`. Google Analytics is G-T964PW0X9P. `track()` in `main.js` sends anonymous counts of how far players get; never put anything personal in it.
 
 ## Running locally
 Open `index.html` in a browser.

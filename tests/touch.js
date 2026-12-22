@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), path = require('path');
   const ok = (n, v) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n); };
   const open = async () => { await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction('window.Game && document.getElementById("load").hidden'); };
   const steps = n => p.evaluate(n => { for (let i = 0; i < n; i++) Game.step(.05); }, n), mode = () => p.evaluate(() => Game.mode);
-  await open(); await p.tap('#t-new'); await p.tap('#l-short'); ok('season starts', await mode() === 'sail');
+  await open(); await p.evaluate(() => { localStorage.setItem('lt2.met', '1'); Game.title(); }); await p.tap('#t-new'); await p.tap('#l-short'); ok('season starts', await mode() === 'sail');
   const cd = await c.newCDPSession(p), touch = (type, x, y) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const at = () => p.evaluate(() => ({ x: Game.S.boat.x, z: Game.S.boat.z, a: Game.S.boat.a })), a = await at();
   await touch('touchStart', 120, 480); await touch('touchMove', 160, 430); ok('joystick shows', await p.isVisible('#stick')); await steps(40); const d = await at();
