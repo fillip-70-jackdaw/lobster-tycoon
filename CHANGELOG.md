@@ -1,5 +1,29 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — Grass, people, light and reflections
+
+### Session Summary
+The buildings had outrun everything around them. The land, trees, people, boats, water and light were rebuilt to match. No rules changed.
+
+### New Features
+- Ground: painted per pixel. Turf, pink and grey ledge with lichen, the black tide band and rockweed (`game/looks.js`, `land`)
+- Grass blades around you ashore, with lupines, daisies, beach roses, bayberry and ferns
+- Spruces with real boughs and birches with leaves near you, simple ones in the distance. Branches thin out when they would hide the captain
+- People and the dog: rounded bodies, faces, folds in cloth, elbows, knees and a proper walk
+- Light: soft corner shadows, glow around lamps, sun haze at dawn and dusk
+- Water reflects the boats, wharf and town
+- Yards: pickups, trap piles, laundry, gardens, dories full of flowers, woodpiles, lawn chairs, gulls on roofs and pilings
+- Boats: names on the stern, weathered paint, radar, antennas, rope and buoys; moored boats match
+
+### Performance
+- `World.look` steps quality down through seven levels when frames run slow and remembers it for two weeks. Town is drawn in blocks, forest in smaller tiles
+
+### Bug Fixes
+- Bright sky no longer shows through the water where the bottom drops away steeply
+- A road no longer runs out over the water at the ferry landing
+
+---
+
 ## 2026-12-22 — The Opera House as it looks today
 
 ### Session Summary
