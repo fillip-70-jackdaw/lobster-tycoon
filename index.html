@@ -61,6 +61,7 @@
 </div>
 <div id="stick" hidden><div id="knob"></div></div>
 <div id="toasts" aria-live="polite"></div><div id="pops"></div>
+<div id="say" hidden><b id="say-n"></b><span id="say-t"></span></div>
 <div id="banner"><div id="ban-a"></div><div id="ban-b"></div></div>
 
 <section id="cull" class="screen panel" hidden>
@@ -72,7 +73,17 @@
 <section id="dock" class="screen panel" hidden>
   <header><h2 id="d-name"></h2><span id="d-cash"></span><p id="d-blurb"></p><span id="d-time"></span></header>
   <div id="d-tabs"></div><div id="d-body"></div>
-  <footer><button class="btn" id="d-leave">Cast off</button><button class="btn" id="d-chart">Chart</button><button class="btn primary" id="d-sleep"></button></footer>
+  <footer><button class="btn" id="d-ashore">Go ashore and look around town</button><button class="btn" id="d-leave">Cast off</button><button class="btn" id="d-chart">Chart</button><button class="btn primary" id="d-sleep"></button></footer>
+</section>
+
+<section id="place" class="screen panel" hidden>
+  <header><h2 id="p-name"></h2><span id="p-cash"></span><p id="p-blurb"></p></header><div id="p-body"></div>
+  <footer><button class="btn" id="p-leave"></button></footer>
+</section>
+
+<section id="play" class="screen panel" hidden>
+  <h2 id="g-title"></h2><canvas id="g-canvas" width="360" height="480"></canvas><p id="g-text" aria-live="polite"></p>
+  <div class="pair"><button class="btn" id="g-quit"></button><button class="btn primary" id="g-again" hidden></button></div>
 </section>
 
 <section id="chart" class="screen panel" hidden>
@@ -105,7 +116,7 @@
 
 <section id="menu" class="screen panel mid" hidden>
   <h2>Hove to</h2>
-  <dl><dt>Steer</dt><dd>WASD or arrows. On a phone, drag on the left.</dd><dt>Act</dt><dd>E or space, or tap the button</dd><dt>Bring a trap aboard</dt><dd>Q</dd><dt>Chart and autopilot</dt><dd>M, or tap the round map</dd><dt>Look around</dt><dd>Drag, and scroll to zoom</dd><dt>Sounder colors</dt><dd>H</dd></dl>
+  <dl><dt>Steer</dt><dd>WASD or arrows. On a phone, drag on the left.</dd><dt>Act</dt><dd>E or space, or tap the button</dd><dt>Bring a trap aboard</dt><dd>Q</dd><dt>Chart and autopilot</dt><dd>M, or tap the round map</dd><dt>Look around</dt><dd>Drag, and scroll to zoom</dd><dt>Sounder colors</dt><dd>H</dd><dt>Go ashore</dt><dd>Tie up at Stonington, then use the button on the harbor screen</dd></dl>
   <div class="stack"><button class="btn primary" id="mn-back">Back to the boat</button><button class="btn" id="mn-sound"></button><button class="btn" id="mn-quit">Save and quit to title</button></div>
   <p class="muted"><small>Stonington’s streets, buildings and islands are drawn from real map data, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>. Hills from the US Geological Survey.</small></p>
 </section>
@@ -115,6 +126,7 @@
 <script src="game/sim.js"></script>
 <script src="game/world.js"></script>
 <script src="game/audio.js"></script>
+<script src="game/town.js"></script>
 <script src="game/main.js"></script>
 </body>
 </html>

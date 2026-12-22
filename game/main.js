@@ -4,25 +4,28 @@
 const G = window.Sim, W = window.World, Snd = window.Sound, $ = id => document.getElementById(id), money = G.money, { clamp, lerp } = G;
 const SAVE = 'lt2.save', BEST = 'lt2.best', esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-let S, mode = 'title', port = null, tab = 'market', speed = 0, turn = 0, auto = null, haul = null, queue = [], target = null, act = null, sub = null, heat = true, last = 0, sinceSave = 0, touch = { on: false, x: 0, y: 0 }, bumpT = 0, course = null, rivalMenu = null, shownCash = 0;
+let S, mode = 'title', port = null, tab = 'market', speed = 0, turn = 0, auto = null, haul = null, queue = [], target = null, act = null, sub = null, heat = true, last = 0, sinceSave = 0, touch = { on: false, x: 0, y: 0 }, bumpT = 0, course = null, rivalMenu = null, shownCash = 0, ashore = false;
 const key = {}, HOUR = 14; // real seconds per game hour
 
 // ---------- Starting and saving ----------
 const q = new URLSearchParams(location.search), rival = q.get('seed') && /^\d+$/.test(q.get('seed')) ? { seed: +q.get('seed'), beat: Math.max(0, +q.get('beat') || 0) } : null;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-function save() { if (mode !== 'title' && S) { S.port = mode === 'dock' ? port : null; store.set(SAVE, S); } }
+function save() { if (mode !== 'title' && S) { S.port = mode === 'dock' || ashore ? port : null; store.set(SAVE, S); } }
 function title() {
-  mode = 'title'; show('title'); const s = store.get(SAVE), has = s && s.v === 2, b = store.get(BEST);
+  ashore = false; Shore.hush();  mode = 'title'; show('title'); const s = store.get(SAVE), has = s && s.v === 2, b = store.get(BEST);
   S = has ? G.settle(s) : G.newGame({ seed: 7 }); W.setHeat(S);
   $('t-continue').hidden = !has; if (has) $('t-continue').textContent = `Continue day ${s.day}`; $('t-new').className = has ? 'btn' : 'btn primary';
   $('t-rival').hidden = !rival; if (rival) $('t-rival').textContent = `Take the challenge: beat ${money(rival.beat)}`; $('t-best').textContent = b ? `Your best season: ${money(b)}` : '';
 }
-function begin(opt) { Snd.race = false;  S = G.newGame(opt); S.seen.sets = 0; W.snap(); port = null; sail(); W.setHeat(S); save(); toast('Day 1. Five of your grandfather’s traps are soaking just south of the harbor.', 6000); banner('Stonington, Maine', '30 days of summer. $1,500. One leaky skiff.'); }
+function begin(opt) { ashore = false; Snd.race = false;  S = G.newGame(opt); S.seen.sets = 0; W.snap(); port = null; sail(); W.setHeat(S); save(); toast('Day 1. Five of your grandfather’s traps are soaking just south of the harbor.', 6000); banner('Stonington, Maine', '30 days of summer. $1,500. One leaky skiff.'); }
 function resume() { W.snap(); if (S.port) openDock(S.port, true); else sail(); Snd.race = !!S.rush; }
 function show(id) { for (const e of document.querySelectorAll('.screen')) e.hidden = e.id !== id; 
   if (id !== '') { $('stick').hidden = true; touch = { on: false, x: 0, y: 0 }; for (const k in key) key[k] = 0; } // let go of the helm
   $('hud').hidden = !(id === '' || id === 'cull'); document.body.dataset.mode = mode; }
-function sail() { mode = 'sail'; haul = null; show(''); hud(true); }
+function goAshore() { port = 'stonington'; ashore = true; Shore.enter(S); walk(); save(); if (!S.seen.ashore) { S.seen.ashore = 1; banner('Ashore', 'Follow the gold rings. Mind the gulls.'); toast(matchMedia('(pointer:coarse)').matches ? 'Drag on the left to walk, on the right to look around.' : 'Walk with WASD or the arrows. Drag to look around.', 6000); } }
+function walk() { mode = 'walk'; show(''); $('winch').hidden = true; hud(true); }
+function aboard() { ashore = false; Shore.hush(); openDock('stonington', true); }
+function sail() { if (ashore) return walk(); mode = 'sail'; haul = null; show(''); hud(true); }
 
 // ---------- Messages ----------
 function toast(t, ms, cls) { const d = document.createElement('div'); d.className = 'toast ' + (cls || ''); d.textContent = t; const box = $('toasts'); box.append(d); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ms || 3400); }
@@ -61,6 +64,7 @@ function context() {
   return null;
 }
 function action() {
+  if (mode === 'walk') return Shore.act();
   if (mode === 'haul') return pull(); if (mode !== 'sail' || !act) return;
   if (act.id === 'dock') openDock(act.port);
   else if (act.id === 'haul') { mode = 'haul'; auto = null; haul = { trap: act.trap, t: 0, dur: S.gear.hauler ? 1.25 : 2.5, x: act.trap.x, z: act.trap.z, hit: null, zone: .5 + Math.random() * .22 }; $('w-zone').style.left = haul.zone * 100 + '%'; $('winch').hidden = false; Snd.play('winch'); }
@@ -70,7 +74,7 @@ function action() {
 function second() { if (mode === 'sail' && sub && target) { G.takeAboard(S, target.id); Snd.play('splash'); W.puff(target.x, target.z); pop('Trap aboard'); } }
 // The trap comes up unseen, breaks the surface at the green mark, then swings over the rail.
 const surface = h => h.zone + .07;
-function pull() { if (!haul || haul.hit !== null || haul.swing !== undefined) return; haul.hit = Math.abs(haul.t - surface(haul)) < .085; if (haul.hit) { Snd.play('good'); pop('Clean haul!', 'gold'); land(); } else { Snd.play('tap'); pop(haul.t < surface(haul) ? 'Too soon' : 'Late'); } }
+function pull() { if (!haul || haul.hit !== null || haul.swing !== undefined) return; haul.hit = Math.abs(haul.t - surface(haul)) < (G.perk(S, 'chowder') ? .125 : .085); if (haul.hit) { Snd.play('good'); pop('Clean haul!', 'gold'); land(); } else { Snd.play('tap'); pop(haul.t < surface(haul) ? 'Too soon' : 'Late'); } }
 function land() { const h = haul; h.list = G.haulTrap(S, h.trap.id, !!h.hit) || []; h.swing = 0; $('winch').hidden = true; Snd.play('burst'); W.burst(h.hit ? 1.5 : .9); W.shake(h.hit ? .5 : .25); }
 function finishHaul() {
   const h = haul, list = h.list; Snd.play('thump'); if (list.length) Snd.play('flap'); W.shake(.3); haul = null; if (list.some(l => l.blue)) { S.seen.blue = 1; banner('A blue lobster!', 'One in two million.'); Snd.play('big'); } else if (list.length > 5) pop(`${list.length} lobsters!`, 'gold');
@@ -151,7 +155,7 @@ function dock() {
     h = '<p class="lead">Captains fish the ground you send them to and land the catch in your tank. Crowded or fished-out ground pays less.</p>';
     for (const c of G.CAPTAINS) { const m = S.crew.find(q => q.id === c.id), d = `${c.trait}. ${c.line} Takes ${Math.round(c.share * 100)}% of the catch.`; h += row(`${c.name} <span class="muted">${c.boat}</span>`, m ? `Last landing: ${m.last || 0} lb. ${bar(G.groundQuality(S, m.ground) / .8)}` : d, m ? `<select data-ground="${c.id}" aria-label="Fishing ground for ${c.name}">${G.GROUNDS.map(g => `<option value="${g.id}" ${g.id === m.ground ? 'selected' : ''}>${g.name}</option>`).join('')}</select>` : buyb('crew', c.id, c.cost, `Hire ${money(c.cost)}`)); }
   }
-  $('d-body').innerHTML = h; const sel = $('d-tabs').querySelector('[aria-pressed=true]'); $('d-tabs').scrollLeft = sel.offsetLeft - $('d-tabs').offsetLeft - 60; $('d-sleep').textContent = S.hour < 12 ? 'Call it a day early' : 'Turn in for the night'; goal();
+  $('d-body').innerHTML = h; const sel = $('d-tabs').querySelector('[aria-pressed=true]'); $('d-tabs').scrollLeft = sel.offsetLeft - $('d-tabs').offsetLeft - 60; $('d-ashore').hidden = !home || !!S.rush; $('d-sleep').textContent = S.hour < 12 ? 'Call it a day early' : 'Turn in for the night'; goal();
 }
 function dockClick(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
@@ -162,7 +166,7 @@ function dockClick(e) {
   else if (d.buy) { const [k, i] = d.buy.split(':'), ok = k === 'rick' ? G.buyOutRick(S) : G.buy(S, k, k === 'trap' ? +i : i); if (ok) { Snd.play(k === 'trap' || k === 'repay' ? 'cash' : 'big'); if (k === 'rick') banner('The bay is yours', 'Slick Rick is selling insurance in Bangor.'); if (k === 'hull') { banner(G.HULLS[S.hull].name, 'She’s yours. Take her out.'); } if (k === 'build') toast(`${G.BUILD[i].name}: built. Look down the pier.`); if (k === 'crew') { const c = G.CAPTAINS.find(q => q.id === i); toast(`${c.name} is fishing for you now.`); } } }
   dock(); save();
 }
-function leave() { const p = G.PORTS[port]; S.boat.x = p.dock.x + p.dir[0] * 4; S.boat.z = p.dock.z + p.dir[1] * 4; S.boat.a = Math.atan2(p.dir[0], p.dir[1]); Snd.play('horn'); sail(); }
+function leave() { ashore = false; const p = G.PORTS[port]; S.boat.x = p.dock.x + p.dir[0] * 4; S.boat.z = p.dock.z + p.dir[1] * 4; S.boat.a = Math.atan2(p.dir[0], p.dir[1]); Snd.play('horn'); sail(); }
 
 // ---------- Night, events, end of season ----------
 let rep = null; function night(towed) {
@@ -192,7 +196,7 @@ let base; function chartBase() {
   for (let j = 0; j < 1200; j++) for (let i = 0; i < 1600; i++) { const h = G.height(i - 800 + .5, j - 600 + .5), k = (j * 1600 + i) * 4; let r, g, b; if (h > 0) { const s = clamp((h - G.height(i - 797, j - 597)) * .05, -.12, .12), t = 1 + s; [r, g, b] = h > 30 ? [214, 184, 128] : [233, 208, 150]; r *= t; g *= t; b *= t; } else { const d = -h; [r, g, b] = d < 6 ? [124, 190, 204] : d < 14 ? [160, 210, 218] : d < 28 ? [194, 226, 228] : [224, 240, 238]; const n = -G.height(i - 799, j - 600), m = -G.height(i - 800, j - 599); for (const q of [6, 14, 28, 45]) if ((d < q) !== (n < q) || (d < q) !== (m < q)) { r *= .84; g *= .88; b *= .9; } } if ((h > 0) !== (G.height(i - 799, j - 600) > 0) || (h > 0) !== (G.height(i - 800, j - 598.5) > 0)) r = 58, g = 52, b = 44; D[k] = r; D[k + 1] = g; D[k + 2] = b; D[k + 3] = 255; }
   x.putImageData(im, 0, 0); return base = c;
 }
-function openChart() { if (mode !== 'sail' && mode !== 'dock') return; openChart.from = mode; mode = 'chart'; show('chart'); Snd.play('tap'); course = null; const b = $('m-box'); drawChart(); b.scrollLeft = (S.boat.x + 800) / 1600 * $('m-canvas').clientWidth - b.clientWidth / 2; $('m-info').innerHTML = '<h3>Where to?</h3><p>Tap a harbor, a fishing ground or any open water.</p>'; $('m-go').disabled = true; }
+function openChart() { if (ashore) { if (mode === 'walk') Shore.map(); return; } if (mode !== 'sail' && mode !== 'dock') return; openChart.from = mode; mode = 'chart'; show('chart'); Snd.play('tap'); course = null; const b = $('m-box'); drawChart(); b.scrollLeft = (S.boat.x + 800) / 1600 * $('m-canvas').clientWidth - b.clientWidth / 2; $('m-info').innerHTML = '<h3>Where to?</h3><p>Tap a harbor, a fishing ground or any open water.</p>'; $('m-go').disabled = true; }
 function closeChart() { if (openChart.from === 'dock') { mode = 'dock'; show('dock'); dock(); } else sail(); }
 function drawChart() {
   const c = $('m-canvas'), x = c.getContext('2d'); c.width = 1600; c.height = 1200; x.drawImage(chartBase(), 0, 0); const P = p => [p.x + 800, p.z + 600]; x.textAlign = 'center'; x.lineJoin = 'round';
@@ -217,15 +221,27 @@ const clock = () => { const h = Math.floor(S.hour), m = Math.floor((S.hour % 1) 
 function hud(force) {
   if (!force && hudT < .12) return; hudT = 0; const b = S.boat, d = G.depth(b.x, b.z), v = G.expected(S, b.x, b.z), wx = G.weatherOn(S.seed, S.day), g = goal(), gr = G.groundAt(b.x, b.z), set = (i, t) => { const e = $(i); if (e.textContent !== t) e.textContent = t; };
   set('h-day', `Day ${S.day}`); set('h-clock', clock()); set('h-wx', G.WEATHER[wx].name); $('h-sun').style.left = clamp((S.hour - 5) / 15, 0, 1) * 100 + '%'; $('h-time').classList.toggle('late', S.hour > 18.8); shownCash = Math.abs(S.cash - shownCash) < 2 ? S.cash : lerp(shownCash, S.cash, .35); set('h-cash', money(shownCash)); set('h-rep', `Reputation ${Math.floor(S.rep)}`);
-  set('g-text', g.t); set('g-sub', g.s || ''); $('g-bar').hidden = g.p === null || g.p === undefined; $('g-fill').style.width = (g.p || 0) * 100 + '%'; wayPt = S.rush ? S.rush.guide : g.way; raceHud();
+  set('g-text', g.t); set('g-sub', g.s || ''); $('g-bar').hidden = g.p === null || g.p === undefined; $('g-fill').style.width = (g.p || 0) * 100 + '%'; wayPt = S.rush ? S.rush.guide : g.way; raceHud(); if (mode === 'walk') return walkHud(set);
   set('i-hold', `${G.lbs(S.hold).toFixed(0)}/${G.HULLS[S.hull].hold} lb`); $('i-hold-b').style.width = G.lbs(S.hold) / G.HULLS[S.hull].hold * 100 + '%'; set('i-traps', `${S.aboard} aboard, ${S.traps.length} set`); set('i-depth', d > 0 ? `${Math.round(d * 3.3)} ft` : 'Aground'); set('i-bottom', G.bottomType(b.x, b.z)); set('i-sign', sign(v)); $('i-sign-b').style.width = clamp(v / 9.5, 0, 1) * 100 + '%'; const k = gr && G.control(S, gr.id); const isle = b.z < -52 && b.x > -70 && b.x < 165 ? { n: 'Stonington Harbor' } : G.islandNear(b.x, b.z); set('i-ground', isle || gr ? (isle ? isle.n : gr.name) + (!k ? '' : k.yours ? ', yours' : k.rick >= 5 && k.share < .4 ? ', Rick’s' : '') : 'Open water');
   act = mode === 'sail' ? context() : null; const A = $('act'); A.hidden = !act; if (act) { set('act-t', act.t); A.classList.toggle('off', !act.id); } $('act2').hidden = !sub || mode !== 'sail'; if (sub) set('act2-t', sub.t); $('auto').hidden = !auto;
   const c = $('mini'), x = c.getContext('2d'), R = 150, s = c.width / (2 * R); x.save(); x.beginPath(); x.arc(c.width / 2, c.width / 2, c.width / 2, 0, 7); x.clip(); x.fillStyle = '#e0f0ee'; x.fillRect(0, 0, c.width, c.width); x.drawImage(chartBase(), b.x + 800 - R, b.z + 600 - R, 2 * R, 2 * R, 0, 0, c.width, c.width); const pt = (p, col, r) => { x.beginPath(); x.arc((p.x - b.x + R) * s, (p.z - b.z + R) * s, r, 0, 7); x.fillStyle = col; x.fill(); }; S.rick.traps.forEach(t => pt(t, '#7a3fb0', 4)); S.traps.forEach(t => pt(t, G.soak(S, t) >= 1 ? '#ff5a1f' : '#c99a80', 5)); for (const p of Object.values(G.PORTS)) pt({ x: p.sx, z: p.sz }, '#13262c', 8); if (wayPt) { const a = Math.atan2(wayPt.x - b.x, wayPt.z - b.z), e = Math.min(R - 14, G.dist(wayPt, b)); pt({ x: b.x + Math.sin(a) * e, z: b.z + Math.cos(a) * e }, '#e0481a', 9); } x.translate(c.width / 2, c.width / 2); x.rotate(Math.PI - b.a); x.beginPath(); x.moveTo(0, -15); x.lineTo(9, 11); x.lineTo(-9, 11); x.closePath(); x.fillStyle = '#e0481a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); x.restore();
 }
 
+function walkHud(set) {
+  const m = Shore.me, n = S.found.length; act = Shore.context(); $('act').hidden = !act; if (act) { set('act-t', act.t); $('act').classList.remove('off'); } $('act2').hidden = $('auto').hidden = true;
+  set('g-text', n >= G.LOST ? 'The whole town knows you now' : 'Find grandfather’s painted buoys'); set('g-sub', `${n} of ${G.LOST}`); $('g-bar').hidden = false; $('g-fill').style.width = n / G.LOST * 100 + '%';
+  const c = $('mini'), x = c.getContext('2d'), R = 62, s = c.width / (2 * R), P = p => [(p.x - m.x + R) * s, (p.z - m.z + R) * s]; x.save(); x.beginPath(); x.arc(c.width / 2, c.width / 2, c.width / 2, 0, 7); x.clip(); x.fillStyle = '#e0f0ee'; x.fillRect(0, 0, c.width, c.width); x.drawImage(chartBase(), m.x + 800 - R, m.z + 600 - R, 2 * R, 2 * R, 0, 0, c.width, c.width);
+  x.strokeStyle = '#fffaf0'; x.lineWidth = 7; x.lineJoin = 'round'; for (const r of G.HARBOR.roads) { x.beginPath(); r.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...P({ x: p[0] + G.HX, z: p[1] + G.HZ }))); x.stroke(); }
+  const dot = (p, col, r, t) => { let [a, b] = P(p); const d = Math.hypot(a - c.width / 2, b - c.width / 2), e = c.width / 2 - 20; if (d > e) { if (!t) return; a = c.width / 2 + (a - c.width / 2) / d * e; b = c.width / 2 + (b - c.width / 2) / d * e; } x.beginPath(); x.arc(a, b, r, 0, 7); x.fillStyle = col; x.fill(); if (t) { x.fillStyle = '#fff'; x.font = '900 19px "Nunito Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, a, b + 1); } };
+  for (const p of Shore.people) dot(p, '#13262c80', 5); for (const p of W.shore.places) dot(p, '#b8300f', 14, { shop: 'S', diner: 'D', lanes: 'C', opera: 'O', library: 'L', crates: 'R', lobster: 'B' }[p.id]); dot({ x: 47, z: -84 }, '#1f7480', 14, '⚓'); x.translate(c.width / 2, c.width / 2); x.rotate(Math.PI - m.a); x.beginPath(); x.moveTo(0, -15); x.lineTo(9, 11); x.lineTo(-9, 11); x.closePath(); x.fillStyle = '#e0481a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); x.restore();
+}
+function stroll(dt) {
+  let f = 0, r = 0; if (key.w || key.arrowup) f += 1; if (key.s || key.arrowdown) f -= 1; if (key.d || key.arrowright) r += 1; if (key.a || key.arrowleft) r -= 1; if (touch.on) { r = touch.x; f = -touch.y; } Shore.step(dt, r, f, drag.on);
+}
+
 // ---------- Driving ----------
 function drive(dt) {
-  const b = S.boat, H = G.HULLS[S.hull], wx = G.WEATHER[G.weatherOn(S.seed, S.day)], mx = H.speed * (S.gear.radar ? Math.max(wx.speed, .92) : S.hour > 20 ? wx.speed * .75 : wx.speed) * (S.rush ? 1.1 : 1); let th = 0, st = 0;
+  const b = S.boat, H = G.HULLS[S.hull], wx = G.WEATHER[G.weatherOn(S.seed, S.day)], ws = S.own.oilskins ? (1 + wx.speed) / 2 : wx.speed, mx = H.speed * (G.perk(S, 'coffee') ? 1.05 : 1) * (S.gear.radar ? Math.max(ws, .92) : S.hour > 20 ? ws * .75 : ws) * (S.rush ? 1.1 : 1); let th = 0, st = 0;
   if (key.w || key.arrowup) th += 1; if (key.s || key.arrowdown) th -= 1; if (key.a || key.arrowleft) st += 1; if (key.d || key.arrowright) st -= 1; if (touch.on) { const m = Math.hypot(touch.x, touch.y); if (m > .15) { st = -clamp(touch.x * 1.35, -1, 1); th = touch.y > .55 ? -.6 : Math.min(1, m); } }
   if ((th || st) && auto) { auto = null; toast('You have the helm', 1400); }
   if (auto && auto.back > 0) { auto.back -= dt; th = -1; } // backing off a ledge
@@ -245,32 +261,35 @@ function step(dt) {
     if (haul) { if (haul.swing === undefined) { haul.t += dt / haul.dur; haul.creak = (haul.creak || 0) - dt; if (haul.creak < 0) { haul.creak = .22 + Math.random() * .2; Snd.play('creak'); } } else haul.swing += dt / .6; $('w-needle').style.left = Math.min(1, haul.t) * 100 + '%'; const t = haul.trap, b = S.boat, d = G.dist(t, b); if (d > 5) { b.x += (t.x - b.x) / d * dt * 3; b.z += (t.z - b.z) / d * dt * 3; } if (haul.swing === undefined && haul.t >= 1) land(); else if (haul.swing >= 1) finishHaul(); }
     hudT += dt; hud(); sinceSave += dt; if (sinceSave > 15) { sinceSave = 0; if (mode === 'sail') save(); }
   }
+  if (mode === 'walk') { const h0 = S.hour; S.hour += dt / HOUR * .35; stroll(dt); if (h0 < 21 && S.hour >= 21) toast('It’s getting late. Your boat’s at the pier.', 4000); if (S.hour >= 22) { ashore = false; Shore.hush(); return night(false); } hudT += dt; hud(); }
   if (!drag.on) { W.cam.yaw *= Math.exp(-dt * (Math.abs(speed) > 4 ? .9 : 0)); }
   Snd.update(Math.abs(speed), G.WEATHER[G.weatherOn(S.seed, S.day)].sea, mode === 'sail' || mode === 'haul' || mode === 'cull');
-  const m = mode === 'title' ? 'title' : ['dock', 'report', 'event', 'season'].includes(mode) || (mode === 'chart' && openChart.from === 'dock') ? 'dock' : mode === 'haul' || mode === 'cull' ? 'haul' : 'sail';
-  const late = mode === 'report' || mode === 'season', hr = S.hour; if (late) S.hour = 21; if (mode === 'title') S.hour = 19.05; W.update(dt, S, { mode: m, speed: Math.abs(speed), turn, heat: heat && mode === 'sail' && !S.rush && (S.gear.sounder || S.day <= 2), target: mode === 'sail' ? target : null, haul: haul && { t: haul.t, top: surface(haul), swing: haul.swing, id: haul.trap.id, n: haul.list ? haul.list.length : 0, list: haul.list }, cull: mode === 'cull' ? queue : null, race: S.rush && mode !== 'title' ? S.rush.rick : null, way: mode === 'sail' && !auto ? wayPt : null, wx: mode === 'title' ? 'clear' : null }); S.hour = hr;
+  const m = mode === 'title' ? 'title' : ashore && Shore.inside && (mode === 'place' || mode === 'play') ? 'place' : ashore ? 'walk' : ['dock', 'report', 'event', 'season'].includes(mode) || (mode === 'chart' && openChart.from === 'dock') ? 'dock' : mode === 'haul' || mode === 'cull' ? 'haul' : 'sail';
+  const late = mode === 'report' || mode === 'season', hr = S.hour; if (late) S.hour = 21; if (mode === 'title') S.hour = 19.05; W.update(dt, S, { mode: m, walk: ashore ? Shore.view() : null, speed: Math.abs(speed), turn, heat: heat && mode === 'sail' && !S.rush && (S.gear.sounder || S.day <= 2), target: mode === 'sail' ? target : null, haul: haul && { t: haul.t, top: surface(haul), swing: haul.swing, id: haul.trap.id, n: haul.list ? haul.list.length : 0, list: haul.list }, cull: mode === 'cull' ? queue : null, race: S.rush && mode !== 'title' ? S.rush.rick : null, way: mode === 'walk' ? Shore.guide : mode === 'sail' && !auto ? wayPt : null, wx: mode === 'title' ? 'clear' : null }); S.hour = hr;
 }
 
 // ---------- Input ----------
 const drag = { on: false }, cv = $('sea');
 addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; const k = e.key.toLowerCase(); Snd.start(); if (e.repeat && ![' '].includes(k)) { key[k] = 1; return; } key[k] = 1;
   if (mode === 'cull') { if (k === 'arrowright' || k === 'd') decide('keep'); else if (k === 'arrowleft' || k === 'a') decide('toss'); else if (k === 'arrowup' || k === 'w') decide('notch'); else return; return e.preventDefault(); }
-  if ((k === 'e' || k === ' ') && !e.repeat && (mode === 'sail' || mode === 'haul')) { e.preventDefault(); action(); } else if (k === 'q') second(); else if (k === 'm') mode === 'chart' ? closeChart() : openChart(); else if (k === 'h') heat = !heat; else if (k === 'escape') { if (mode === 'chart') closeChart(); else if (mode === 'rick' || mode === 'menu') sail(); else if (mode === 'sail') menu(); else if (mode === 'dock') leave(); } if (k.startsWith('arrow') && mode === 'sail') e.preventDefault(); });
+  if (mode === 'play') { if (k === ' ' || k === 'e' || k === 'enter') { e.preventDefault(); if (!e.repeat) Shore.tap(); } else if (k === 'escape') Shore.quit(); return; } if (mode === 'place') { if (k === 'escape') Shore.leave(); return; }
+  if ((k === 'e' || k === ' ') && !e.repeat && (mode === 'sail' || mode === 'haul' || mode === 'walk')) { e.preventDefault(); action(); } else if (k === 'q') second(); else if (k === 'm') mode === 'chart' ? closeChart() : openChart(); else if (k === 'h') heat = !heat; else if (k === 'escape') { if (mode === 'chart') closeChart(); else if (mode === 'rick' || mode === 'menu') sail(); else if (mode === 'sail' || mode === 'walk') menu(); else if (mode === 'dock') leave(); } if (k.startsWith('arrow') && (mode === 'sail' || mode === 'walk')) e.preventDefault(); });
 addEventListener('keyup', e => { key[e.key.toLowerCase()] = 0; }); addEventListener('blur', () => { for (const k in key) key[k] = 0; });
-cv.addEventListener('pointerdown', e => { Snd.start(); if (mode !== 'sail') return; cv.setPointerCapture(e.pointerId); if (e.pointerType === 'touch' && e.clientX < innerWidth * .6 && !touch.on) { touch = { on: true, id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 }; const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; $('knob').style.transform = ''; } else { drag.on = true; drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; } });
-cv.addEventListener('pointermove', e => { if (touch.on && e.pointerId === touch.id) { let x = (e.clientX - touch.ox) / 56, y = (e.clientY - touch.oy) / 56; const m = Math.max(1, Math.hypot(x, y)); touch.x = x / m; touch.y = y / m; $('knob').style.transform = `translate(${touch.x * 44}px,${touch.y * 44}px)`; } else if (drag.on && e.pointerId === drag.id) { W.cam.yaw -= (e.clientX - drag.x) * .006; W.cam.pitch = clamp(W.cam.pitch + (e.clientY - drag.y) * .004, -.3, .85); drag.x = e.clientX; drag.y = e.clientY; } });
+cv.addEventListener('pointerdown', e => { Snd.start(); if (mode !== 'sail' && mode !== 'walk') return; cv.setPointerCapture(e.pointerId); if (e.pointerType === 'touch' && e.clientX < innerWidth * .6 && !touch.on) { touch = { on: true, id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 }; const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; $('knob').style.transform = ''; } else { drag.on = true; drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; } });
+cv.addEventListener('pointermove', e => { if (touch.on && e.pointerId === touch.id) { let x = (e.clientX - touch.ox) / 56, y = (e.clientY - touch.oy) / 56; const m = Math.max(1, Math.hypot(x, y)); touch.x = x / m; touch.y = y / m; $('knob').style.transform = `translate(${touch.x * 44}px,${touch.y * 44}px)`; } else if (drag.on && e.pointerId === drag.id) { if (ashore) Shore.turn(-(e.clientX - drag.x) * .006); else W.cam.yaw -= (e.clientX - drag.x) * .006; W.cam.pitch = clamp(W.cam.pitch + (e.clientY - drag.y) * .004, -.3, .85); drag.x = e.clientX; drag.y = e.clientY; } });
 const up = e => { if (touch.on && e.pointerId === touch.id) { touch = { on: false, x: 0, y: 0 }; $('stick').hidden = true; } if (e.pointerId === drag.id) drag.on = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-cv.addEventListener('wheel', e => { if (mode === 'sail') { W.cam.zoom = clamp(W.cam.zoom * (1 + e.deltaY * .001), .6, 2.4); e.preventDefault(); } }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => { if (mode === 'sail' || mode === 'walk') { W.cam.zoom = clamp(W.cam.zoom * (1 + e.deltaY * .001), .6, 2.4); e.preventDefault(); } }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
 function menu() { mode = 'menu'; show('menu'); $('mn-sound').textContent = Snd.on ? 'Sound: on' : 'Sound: off'; }
 const on = (i, f) => $(i).addEventListener('click', () => { Snd.start(); f(); });
 on('t-continue', resume); on('t-new', () => begin({ mode: 'free' })); on('t-daily', () => begin({ mode: 'daily', seed: Math.abs(G.hash('daily', today())) })); on('t-rival', () => begin({ mode: 'challenge', seed: rival.seed, rival: rival.beat }));
 on('act', action); on('act2', second); on('b-chart', openChart); on('mini', openChart); on('b-menu', menu); on('winch', pull); on('c-keep', () => decide('keep')); on('c-toss', () => decide('toss')); on('c-notch', () => decide('notch'));
-on('d-leave', leave); on('d-chart', openChart); on('d-sleep', () => night(false)); $('d-tabs').addEventListener('click', dockClick); $('d-body').addEventListener('click', dockClick); $('d-body').addEventListener('change', e => { const c = S.crew.find(q => q.id === e.target.dataset.ground); if (c) { c.ground = e.target.value; dock(); save(); } });
-on('o-go', race); on('o-no', () => { offer = null; sail(); toast('Rick waves as he goes by.'); }); on('m-close', closeChart); on('m-go', setCourse); $('m-canvas').addEventListener('click', chartClick); on('r-go', afterReport); on('s-more', () => { if (rep && rep.event) return event(rep.event); morning(); }); on('s-new', () => begin({ mode: 'free' })); on('s-share', challenge); on('mn-back', () => sail()); on('mn-sound', () => { $('mn-sound').textContent = Snd.toggle() ? 'Sound: on' : 'Sound: off'; }); on('mn-quit', () => { mode = 'sail'; save(); Snd.race = false; title(); });
+on('d-ashore', goAshore); on('d-leave', leave); on('d-chart', openChart); on('d-sleep', () => night(false)); $('d-tabs').addEventListener('click', dockClick); $('d-body').addEventListener('click', dockClick); $('d-body').addEventListener('change', e => { const c = S.crew.find(q => q.id === e.target.dataset.ground); if (c) { c.ground = e.target.value; dock(); save(); } });
+on('o-go', race); on('o-no', () => { offer = null; sail(); toast('Rick waves as he goes by.'); }); on('m-close', closeChart); on('m-go', setCourse); $('m-canvas').addEventListener('click', chartClick); on('r-go', afterReport); on('s-more', () => { if (rep && rep.event) return event(rep.event); morning(); }); on('s-new', () => begin({ mode: 'free' })); on('s-share', challenge); on('mn-back', () => sail()); on('mn-sound', () => { $('mn-sound').textContent = Snd.toggle() ? 'Sound: on' : 'Sound: off'; }); on('mn-quit', () => { mode = ashore ? 'walk' : 'sail'; save(); Snd.race = false; title(); });
 on('rk-warn', () => { const r = G.warnRick(S, rivalMenu.id); toast(r === 'moved' ? 'Two half-hitches on his spindle. He took the hint and moved the trap.' : 'You left the knot. He ignored it.', 4000); sail(); }); on('rk-cut', () => { const r = G.cutRick(S, rivalMenu.id); Snd.play('splash'); W.puff(rivalMenu.x, rivalMenu.z); toast(r === 'caught' ? 'Marine Patrol saw that. Fined $400, and people are talking.' : 'Cut loose. He’ll know it was you.', 4500, 'bad'); sail(); }); on('rk-leave', () => sail());
 addEventListener('pagehide', () => { if (mode === 'sail' || mode === 'dock') save(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && (mode === 'sail' || mode === 'dock')) save(); });
 
 try { W.init(cv); } catch (e) { console.error(e); $('fail').hidden = false; $('load').hidden = true; return; }
+Shore.init({ toast, banner, show, save, board: aboard, walk, mode: m => { mode = m; } });
 title(); $('load').hidden = true; requestAnimationFrame(t => { last = t; frame(t); });
-window.Game = { get S() { return S; }, set S(v) { S = v; }, get mode() { return mode; }, get act() { return act; }, get queue() { return queue; }, get auto() { return auto; }, get speed() { return speed; }, step, openDock, leave, night, openChart, sail, begin, title, setTab(t) { tab = t; dock(); }, action, decide, key };
+window.Game = { get S() { return S; }, set S(v) { S = v; }, get mode() { return mode; }, get act() { return act; }, get queue() { return queue; }, get auto() { return auto; }, get speed() { return speed; }, step, goAshore, openDock, leave, night, openChart, sail, begin, title, setTab(t) { tab = t; dock(); }, action, decide, key };
 })();

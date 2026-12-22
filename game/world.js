@@ -202,21 +202,61 @@ function house(k, w, x, y, z, ry, r, big) {
   for (const s of [-1, 1]) for (let f = 0; f < (H > 4.5 ? 2 : 1); f++) { for (const t of [-.27, .27]) w.box(.08, .95, .75, '#fff', s * (W / 2 + .03), 1.7 + f * 2.3, D * t); w.box(.75, .95, .08, '#fff', W * (s > 0 ? .27 : -.22) * (f ? 1 : s > 0 ? 1 : 0), 1.7 + f * 2.3, D / 2 + .03); }
   k.m = w.m = null;
 }
+// ---------- On foot ----------
+let crateLine, walker, folk = [], pup, lost, doors, bubble = 0;
+const shore = { solids: [], wharf: [], decks: [], places: [] };
+const deck = (x, z, f, w, d, y) => shore.decks.push({ x, z, s: Math.sin(f), c: Math.cos(f), w: w / 2, d: d / 2, y });
+let kitNow = null; function solid(W, D, ox, oz) { // remembers the walls of whatever is being built
+  const e = kitNow.m.elements, s = Math.hypot(e[0], e[2]), p = new T.Vector3(ox || 0, 0, oz || 0).applyMatrix4(kitNow.m); shore.solids.push({ x: p.x, z: p.z, s: e[8] / s, c: e[10] / s, w: W * s / 2, d: D * s / 2, r: Math.hypot(W, D) * s / 2 + 1, y: p.y + 8.5 });
+}
+function hatModel(k, id, coat, y) {
+  if (id === 'cap') k.add(new T.SphereGeometry(.27, 10, 6, 0, 6.3, 0, 1.6), '#b3282d', 0, y - .06, 0).box(.34, .05, .3, '#b3282d', 0, y - .03, .33);
+  else if (id === 'watch') k.add(new T.SphereGeometry(.28, 10, 6, 0, 6.3, 0, 1.6), '#2b3f55', 0, y - .06, 0).cyl(.295, .295, .12, 10, '#3a546f', 0, y - .04, 0).ball(.08, '#e9e2d2', 0, y + .24, 0, 0);
+  else if (id === 'skipper') k.cyl(.36, .27, .14, 12, '#f8f4ea', 0, y + .1, 0).cyl(.27, .27, .12, 12, '#1d2a3a', 0, y - .02, 0).box(.32, .04, .2, '#1d2226', 0, y - .05, .3).box(.12, .1, .03, '#f2c230', 0, y, .28);
+  else if (id === 'lobster') { const c = '#d8351f'; k.add(new T.SphereGeometry(.28, 10, 6, 0, 6.3, 0, 1.6), c, 0, y - .06, 0); for (const s of [-1, 1]) k.box(.1, .42, .1, c, s * .24, y + .32, 0, 0, 0, -s * .5).ball(.17, c, s * .42, y + .6, 0, 0).box(.09, .28, .1, c, s * .36, y + .8, 0).box(.09, .28, .1, c, s * .52, y + .78, 0, 0, 0, -s * .3).ball(.06, '#fff', s * .1, y + .2, .2, 0).ball(.03, '#111', s * .1, y + .2, .26, 0); for (let i = 0; i < 3; i++) k.box(.26 - i * .06, .1, .16, c, 0, y - .02 - i * .05, -.28 - i * .12, 0, -.4); }
+  else k.cyl(.27, .32, .2, 10, coat, 0, y, 0).cyl(.42, .44, .05, 10, coat, 0, y - .09, -.05);
+}
+function person(coat, hat, skin, legs, hair) { // same build as the captain, with legs that walk
+  const g = new T.Group(), b = new Kit(), arm = new Kit(), leg = new Kit(), part = (k, x, y, z, to) => { const m = k.mesh(); m.position.set(x, y, z); (to || g).add(m); return m; };
+  b.box(.64, .82, .4, coat, 0, .4, 0).ball(.25, skin || '#e0a883', 0, 1.06, .02, 2).ball(.045, '#d08e6c', 0, 1.05, .27, 0).ball(.03, '#1c2329', -.09, 1.1, .235, 0).ball(.03, '#1c2329', .09, 1.1, .235, 0); if (hair) b.ball(.17, hair, 0, .92, .11, 1);
+  if (hat === 'hair') b.add(new T.SphereGeometry(.285, 10, 6, 0, 6.3, 0, 1.7), hair || '#6b4a30', 0, 1.09, -.03); else hatModel(b, hat, coat, 1.25);
+  arm.box(.2, .5, .22, coat, 0, -.22, 0).box(.17, .36, .18, coat, 0, -.52, .04, 0, -.2).ball(.11, skin || '#e0a883', 0, -.76, .1, 0); leg.box(.25, .74, .3, legs, 0, -.36, 0).box(.28, .2, .46, '#26313a', 0, -.72, .06);
+  const body = part(b, 0, .82, 0); const o = { g, body, arms: [part(arm, -.4, .7, 0, body), part(arm, .4, .7, 0, body)], legs: [part(leg, -.17, .84, 0), part(leg, .17, .84, 0)], t: 0 }; g.scale.setScalar(1.12); scene.add(g); return o;
+}
+function stride(o, spd, dt, cheer) { o.t += dt * spd * 1.35; const k = Math.min(1, spd / 3), s = Math.sin(o.t) * k; o.legs[0].rotation.x = s * .85; o.legs[1].rotation.x = -s * .85; o.arms[0].rotation.x = cheer ? -2.8 + Math.sin(time * 16) * .3 : -s * .8 - .05; o.arms[1].rotation.x = cheer ? -2.8 - Math.sin(time * 16) * .3 : s * .8 - .05; o.body.position.y = .82 + Math.abs(Math.cos(o.t)) * .06 * k + Math.sin(time * 1.9 + o.t) * .008; o.body.rotation.x = Math.min(.16, spd * .017); }
+function dogModel() { const g = new T.Group(), k = new Kit(), c = '#d9b36a', t = new Kit(), l = new Kit(); k.box(.36, .38, .95, c, 0, .58, 0).box(.32, .34, .36, c, 0, .92, .56).box(.2, .18, .26, '#e6c78a', 0, .86, .82).ball(.06, '#22272b', 0, .92, .96, 0).ball(.03, '#111', -.1, 1, .74, 0).ball(.03, '#111', .1, 1, .74, 0).box(.38, .1, .1, '#c23a33', 0, .74, .42); for (const s of [-1, 1]) k.box(.07, .26, .16, '#b98d48', s * .19, .96, .5); t.box(.1, .1, .5, c, 0, 0, -.24); l.box(.11, .42, .12, c, 0, -.2, 0); const m = k.mesh(), tail = t.mesh(); tail.position.set(0, .7, -.46); g.add(m, tail); const legs = [[-.12, .34], [.12, .34], [-.12, -.36], [.12, -.36]].map(([x, z]) => { const q = l.mesh(); q.position.set(x, .42, z); g.add(q); return q; }); scene.add(g); return { g, tail, legs, t: 0 }; }
+let styleKey = '';
+function shoreFx(S, v, dt) {
+  const w = v.walk, st = S.style || {}, sk = [st.hat, st.coat].join(); boat.man.g.visible = !(w && v.mode !== 'dock');
+  if (crateLine) { for (let i = 0; i < 16; i++) { const x = wx_(46) + Math.sin(i * .9) * .4, z = wz_(50) + i * 1.9; dummy.position.set(x, wave(x, z) + .1, z); dummy.rotation.set(Math.sin(time * 1.3 + i) * .06, Math.sin(i) * .2, Math.cos(time * 1.1 + i) * .06); dummy.scale.setScalar(1); dummy.updateMatrix(); crateLine.setMatrixAt(i, dummy.matrix); } crateLine.instanceMatrix.needsUpdate = true; }
+  if (!w) { if (walker) { walker.g.visible = false; pup.g.visible = false; for (const f of folk) f.g.visible = false; lost.visible = doors.visible = false; } return; }
+  if (!walker || styleKey !== sk) { if (walker) scene.remove(walker.g); styleKey = sk; walker = person(st.coat || '#f3b521', st.hat || 'souwester', null, st.coat || '#f3b521', '#c9c1b4'); }
+  if (!pup) { pup = dogModel(); folk = w.people.map(p => person(p.coat, p.hat, p.skin, p.legs, p.hair));
+    lost = new T.InstancedMesh(buoyGeo('#ff5a1f', '#fff3d8'), MAT, 12); lost.frustumCulled = false; lost.castShadow = true; scene.add(lost); const d = new T.CylinderGeometry(1.15, 1.15, .12, 24, 1, true); doors = new T.InstancedMesh(d, new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .85, side: T.DoubleSide }), 12); doors.frustumCulled = false; scene.add(doors); }
+  walker.g.visible = pup.g.visible = lost.visible = doors.visible = true; walker.g.position.set(w.x, w.y, w.z); walker.g.rotation.y = w.a; stride(walker, w.speed, dt, w.cheer > 0);
+  w.people.forEach((p, i) => { const o = folk[i]; o.g.visible = Math.hypot(p.x - w.x, p.z - w.z) < 130; o.g.position.set(p.x, p.y, p.z); o.g.rotation.y = p.a; stride(o, p.v, dt, p.cheer > 0); if (!p.v && p.talk > 0) o.arms[1].rotation.x = -1.1 + Math.sin(time * 7) * .35; });
+  { const d = w.dog; pup.t += dt * d.v * 1.6; pup.g.position.set(d.x, d.y, d.z); pup.g.rotation.y = d.a; pup.tail.rotation.set(.7, Math.sin(time * (d.happy ? 17 : 7)) * .7, 0); pup.legs.forEach((l, i) => l.rotation.x = Math.sin(pup.t + (i === 0 || i === 3 ? 0 : 3.14)) * .7 * Math.min(1, d.v / 3)); }
+  let n = 0; for (const q of w.lost) { if (q.got) continue; dummy.position.set(q.x, q.y + .75 + Math.sin(time * 2.4 + n) * .14, q.z); dummy.rotation.set(.25, time * 1.6 + n, 0); dummy.scale.setScalar(1.15); dummy.updateMatrix(); lost.setMatrixAt(n++, dummy.matrix); } lost.count = n; lost.instanceMatrix.needsUpdate = true;
+  n = 0; for (const p of shore.places) { const s = 1 + Math.sin(time * 3 + n) * .1; dummy.position.set(p.x, p.y + .2, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, 1 + Math.sin(time * 3) * .5, s); dummy.updateMatrix(); doors.setMatrixAt(n++, dummy.matrix); } doors.count = n; doors.instanceMatrix.needsUpdate = true;
+}
+
 // ---------- The real Stonington: footprints, streets and landmarks from game/harbor.js ----------
 const HB = G.HARBOR, wx_ = x => x + G.HX, wz_ = z => z + G.HZ; let moored;
 const nearIsle = (x, z, name, r) => { const i = G.NAMED.find(q => q.n === name); return Math.hypot(x - i.x, z - i.z) < r; };
 const clearOfTown = (x, z) => { // trees stay off the streets and roofs
   const a = x - G.HX, b = z - G.HZ; if (nearIsle(x, z, 'Crotch Island', 15) || nearIsle(x, z, 'Mark Island', 6)) return false; if (a < -156 || a > 204 || b < -164 || b > 76) return true;
-  return !lots.some(q => Math.hypot(q[0] - a, q[1] - b) < q[2]) && !HB.roads.some(r => r.some(p => Math.abs(p[0] - a) < 4.5 && Math.abs(p[1] - b) < 4.5));
+  return !lots.some(q => Math.hypot(q[0] - a, q[1] - b) < q[2]) && !shore.places.some(p => Math.hypot(p.x + Math.sin(p.f) * 5 - x, p.z + Math.cos(p.f) * 5 - z) < 11) && !HB.roads.some(r => r.some(p => Math.abs(p[0] - a) < 4.5 && Math.abs(p[1] - b) < 4.5));
 };
 const lots = [];
 const pane = (w, x, y, z, a, h, s) => { a /= 2; h /= 2; s ? w.quad(...(s > 0 ? [[x, y - h, z + a], [x, y - h, z - a], [x, y + h, z - a], [x, y + h, z + a]] : [[x, y - h, z - a], [x, y - h, z + a], [x, y + h, z + a], [x, y + h, z - a]]), '#fff') : w.quad([x - a, y - h, z], [x + a, y - h, z], [x + a, y + h, z], [x - a, y + h, z], '#fff'); };
 function gableEnd(k, w, W, D, H, wall, roof, o) { // front faces +z, ridge along z
+  solid(W, D);
   o = o || {}; const e = o.pitch || .5; k.box(W + .3, 3, D + .3, '#a59a8f', 0, -1.35, 0).box(W, H, D, wall, 0, H / 2, 0).roof(W + .8, W * e, D + .8, roof, 0, H, 0);
   const fl = Math.max(1, Math.round(H / 2.7)); for (let f = 0; f < fl; f++) for (const s of [-1, 1]) { const y = 1.6 + f * 2.6; pane(w, s * W * .27, y, D / 2 + .04, .7, 1.1); for (let q = -1; q <= 1; q++) { if (D < 6 && !q) continue; pane(w, s * (W / 2 + .04), y, D * .3 * q, .7, 1.1, s); if (o.trim) k.box(.1, .14, .95, '#f7f3ea', s * (W / 2 + .05), y - .65, D * .3 * q); } }
   k.box(.95, 2, .12, o.door || '#3f342c', 0, 1, D / 2 + .05); if (o.attic !== 0) w.box(.7, .8, .08, '#fff', 0, H + W * e * .32, D / 2 + .08);
 }
 function mansard(k, w, W, D, H, wall, roof, nx, nz) { // two floors, a steep curved roof and a row of dormers
+  solid(W, D);
   k.box(W + .3, 3, D + .3, '#a59a8f', 0, -1.35, 0).box(W, H, D, wall, 0, H / 2, 0).box(W + .7, .3, D + .7, '#fbf8f0', 0, H + .1, 0);
   const lay = [[W / 2 + .3, D / 2 + .3, H + .25], [W / 2 - .45, D / 2 - .45, H + 1.1], [W / 2 - .85, D / 2 - .85, H + 2.9]];
   for (let i = 0; i < 2; i++) { const [a, b, y] = lay[i], [c, d, v] = lay[i + 1]; k.quad([-a, y, b], [a, y, b], [c, v, d], [-c, v, d], roof).quad([a, y, -b], [-a, y, -b], [-c, v, -d], [c, v, -d], roof).quad([a, y, b], [a, y, -b], [c, v, -d], [c, v, d], roof).quad([-a, y, -b], [-a, y, b], [-c, v, d], [-c, v, -d], roof); }
@@ -231,7 +271,7 @@ function sign(text, w, h, x, y, z, ry, bg, fg) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const m = new T.Mesh(new T.PlaneGeometry(w, h), airy(new T.MeshStandardMaterial({ map: t, roughness: .9 }))); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
 }
 function makeStonington() {
-  const k = new Kit(), w = new Kit(), r = rng(1912), near = new T.Group(); scene.add(near);
+  const k = kitNow = new Kit(), w = new Kit(), r = rng(1912), near = new T.Group(); scene.add(near);
   const base = (x, z) => G.height(wx_(x), wz_(z));
   const at = (x, z, f, h) => { const y = Math.max(1.7, h === undefined ? base(x, z) : h); k.m = w.m = new T.Matrix4().makeRotationY(f).setPosition(wx_(x), y, wz_(z)); return y; };
   const lot = (x, z, rad) => lots.push([x, z, rad]);
@@ -239,16 +279,16 @@ function makeStonington() {
 
   { // Stonington Opera House, 1912: green shingles, a tall blank wall and a very big sign
     const x = -84, z = -6, f = .32, y = at(x, z, f), g = '#1f5b4a', d = '#262b2c', big = 1.3; k.m = w.m = k.m.multiply(new T.Matrix4().makeScale(big, big, big));
-    k.box(9.4, 4, 7.4, '#a59a8f', 0, -1.6, 0).box(9, 11, 7, g, 0, 5.5, 0).box(9.06, 2.1, 7.06, '#f2ede2', 0, 1.05, 0).box(9.5, .3, 7.5, '#17463a', 0, 11.1, 0);
+    solid(9, 7); solid(8, 15, .2, -10.5); k.box(9.4, 4, 7.4, '#a59a8f', 0, -1.6, 0).box(9, 11, 7, g, 0, 5.5, 0).box(9.06, 2.1, 7.06, '#f2ede2', 0, 1.05, 0).box(9.5, .3, 7.5, '#17463a', 0, 11.1, 0);
     k.quad([-4.8, 11.25, 3.8], [4.8, 11.25, 3.8], [1.4, 12.8, 0], [-1.4, 12.8, 0], d).quad([4.8, 11.25, -3.8], [-4.8, 11.25, -3.8], [-1.4, 12.8, 0], [1.4, 12.8, 0], d).tri([[4.8, 11.25, 3.8], [4.8, 11.25, -3.8], [1.4, 12.8, 0]], d).tri([[-4.8, 11.25, -3.8], [-4.8, 11.25, 3.8], [-1.4, 12.8, 0]], d);
     k.box(8, 5.6, 15, g, .2, 2.8, -10.5).box(8.4, 4, 15.2, '#a59a8f', .2, -1.8, -10.5).roof(8.8, 3, 15.6, d, .2, 5.6, -10.5).box(2.4, 3, 5, g, 5, 1.5, -15);
-    w.box(.9, 1.5, .1, '#fff', 0, 5.9, 3.53).box(.8, 1.2, .1, '#fff', -2.6, 1.3, 3.56).box(.8, 1.2, .1, '#fff', 2.6, 1.3, 3.56).box(.1, 1.4, .8, '#fff', 4.53, 6.6, .4); k.box(1.2, 1.8, .06, '#f2ede2', 0, 5.9, 3.51).box(.1, 5, .1, '#eee', 5.6, 3, 3.4).box(.05, .8, 1.3, '#a63d33', 5.6, 5, 4.1);
+    w.box(.9, 1.5, .1, '#fff', 0, 5.9, 3.53).box(.8, 1.2, .1, '#fff', -2.6, 1.3, 3.56).box(.8, 1.2, .1, '#fff', 2.6, 1.3, 3.56).box(.1, 1.4, .8, '#fff', 4.53, 6.6, .4); k.box(1.9, 2.1, .12, '#8d2a22', 0, 1.05, 3.55).box(.06, 2.1, .16, '#3a1512', 0, 1.05, 3.56).box(2.5, .16, 1, '#17463a', 0, 2.3, 3.9); k.box(1.2, 1.8, .06, '#f2ede2', 0, 5.9, 3.51).box(.1, 5, .1, '#eee', 5.6, 3, 3.4).box(.05, .8, 1.3, '#a63d33', 5.6, 5, 4.1);
     const p = world(x, z, f, 0, 3.58 * big); sign('OPERA HOUSE.', 8.5 * big, 2.1 * big, p[0], y + 8.6 * big, p[1], f); lot(x, z, 11); lot(x - 5, z - 14, 11);
   }
   { at(-78.5, 14.5, .3); gableEnd(k, w, 5.4, 3.8, 2.7, '#34566d', '#7b7770', { pitch: .3, door: '#f2ede2' }); lot(-79.5, 13.5, 5); } // the little blue gallery in front of it
   { // Town Hall, 1885: white with a dark green mansard and a bell-capped tower
     const x = -43, z = -21, f = .28; at(x, z, f); mansard(k, w, 7, 9.5, 5.4, '#f7f4ec', '#2a4038', 3, 3);
-    k.box(2.6, 8.4, 2.8, '#f7f4ec', -4.6, 4.2, -.6).box(3, .3, 3.2, '#fbf8f0', -4.6, 8.4, -.6).add(new T.CylinderGeometry(1, 1.9, 1.6, 4), '#2a4038', -4.6, 9.3, -.6, 0, Math.PI / 4); for (const a of [-.55, .55]) for (const b of [-.55, .55]) k.box(.2, 1.5, .2, '#f7f4ec', -4.6 + a, 10.8, -.6 + b); k.add(new T.CylinderGeometry(.5, 1.35, .7, 4), '#2a4038', -4.6, 11.8, -.6, 0, Math.PI / 4).add(new T.ConeGeometry(.5, 1.3, 4), '#2a4038', -4.6, 12.8, -.6, 0, Math.PI / 4);
+    solid(2.8, 3, -4.6, -.6); k.box(2.6, 8.4, 2.8, '#f7f4ec', -4.6, 4.2, -.6).box(3, .3, 3.2, '#fbf8f0', -4.6, 8.4, -.6).add(new T.CylinderGeometry(1, 1.9, 1.6, 4), '#2a4038', -4.6, 9.3, -.6, 0, Math.PI / 4); for (const a of [-.55, .55]) for (const b of [-.55, .55]) k.box(.2, 1.5, .2, '#f7f4ec', -4.6 + a, 10.8, -.6 + b); k.add(new T.CylinderGeometry(.5, 1.35, .7, 4), '#2a4038', -4.6, 11.8, -.6, 0, Math.PI / 4).add(new T.ConeGeometry(.5, 1.3, 4), '#2a4038', -4.6, 12.8, -.6, 0, Math.PI / 4);
     k.box(2, .16, 1.4, '#2a4038', 0, 2.7, 5.4).add(new T.ConeGeometry(1.3, .8, 4), '#2a4038', 0, 3.1, 5.4, 0, Math.PI / 4); w.box(.7, 1.2, .08, '#fff', -4.6, 1.6, .84).box(.7, 1.2, .08, '#fff', -4.6, 5, .84); lot(x, z, 8);
   }
   { at(-32.4, -23, .22); mansard(k, w, 6.6, 11, 5.4, '#f7f4ec', '#6d2933', 3, 5); w.box(2, 1.7, .08, '#fff', -2, 1.5, 5.56).box(2, 1.7, .08, '#fff', 2, 1.5, 5.56); k.box(5.8, .16, .9, '#6d2933', 0, 2.7, 5.9); lot(-32.4, -23, 8); } // Central Hall
@@ -262,9 +302,9 @@ function makeStonington() {
   }
   { at(-104, -26, .3); gableEnd(k, w, 9, 7.5, 4.2, '#8b7d70', '#4a4641', { pitch: .55 }); for (const s of [-3, 0, 3]) k.box(1.9, 1.6, 2, '#8b7d70', s, 5.2, 3).roof(2.4, 1.1, 2.4, '#4a4641', s, 6, 3); for (const s of [-3, 0, 3]) w.box(1.1, .9, .08, '#fff', s, 5.2, 4.03); k.box(10.4, .2, 2.4, '#4a4641', 0, 2.7, 4.8).box(10.4, .8, 2.4, '#a59a8f', 0, -.1, 4.8).box(1.8, 1.9, 1.8, '#8b7d70', 0, 8.6, 0).roof(2.3, 1.2, 2.3, '#4a4641', 0, 9.5, 0); for (let i = 0; i < 5; i++) k.box(.16, 2.4, .16, '#f7f4ec', -4.8 + i * 2.4, 1.4, 5.8); lot(-104, -26, 8); } // Dr. Noyes's house on its granite base
   { at(47, -38, -.25); gableEnd(k, w, 7.6, 9, 5.6, '#f9f6ef', '#33373b', { pitch: .55, door: '#3a2a22' }); k.box(4, 5.6, 4, '#f9f6ef', 4.2, 2.8, 0).box(3, .2, 11, '#33373b', 5.4, 2.8, 1).cyl(1.3, 1.3, 2.2, 8, '#f9f6ef', 0, 10.4, 0).cyl(1.6, 1.6, .2, 8, '#33373b', 0, 11.5, 0).add(new T.ConeGeometry(1.5, .9, 8), '#33373b', 0, 12, 0).box(.7, 3, .7, '#8d4f3e', 1.8, 9.5, -2.8); w.cyl(1.34, 1.34, 1.1, 8, '#fff', 0, 10.5, 0); lot(47, -38, 8); } // Oceanview House, 1883
-  const church = (x, z, f, W, D, H, sp) => { at(x, z, f); k.box(W + .3, 3, D + .3, '#a59a8f', 0, -1.4, 0).box(W, H, D, '#f9f6ef', 0, H / 2, 0).roof(W + .8, W * .62, D + .8, '#50565b', 0, H, 0).box(2.8, H + 5, 2.8, '#f9f6ef', 0, (H + 5) / 2, D / 2 + .8).box(3.2, .3, 3.2, '#e9e4d8', 0, H + 5, D / 2 + .8).box(1.2, 2.2, .14, '#6d2933', 0, 1.1, D / 2 + 2.24).add(new T.ConeGeometry(1.9, sp, 4), '#50565b', 0, H + 5 + sp / 2, D / 2 + .8, 0, Math.PI / 4); for (let i = -1; i <= 1; i++) for (const s of [-1, 1]) w.box(.08, 2.2, .8, '#fff', s * (W / 2 + .03), 2.4, i * D * .3); w.box(1, 1.3, .08, '#fff', 0, H + 3, D / 2 + 2.23); lot(x, z, 9); };
+  const church = (x, z, f, W, D, H, sp) => { at(x, z, f); solid(W, D + 3, 0, .8); k.box(W + .3, 3, D + .3, '#a59a8f', 0, -1.4, 0).box(W, H, D, '#f9f6ef', 0, H / 2, 0).roof(W + .8, W * .62, D + .8, '#50565b', 0, H, 0).box(2.8, H + 5, 2.8, '#f9f6ef', 0, (H + 5) / 2, D / 2 + .8).box(3.2, .3, 3.2, '#e9e4d8', 0, H + 5, D / 2 + .8).box(1.2, 2.2, .14, '#6d2933', 0, 1.1, D / 2 + 2.24).add(new T.ConeGeometry(1.9, sp, 4), '#50565b', 0, H + 5 + sp / 2, D / 2 + .8, 0, Math.PI / 4); for (let i = -1; i <= 1; i++) for (const s of [-1, 1]) w.box(.08, 2.2, .8, '#fff', s * (W / 2 + .03), 2.4, i * D * .3); w.box(1, 1.3, .08, '#fff', 0, H + 3, D / 2 + 2.23); lot(x, z, 9); };
   church(103.9, -26.4, -.35, 7, 12, 4.6, 6); church(28, -36, -.15, 6.6, 10.5, 4.6, 7.5); // St. Mary Star of the Sea, and the Methodist church
-  { at(15, 18.4, 1.47); k.box(9.4, 4.4, 7.4, '#f1ede3', 0, 2.2, 0).box(9.8, 3, 7.6, '#a59a8f', 0, -1.4, 0).roof(10, 2.6, 7.8, '#5a5550', 0, 4.4, 0); for (const s of [-2.3, 2.3]) k.box(3.2, 3.2, .14, '#b3372a', s, 1.7, 3.74); lot(15, 18.4, 7); } // the fire station
+  { at(15, 18.4, 1.47); solid(9.4, 7.4); k.box(9.4, 4.4, 7.4, '#f1ede3', 0, 2.2, 0).box(9.8, 3, 7.6, '#a59a8f', 0, -1.4, 0).roof(10, 2.6, 7.8, '#5a5550', 0, 4.4, 0); for (const s of [-2.3, 2.3]) k.box(3.2, 3.2, .14, '#b3372a', s, 1.7, 3.74); lot(15, 18.4, 7); } // the fire station
 
   // everything else on the map keeps its real footprint
   const PAL = ['#f7f3ea', '#f7f3ea', '#f7f3ea', '#f2ede2', '#ece6d8', '#9b9184', '#8f8a80', '#a63d33', '#d9c489', '#8fa3a8', '#6f8069'], RF = ['#54565a', '#5d5550', '#454c55', '#6b5348'];
@@ -272,6 +312,36 @@ function makeStonington() {
     if (z > 28 && x > -18 && x < 68 || lots.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + 1)) continue; const long = a > b, W = Math.max(3.6, Math.min(a, b) * 1.15), D = Math.max(4.6, Math.max(a, b) * 1.1), f = long ? -t + Math.PI / 2 : -t, ferry = /Ferry/.test(n), sm = ferry ? .72 : 1;
     at(x, z, Math.cos(f) < 0 ? f + Math.PI : f); const shore = z > 30 || ferry; gableEnd(k, w, W * sm, D * sm, ferry ? 4.4 : shore ? 3.2 : W > 6 ? 4.6 : 3.2 + (r() < .45 ? 2 : 0), ferry ? '#e8e6dd' : shore ? ['#a2978a', '#a63d33', '#8c8478'][Math.floor(r() * 3)] : PAL[Math.floor(r() * PAL.length)], RF[Math.floor(r() * 4)], { pitch: Math.min(.5, 3.6 / W) }); if (r() < .6) k.box(.6, 1.8, .6, '#8d5a48', W * .16, 5.6, -D * .2); lot(x, z, Math.hypot(W, D) / 2 + .5);
   }
+  // ---------- Places to go ashore ----------
+  const plot = (tx, tz, W, D) => { // nearest open ground beside a street, facing it
+    for (let q = 0; q < 70; q += 1.5) for (let a = 0; a < 6.28; a += q ? Math.min(1, 2 / q) : 7) {
+      const x = tx + Math.cos(a) * q, z = tz + Math.sin(a) * q; let bd = 1e9, bp = null; for (const R of HB.roads) for (const p of R) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; bp = p; } }
+      if (bd < D / 2 + 2 || bd > D / 2 + 7 || z > 27 && x > -18 && x < 9) continue; const f = Math.atan2(bp[0] - x, bp[1] - z), h = []; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const u = i * W / 2, v = j * D / 2, px = x + Math.cos(f) * u + Math.sin(f) * v, pz = z - Math.sin(f) * u + Math.cos(f) * v; h.push(base(px, pz)); if (HB.roads.some(R => R.some(p => Math.hypot(p[0] - px, p[1] - pz) < 2))) h.push(-9); }
+      const fx = x + Math.sin(f) * (D / 2 + 6), fz = z + Math.cos(f) * (D / 2 + 6), fh = [-1, 0, 1].map(i => base(x + Math.cos(f) * i * W / 2 + Math.sin(f) * (D / 2 + 1), z - Math.sin(f) * i * W / 2 + Math.cos(f) * (D / 2 + 1)));
+      if (lots.some(l => Math.hypot(l[0] - fx, l[1] - fz) < l[2] + 2.5) || Math.max(...fh) - Math.min(...fh) > 1 || Math.min(...h) < Math.max(...fh) - 1.6 || Math.max(...h) - Math.max(...fh) > 1.8) continue; if (Math.min(...h) < 1.7 || lots.some(l => Math.hypot(l[0] - x, l[1] - z) < l[2] * .85 + Math.min(W, D) * .55)) continue; lot(x, z, Math.hypot(W, D) / 2); return [x, z, f, Math.max(...fh) + .05];
+    } return null; };
+  const place = (id, name, x, z, f, b, a) => { const p = world(x, z, f, a || 0, b); shore.places.push({ id, name, x: p[0], z: p[1], f, bx: wx_(x), bz: wz_(z) }); };
+  const board = (p, y, text, w, h, up, out, bg, fg) => { const q = world(p[0], p[1], p[2], 0, out); sign(text, w, h, q[0], y + up, q[1], p[2], bg, fg); };
+  { const p = plot(40, 0, 8.6, 7.4); if (p) { const y = at(...p); // the trading post: false front, striped awning, buoys all over the wall
+    k.box(8.6, 5, 7, '#e9b949', 0, 2.5, 0).box(8.9, 3, 7.3, '#a59a8f', 0, -1.4, 0).roof(8.8, 2, 7.2, '#54565a', 0, 5, 0).box(8.8, 7.6, .4, '#e9b949', 0, 3.8, 3.5).box(9.3, .4, .8, '#f7f3ea', 0, 7.7, 3.5).box(1.3, 2.3, .14, '#1f6b4c', 0, 1.15, 3.74); solid(8.8, 7.6);
+    for (const s of [-1, 1]) w.box(2.5, 1.8, .1, '#fff', s * 2.6, 1.7, 3.73); for (let i = 0; i < 9; i++) k.box(.96, .1, 1.7, i % 2 ? '#f7f3ea' : '#1f7480', -3.85 + i * .96, 3.05, 4.4, 0, .35);
+    for (let i = 0; i < 16; i++) { const c = ['#f05a28', '#35b6a4', '#f2c230', '#b3282d', '#f7f0df', '#2f5f86'][i % 6]; k.cyl(.17, .24, .75, 7, c, -4.45, 1 + (i * 7 % 5) * .75, -3 + i * .4).cyl(.17, .24, .75, 7, c, 4.45, 1.2 + (i * 3 % 5) * .7, -3 + i * .4); }
+    for (const [x, z, c] of [[-3.9, 4.6, '#8d6b40'], [-3.1, 4.9, '#3b6fa0'], [3.8, 4.7, '#8d6b40']]) k.cyl(.45, .4, 1, 9, c, x, .5, z); board(p, y, 'TRADING POST', 7.6, 1.6, 6.2, 3.74, '#1f7480', '#f8f0dd'); place('shop', 'the Trading Post', p[0], p[1], p[2], 5.4); } }
+  { const p = plot(36, 30, 11, 5.4) || plot(-55, -20, 11, 5.4); if (p) { const y = at(...p); // a railcar diner with a coffee cup on top
+    k.box(11, 3.1, 4.6, '#c23a33', 0, 1.55, 0).box(11.1, .5, 4.7, '#f4efe2', 0, 1.3, 0).box(11.3, 3, 4.9, '#a59a8f', 0, -1.4, 0).box(11.2, .5, 4.4, '#dfe3e2', 0, 3.3, 0).box(10.8, .5, 3.4, '#cfd5d4', 0, 3.75, 0).box(10.2, .3, 2, '#c3cac9', 0, 4.1, 0); solid(11, 4.8);
+    for (let i = 0; i < 6; i++) if (i !== 2) w.box(1.35, 1.1, .1, '#fff', -4.5 + i * 1.8, 2.25, 2.33); k.box(1.2, 2.3, .14, '#dfe3e2', -.9, 1.15, 2.36); for (const s of [-1, 1]) w.box(.1, 1.1, 2.6, '#fff', s * 5.53, 2.25, 0);
+    k.cyl(1.05, .75, 1.7, 12, '#f8f4ea', 3.4, 5.2, 0).cyl(.92, .92, .08, 12, '#4a2c1c', 3.4, 6.04, 0).add(new T.TorusGeometry(.5, .13, 6, 10), '#f8f4ea', 4.5, 5.2, 0).cyl(1.3, 1.1, .14, 12, '#f8f4ea', 3.4, 4.32, 0); for (const x of [-4, 4.4]) { k.box(1.7, .12, 1, '#b98d55', x, .8, 4.4).box(.2, .8, .2, '#8d6b40', x, .4, 4.4).box(1.7, .1, .4, '#8d6b40', x, .45, 5.2); }
+    board(p, y, 'THE GALLEY', 5.4, 1.25, 4.75, 1.4, '#f8f0dd', '#b8300f'); place('diner', 'the Galley diner', p[0], p[1], p[2], 3.6, -.9); } }
+  { const p = plot(52, 14, 9.4, 12); if (p) { const y = at(...p), pin = (x, z, h, s) => { k.cyl(.2 * s, .28 * s, 1.1 * s, 8, '#fbf6ea', x, h + .55 * s, z).cyl(.34 * s, .2 * s, .8 * s, 8, '#fbf6ea', x, h + 1.5 * s, z).cyl(.2 * s, .34 * s, .9 * s, 8, '#fbf6ea', x, h + 2.35 * s, z).cyl(.35 * s, .35 * s, .16 * s, 8, '#c23a33', x, h + 1.9 * s, z); }; // candlepin lanes: the giant pin says it all
+    k.box(9, 4.6, 11.6, '#4d7f8c', 0, 2.3, 0).box(9.3, 3, 11.9, '#a59a8f', 0, -1.4, 0).roof(9.8, 3.2, 12.4, '#3f4a52', 0, 4.6, 0).box(2.2, 2.4, .14, '#e9b949', 0, 1.2, 5.84).box(.1, 2.4, .18, '#4d3a1a', 0, 1.2, 5.86).box(3.4, .2, 1.6, '#e9b949', 0, 2.8, 6.5); solid(9.2, 11.8); for (const s of [-1, 1]) { w.box(1.6, 1.4, .1, '#fff', s * 3.1, 1.8, 5.83); for (let i = 0; i < 3; i++) w.box(.1, 1, 1.6, '#fff', s * 4.53, 2.9, -3.6 + i * 3.6); }
+    pin(-2.4, 5, 5.2, 1.25); pin(2.4, 5, 5.2, 1.25); pin(0, 3.5, 7.2, 1.7); k.ball(.75, '#22272b', 1.1, 7.6, 5.2, 1); board(p, y, 'CANDLEPINS', 6.4, 1.3, 3.75, 6.02, '#f8f0dd', '#b8300f'); place('lanes', 'the candlepin lanes', p[0], p[1], p[2], 7.4); } }
+  { const p = plot(24, -6, 4.2, 4.2); if (p) { at(...p); k.box(3.8, 1.2, 3.8, '#c4aea2', 0, .1, 0).cyl(.3, .4, 2.4, 8, '#8c9298', 0, 1.6, 0); const m = k.m; k.m = m.clone().multiply(new T.Matrix4().makeScale(2.1, 2.1, 2.1).setPosition(0, 7.4, 0)); lobsterModel(k); k.m = m; solid(3.8, 3.8); place('lobster', 'Big Larry, the world’s third-largest lobster', p[0], p[1], p[2], 3.4); } }
+  { // crate racing, off the end of your own wharf
+    const x = 50, z = 40.5; at(x, z, 0, 2.65); k.box(3, 1.1, 1.2, '#1f7480', 0, .55, -2).box(3.3, .14, 1.5, '#f8f0dd', 0, 1.15, -2).box(.14, 3.6, .14, '#f8f0dd', -1.5, 1.8, -2.4).box(.14, 3.6, .14, '#f8f0dd', 1.5, 1.8, -2.4); for (let i = 0; i < 5; i++) k.box(.68, .1, 2, i % 2 ? '#f8f0dd' : '#e0481a', -1.36 + i * .68, 3.6, -2, 0, .2); solid(3.2, 1.6, 0, -2);
+    const p = world(x, z, 0, 0, -1.3); sign('CRATE RACE', 3, .75, p[0], 5.7, p[1], 0, '#e0481a', '#f8f0dd'); for (let i = 0; i < 11; i++) k.box(.42, .5, .03, ['#e0481a', '#f2c230', '#35b6a4', '#f8f0dd'][i % 4], -7 + i * 1.3, 4.4 - Math.sin(i / 10 * 3.14) * .7, -2.6); place('crates', 'the lobster-crate race', x, z, 0, 1.2);
+    const c = new Kit(); c.box(1.5, .7, 1, '#8a9a4c', 0, 0, 0); for (let i = -1; i <= 1; i++) c.box(1.54, .1, .16, '#6f7c3a', 0, .32, i * .34); crateLine = new T.InstancedMesh(c.geo(), MAT, 16); crateLine.castShadow = true; scene.add(crateLine);
+  }
+  place('opera', 'the Opera House', -84, -6, .32, 6.4); place('library', 'the library', 4.5, -23, -.1, 7.2);
   // streets, and white houses stepping up the hill beside them
   const road = new Kit();
   for (const R of HB.roads) for (let i = 0; i < R.length - 1; i++) {
@@ -286,11 +356,11 @@ function makeStonington() {
   { // the Fish Pier
     const P = HB.piers.find(p => /Fish/.test(p.n)).p, [a, b, c, d] = [P[0], P[2], P[3], P[5]].map(q => [wx_(q[0]), wz_(q[1])]), y = 2.7, wood = '#94846e', cx = -45, cz = 33.5, f = -.645;
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]); k.m = w.m = new T.Matrix4().makeRotationY(f).setPosition(wx_(cx), 0, wz_(cz));
-    k.box(L + 2, .5, 11, '#a39a8c', 0, y - .25, 0); for (let i = 0; i <= 9; i++) for (const s of [-5, 5]) k.cyl(.3, .36, 8, 6, '#5d4f40', -L / 2 + i * L / 9, -1.6, s);
+    deck(wx_(cx), wz_(cz), f, L + 2, 11, y); solid(15, 5.2, -2, -1.6); k.box(L + 2, .5, 11, '#a39a8c', 0, y - .25, 0); for (let i = 0; i <= 9; i++) for (const s of [-5, 5]) k.cyl(.3, .36, 8, 6, '#5d4f40', -L / 2 + i * L / 9, -1.6, s);
     k.box(15, 4, 5, '#dfe0da', -2, y + 2, -1.6).roof(5.8, 1.6, 15.8, '#4f6f7f', -2, y + 4, -1.6, Math.PI / 2); for (let i = 0; i < 4; i++) k.box(2.2, 2.6, .12, '#5f7f8c', -7.4 + i * 3.6, y + 1.4, .96); for (const x of [8, 13]) k.box(.24, 5, .24, '#d9a52e', x, y + 2.5, 4.6).box(.2, .2, 3.4, '#d9a52e', x, y + 4.9, 5.8);
     for (let i = 0; i < 14; i++) k.box(1.2, .9, .9, ['#3b6fa0', '#8c9298', '#d06a2e'][i % 3], 7.5 + (i % 5) * 1.5, y + .5 + Math.floor(i / 5) * .95, -2.4); for (let i = 0; i < 2; i++) { const x = -11 - i * 0, z = 2.6 - i * 5; k.box(4.6, 1, 1.9, ['#a63d33', '#34566d'][i], x, y + .9, z).box(1.6, .9, 1.8, ['#a63d33', '#34566d'][i], x + .5, y + 1.8, z); } k.m = w.m = null;
   }
-  for (const [x, z, L, f] of [[-6, 29, 17, .25], [97, 63, 14, .5]]) { k.m = new T.Matrix4().makeRotationY(f).setPosition(wx_(x), 0, wz_(z)); k.box(3, .4, L, '#9a8a74', 0, 2.3, 0); for (let i = 0; i < 4; i++) for (const s of [-1.3, 1.3]) k.cyl(.22, .26, 7, 6, '#5d4f40', s, -1.2, -L / 2 + 1 + i * (L - 2) / 3); k.box(3.4, .5, 6, '#b7a78e', 3.6, .3, L / 2 - 3); k.m = null; } // public dock, ferry landing
+  for (const [x, z, L, f] of [[-6, 29, 17, .25], [97, 63, 14, .5]]) { k.m = new T.Matrix4().makeRotationY(f).setPosition(wx_(x), 0, wz_(z)); k.box(3, .4, L, '#9a8a74', 0, 2.3, 0); deck(wx_(x), wz_(z), f, 3, L, 2.5); for (let i = 0; i < 4; i++) for (const s of [-1.3, 1.3]) k.cyl(.22, .26, 7, 6, '#5d4f40', s, -1.2, -L / 2 + 1 + i * (L - 2) / 3); k.box(3.4, .5, 6, '#b7a78e', 3.6, .3, L / 2 - 3); k.m = null; } // public dock, ferry landing
   { // the Stonecutter, bronze on tiers of granite beside the landing
     let s = null; for (let q = 0; q < 26 && !s; q += 2) for (let a = 0; a < 6.3 && !s; a += .5) { const x = -36 + Math.cos(a) * q, z = 11 + Math.sin(a) * q; if (base(x, z) > 1.9 && !lots.some(l => Math.hypot(l[0] - x, l[1] - z) < l[2] + 1.6)) s = [x, z]; }
     if (s) { at(s[0], s[1], .5); const g = '#c4aea2', b = '#5b4a32'; k.box(4.4, 1.2, 4.4, g, 0, 0, 0).box(3.2, .8, 3.2, '#b9a398', 0, 1, 0).box(2.1, 1, 2.1, g, 0, 1.9, 0).box(.42, 1.3, .5, b, -.3, 3, 0).box(.42, 1.3, .5, b, .3, 3, 0).box(1.15, 1.4, .65, b, 0, 4.3, 0).ball(.36, b, 0, 5.35, 0, 1).box(.3, 1.2, .3, b, .72, 5.2, 0, 0, 0, -.35).box(.34, .34, .9, b, 1, 5.95, 0).box(.3, 1.1, .3, b, -.65, 4, .35, 0, -.7).box(.9, .8, .7, '#b9a398', -.5, 2.8, .9); k.m = w.m = null; lot(...s, 4); }
@@ -362,7 +432,7 @@ function trapModel(k, x, y, z, wire, fine) {
 function setWharf(S) {
   const key = JSON.stringify(S.build) + S.crew.length; if (wharf && wharf.key === key) return; if (wharf) scene.remove(wharf.g);
   const p = G.PORTS.stonington, k = new Kit(), w = new Kit(), g = new T.Group(), B = S.build; g.position.set(p.sx, 2.65, p.sz);
-  const shed = (x, z, W, H, D, wall, roof, trim) => { k.box(W, H, D, wall, x, H / 2, z).roof(W + .8, W * .36, D + .8, roof, x, H, z).box(1.7, 2.3, .14, trim || '#4b3a30', x, 1.15, z + D / 2 + .04); w.box(.9, .9, .1, '#fff', x + W * .33, H * .58, z + D / 2 + .05); w.box(.9, .9, .1, '#fff', x - W * .33, H * .58, z + D / 2 + .05); };
+  shore.wharf.length = 0; const shed = (x, z, W, H, D, wall, roof, trim) => { shore.wharf.push({ x: p.sx + x, z: p.sz + z, s: 0, c: 1, w: W / 2, d: D / 2, r: Math.hypot(W, D) / 2 + 1, y: 8 }); k.box(W, H, D, wall, x, H / 2, z).roof(W + .8, W * .36, D + .8, roof, x, H, z).box(1.7, 2.3, .14, trim || '#4b3a30', x, 1.15, z + D / 2 + .04); w.box(.9, .9, .1, '#fff', x + W * .33, H * .58, z + D / 2 + .05); w.box(.9, .9, .1, '#fff', x - W * .33, H * .58, z + D / 2 + .05); };
   shed(-17, -8.5, 6.5, 3.6, 6, '#a2978a', '#5b5249'); // the old family shed
   for (let i = 0; i < 6; i++) k.ball(.34, ['#f05a28', '#f7f0df'][i % 2], -19.6 + i * 1.02, 2.5, -5.35, 1);
   if (B.tanks) { const n = [0, 2, 4, 7][B.tanks]; for (let i = 0; i < n; i++) { const x = -30 + (i % 4) * 3.4 - (i > 3 ? -1.7 : 0), z = -5 - (i > 3 ? 3.6 : 0); k.cyl(1.55, 1.55, 1.9, 12, '#5f8fa0', x, .95, z).cyl(1.3, 1.3, .1, 12, '#8fd0d6', x, 1.92, z); } if (B.tanks > 1) shed(-29, -13.5, 9 + B.tanks, 4, 6, '#dfe5e2', '#3f6f7f'); }
@@ -390,10 +460,10 @@ function hull(k, L, Bm, top, stripe, white) {
   return dk;
 }
 function skipper(k, x, y, z, coat) { k.box(.5, .75, .34, '#3a4a55', x, y + .38, z).box(.62, .8, .4, coat, x, y + 1.1, z).box(.18, .7, .22, coat, x - .4, y + 1.1, z + .12, 0, -.5).box(.18, .7, .22, coat, x + .4, y + 1.1, z + .12, 0, -.5).ball(.24, '#e0ad88', x, y + 1.76, z, 1).cyl(.26, .3, .16, 8, coat, x, y + 1.94, z).box(.5, .05, .3, coat, x, y + 1.88, z + .14); }
-function captain(coat) { // jointed, so they can steer, haul and cheer
+function captain(coat, hat) { // jointed, so they can steer, haul and cheer
   const g = new T.Group(), legs = new Kit(), b = new Kit(), arm = new Kit(), part = (k, x, y, z, to) => { const m = k.mesh(); m.position.set(x, y, z); (to || g).add(m); return m; };
   legs.box(.24, .8, .3, coat, -.16, .4, 0).box(.24, .8, .3, coat, .16, .4, 0).box(.28, .22, .44, '#26313a', -.16, .1, .05).box(.28, .22, .44, '#26313a', .16, .1, .05);
-  b.box(.64, .82, .4, coat, 0, .4, 0).box(.5, .3, .05, '#e09a18', 0, .3, .21).box(.09, .6, .06, '#c8801a', -.2, .5, .21).box(.09, .6, .06, '#c8801a', .2, .5, .21).ball(.25, '#e0a883', 0, 1.06, .02, 2).ball(.17, '#c9c1b4', 0, .92, .11, 1).ball(.045, '#d08e6c', 0, 1.05, .27, 0).ball(.03, '#1c2329', -.09, 1.1, .235, 0).ball(.03, '#1c2329', .09, 1.1, .235, 0).cyl(.27, .32, .2, 10, coat, 0, 1.25, 0).cyl(.42, .44, .05, 10, coat, 0, 1.16, -.05);
+  b.box(.64, .82, .4, coat, 0, .4, 0).box(.5, .3, .05, '#e09a18', 0, .3, .21).box(.09, .6, .06, '#c8801a', -.2, .5, .21).box(.09, .6, .06, '#c8801a', .2, .5, .21).ball(.25, '#e0a883', 0, 1.06, .02, 2).ball(.17, '#c9c1b4', 0, .92, .11, 1).ball(.045, '#d08e6c', 0, 1.05, .27, 0).ball(.03, '#1c2329', -.09, 1.1, .235, 0).ball(.03, '#1c2329', .09, 1.1, .235, 0); hatModel(b, hat, coat, 1.25);
   arm.box(.2, .5, .22, coat, 0, -.22, 0).box(.17, .42, .18, coat, 0, -.55, .07, 0, -.35).ball(.12, '#e0692a', 0, -.78, .16, 0);
   part(legs, 0, 0, 0); const body = part(b, 0, .8, 0); return { g, body, arms: [part(arm, -.4, .7, 0, body), part(arm, .4, .7, 0, body)], cheer: 0 };
 }
@@ -410,11 +480,11 @@ function boatModel(kind, stripe, coat, mine) {
     info = { L, deck: d, stern: -L / 2 + 1.3, top: d + hh + 3.2 * s, lamp: d + hh + 3.2 * s, side: 1.95 * s, rail: 1.16 * s, helm: [.35, d, z - hl / 2 + .55], work: [-hw / 2 - .05, d, z - hl / 2 - 2.1], block: [-hw / 2 - .85, d + 1.85 * s, z - hl / 2 - .6] };
   }
   const body = k.mesh(); g.add(body); if (w.p.length) g.add(w.mesh(GLASS, false));
-  const side = new T.Mesh(new T.SphereGeometry(.12, 6, 5), GLOW); side.position.set(0, info.top || 3, kind ? .35 : -3.2); if (kind) g.add(side); const man = mine && captain(coat); if (man) g.add(man.g); scene.add(g); return { g, info, kind, man };
+  const side = new T.Mesh(new T.SphereGeometry(.12, 6, 5), GLOW); side.position.set(0, info.top || 3, kind ? .35 : -3.2); if (kind) g.add(side); const man = mine && captain(coat, mine); if (man) g.add(man.g); scene.add(g); return { g, info, kind, man };
 }
 let crateMat;
 function setBoat(S) {
-  if (!boat || boat.kind !== S.hull) { if (boat) scene.remove(boat.g); boat = boatModel(S.hull, '#f05a28', '#f3b521', true); boat.y = 0; const k = new Kit(); trapModel(k, 0, .37, 0); deckTraps = new T.InstancedMesh(k.geo(), MAT, 14); deckTraps.castShadow = true; const c = new Kit(); c.box(.8, .5, .55, '#3f8f9a', 0, .25, 0).box(.7, .1, .45, '#c8402a', 0, .5, 0); crates = new T.InstancedMesh(c.geo(), MAT, 8); boat.g.add(deckTraps, crates); boat.key = ''; }
+  const st = S.style || {}, look = [st.paint, st.coat, st.hat, st.buoy].join(); if (!boat || boat.kind !== S.hull || boat.look !== look) { if (boat) scene.remove(boat.g); boat = boatModel(S.hull, st.paint || '#f05a28', st.coat || '#f3b521', st.hat || true); boat.look = look; if (buoyYou) buoyYou.geometry = buoyGeo(st.buoy && st.buoy !== '#f05a28' ? st.buoy : '#ff5a1f', '#fff3d8'); boat.y = 0; const k = new Kit(); trapModel(k, 0, .37, 0); deckTraps = new T.InstancedMesh(k.geo(), MAT, 14); deckTraps.castShadow = true; const c = new Kit(); c.box(.8, .5, .55, '#3f8f9a', 0, .25, 0).box(.7, .1, .45, '#c8402a', 0, .5, 0); crates = new T.InstancedMesh(c.geo(), MAT, 8); boat.g.add(deckTraps, crates); boat.key = ''; }
   const f = Math.ceil(G.lbs(S.hold) / G.HULLS[S.hull].hold * 8), key = S.aboard + '|' + f; if (key === boat.key) return; boat.key = key;
   deckTraps.count = Math.min(S.hull ? 14 : 5, S.aboard); const I = boat.info;
   for (let i = 0; i < deckTraps.count; i++) { if (S.hull) { const a = i % 4; dummy.position.set((a % 2 - .5) * 1.06, I.deck + Math.floor(i / 4) * .72, I.stern + 1 + (a >> 1) * 2.12); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); } else { dummy.position.set(i > 2 ? .38 : -.38 + 0, I.deck + (i % 3) * .6, .6); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(.8); } dummy.updateMatrix(); deckTraps.setMatrixAt(i, dummy.matrix); }
@@ -566,15 +636,19 @@ function light(S, wx, dt, fx, fz) {
 }
 
 const camS = { yaw: 0, pitch: 0, zoom: 1, x: 0, y: 40, z: 0, tx: 0, ty: 0, tz: 0, init: false }; let shake = 0;
-let shift = 0, cullOn = false; function camera(mode, b, spd, dt) {
+let shift = 0, cullOn = false; function camera(mode, b, spd, dt, w) {
   let px, py, pz, tx, ty, tz, k; const L = boat.info.L;
   if (mode === 'title') { const a = Math.sin(time * .05), tall = innerWidth < innerHeight; tx = tall ? -28 : -14; tz = -140; ty = 5; px = tx + 22 + a * 20; pz = tall ? -34 : -48; py = 11 + Math.sin(time * .1) * 1.5; k = 1; }
   else if (mode === 'dock') { const p = Object.values(G.PORTS).sort((q, r) => G.dist(q.dock, b) - G.dist(r.dock, b))[0], [dx, dz] = p.dir, s = innerWidth > 900 ? 24 : 4; tx = p.sx + dx * 9 - dz * s; tz = p.sz + dz * 9 + dx * s; ty = 3; const a = Math.sin(time * .05) * .25; px = tx + dx * 52 - dz * (18 + a * 30); pz = tz + dz * 52 + dx * (18 + a * 30); py = 19; if (!p.houses) { const f = innerWidth > 900; tx = f ? 4 : 18; tz = -122; ty = 4; px = 84 + a * 20; pz = -50; py = 15; } k = 1 - Math.exp(-dt * 2.2); }
+  else if (mode === 'walk') { // over the shoulder; with no room behind, look down over the roof
+    const D0 = innerWidth < innerHeight ? 12 : 10.5; let e = clamp(.34 + camS.pitch * .8, .08, 1.2), D = D0 * camS.zoom; const cx = Math.sin(w.yaw), cz = Math.cos(w.yaw), hit = d => { const m = Math.min(1, d * .13), x = w.x - cx * Math.cos(e) * d, z = w.z - cz * Math.cos(e) * d, y = w.y + 1.7 + Math.sin(e) * d; return [shore.solids, shore.wharf].some(L => L.some(q => { const ax = x - q.x, az = z - q.z; return Math.abs(ax) < q.r + 1 && Math.abs(az) < q.r + 1 && y < q.y && Math.abs(ax * q.c - az * q.s) < q.w + m && Math.abs(ax * q.s + az * q.c) < q.d + m; })); };
+    const far = D, e0 = e; let best = 0, be = e; for (let up = 0; up < 5; up++) { e = Math.max(e0, Math.min(1.25, e0 + up * .23)); D = far; for (let d = .8; d < far; d += .7) if (hit(d)) { D = Math.max(2.4, d - .9); break; } if (D > best) { best = D; be = e; } if (D > far * .5) break; } D = best; e = be; tx = w.x + cx * 1.5; tz = w.z + cz * 1.5; ty = w.y + 1.9; px = w.x - cx * Math.cos(e) * D; pz = w.z - cz * Math.cos(e) * D; py = w.y + 1.9 + Math.sin(e) * D; k = 1 - Math.exp(-dt * 9); }
+  else if (mode === 'place') { const q = w.at, s = innerWidth > 900 ? 7 : 0, t = Math.sin(time * .2) * 2; tx = q.bx - Math.cos(q.f) * s; tz = q.bz + Math.sin(q.f) * s; ty = q.y + (innerWidth > 900 ? 3.4 : -2.5); const o = Math.hypot(q.x - q.bx, q.z - q.bz) + (innerWidth > 900 ? 13 : 17); px = tx + Math.sin(q.f) * o + Math.cos(q.f) * (3 + t); pz = tz + Math.cos(q.f) * o - Math.sin(q.f) * (3 + t); py = q.y + 5; k = 1 - Math.exp(-dt * 3.4); }
   else if (mode === 'haul') { // off the hauling side, low, looking at the rail
     const I = boat.info, f = I.block[2], tall = innerWidth < innerHeight, D = (tall ? 8.2 : 6.6) + I.side * 1.1, at = (x, z) => [b.x + Math.cos(b.a) * x + Math.sin(b.a) * z, b.z - Math.sin(b.a) * x + Math.cos(b.a) * z];
     [tx, tz] = at(-I.side * .55, f - .1); ty = boat.y * .6 + I.rail + .55; [px, pz] = at(-I.side - D * .8, f + D * .62); py = ty + 2.1 + (tall ? 1 : 0); k = 1 - Math.exp(-dt * 5); }
   else { const a = b.a + Math.PI + camS.yaw, D = (14 + L * 1.35) * camS.zoom * (mode === 'haul' ? .62 : 1) * (innerWidth < innerHeight ? 1.2 : 1), e = clamp(.4 + camS.pitch, .09, 1.35); tx = b.x + Math.sin(b.a) * (4 + spd * .12) * (mode === 'haul' ? .1 : 1); tz = b.z + Math.cos(b.a) * (4 + spd * .12) * (mode === 'haul' ? .1 : 1); ty = boat.y * .5 + 2.2; px = b.x + Math.sin(a) * Math.cos(e) * D; pz = b.z + Math.cos(a) * Math.cos(e) * D; py = ty + Math.sin(e) * D; k = 1 - Math.exp(-dt * 4.2); }
-  if (!camS.init) { k = 1; camS.init = true; } py = Math.max(py, G.height(px, pz) + 3.5, wave(px, pz) + 1.4); for (const [n, v] of [['x', px], ['y', py], ['z', pz], ['tx', tx], ['ty', ty], ['tz', tz]]) camS[n] = lerp(camS[n], v, k);
+  if (!camS.init) { k = 1; camS.init = true; } py = Math.max(py, G.height(px, pz) + (mode === 'walk' ? 1.1 : 3.5), wave(px, pz) + 1.4); for (const [n, v] of [['x', px], ['y', py], ['z', pz], ['tx', tx], ['ty', ty], ['tz', tz]]) camS[n] = lerp(camS[n], v, k);
   shake = Math.max(0, shake - dt * 2.4); cam.position.set(camS.x + (Math.random() - .5) * shake, camS.y + (Math.random() - .5) * shake, camS.z); cam.lookAt(camS.tx, camS.ty, camS.tz);
   if (mode === 'title') { const f = innerWidth > 900; cam.setViewOffset(innerWidth, innerHeight, f ? -innerWidth * .16 : 0, 0, innerWidth, innerHeight); } else { shift = lerp(shift, cullOn ? 1 : 0, 1 - Math.exp(-dt * 7)); if (shift > .01) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (innerWidth < innerHeight ? .13 : .25) * shift, innerWidth, innerHeight); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); }
 }
@@ -582,16 +656,17 @@ let shift = 0, cullOn = false; function camera(mode, b, spd, dt) {
 let slow = 0, frames = 0;
 // v: { mode, speed, turn, heat, target, haul: {t, x, z} | null, way }
 function update(dt, S, v) {
-  time += dt; U.uT.value = time; const b = S.boat, wx = v.wx || G.weatherOn(S.seed, S.day); setBoat(S); setWharf(S); light(S, wx, dt, v.mode === 'title' ? 60 : b.x, v.mode === 'title' ? -100 : b.z);
+  time += dt; U.uT.value = time; const b = S.boat, wx = v.wx || G.weatherOn(S.seed, S.day); setBoat(S); setWharf(S); light(S, wx, dt, v.mode === 'title' ? 60 : v.walk ? v.walk.x : b.x, v.mode === 'title' ? -100 : v.walk ? v.walk.z : b.z);
   boat.turn = v.turn; float(boat, b.x, b.z, b.a, v.speed, dt); traffic(S, dt); busyTrap = v.haul ? v.haul.id : v.cull && v.cull.trap ? v.cull.trap.id : 0; buoys(S); fx(dt, b, v.speed); critters(dt, b.x, b.z, !!v.haul || !!v.cull); beams.forEach((m, i) => m.rotation.y = time * (.5 + i * .04) + i * 2);
   U.uHeatOn.value = lerp(U.uHeatOn.value, v.heat ? 1 : 0, dt * 4); ring.visible = !!v.target; if (v.target) { ring.position.set(v.target.x, wave(v.target.x, v.target.z) + .35, v.target.z); const s = 1.25 + Math.sin(time * 5) * .14; ring.scale.set(s, s, s); ring.material.color.set(v.target.bad ? '#ff5a3a' : '#fff3d8'); }
-  way.visible = !!v.way; if (v.way) { way.position.set(v.way.x, 0, v.way.z); way.scale.set(1 + Math.sin(time * 3) * .15, 1, 1 + Math.sin(time * 3) * .15); }
-  haulFx(S, v, dt); raceBoat(S, v.race, dt); surf(dt, b); swing(); U.uBoat.value.set(b.x, b.z, b.a, boat.info.L);
+  way.visible = !!v.way; if (v.way) { way.position.set(v.way.x, v.way.y || 0, v.way.z); way.scale.set(1 + Math.sin(time * 3) * .15, 1, 1 + Math.sin(time * 3) * .15); }
+  haulFx(S, v, dt); shoreFx(S, v, dt); raceBoat(S, v.race, dt); surf(dt, b); swing(); U.uBoat.value.set(b.x, b.z, b.a, boat.info.L);
   lamp.position.set(b.x, boat.y + (boat.info.lamp || 3) + .4, b.z); lamp.target.position.set(b.x + Math.sin(b.a) * 30, 0, b.z + Math.cos(b.a) * 30);
-  cullOn = !!v.cull; camera(v.mode, b, v.speed, dt); const fv = (innerWidth < innerHeight ? 64 : 52) + (v.race ? 7 : 0) * clamp(v.speed / 25, 0, 1); if (Math.abs(cam.fov - fv) > .05) { cam.fov = lerp(cam.fov, fv, 1 - Math.exp(-dt * 2)); cam.updateProjectionMatrix(); } const s = 4; water.position.set(Math.round(cam.position.x / s) * s, 0, Math.round(cam.position.z / s) * s); sky.position.copy(cam.position); if (rain.visible) { rain.position.set(cam.position.x, cam.position.y - 17 - (time * 38) % 12, cam.position.z); }
+  cullOn = !!v.cull; camera(v.mode, b, v.speed, dt, v.walk); const fv = (innerWidth < innerHeight ? 64 : 52) + (v.race ? 7 : 0) * clamp(v.speed / 25, 0, 1); if (Math.abs(cam.fov - fv) > .05) { cam.fov = lerp(cam.fov, fv, 1 - Math.exp(-dt * 2)); cam.updateProjectionMatrix(); } const s = 4; water.position.set(Math.round(cam.position.x / s) * s, 0, Math.round(cam.position.z / s) * s); sky.position.copy(cam.position); if (rain.visible) { rain.position.set(cam.position.x, cam.position.y - 17 - (time * 38) % 12, cam.position.z); }
   R.render(scene, cam);
   frames++; slow = lerp(slow, dt, .03); if (frames > 90 && slow > .034 && quality > .5) { quality = Math.max(.5, quality * .82); frames = 0; if (quality < .7) sun.shadow.mapSize.set(1024, 1024), sun.shadow.map && (sun.shadow.map.dispose(), sun.shadow.map = null); resize(); }
 }
 const project = (x, y, z) => { const p = new T.Vector3(x, y, z).project(cam); return p.z > 1 ? null : { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; };
-window.World = { burst, fling, init, update, setHeat, project, wave, puff: (x, z, n) => puff(x, .4, z, n || 16, .8, 1.6), shake: n => shake = Math.max(shake, n), cam: camS, info: () => R.info.render, snap: () => camS.init = false };
+{ const p = G.PORTS.stonington; deck(p.sx - 8, p.sz + 8, 0, 5, 46, 2.97); deck(p.sx + 4, p.sz - 7, 0, 62, 11, 2.67); }
+window.World = { shore, burst, fling, init, update, setHeat, project, wave, puff: (x, z, n) => puff(x, .4, z, n || 16, .8, 1.6), shake: n => shake = Math.max(shake, n), cam: camS, info: () => R.info.render, snap: () => camS.init = false, eye: () => cam.position };
 })();

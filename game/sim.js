@@ -232,7 +232,7 @@ function newGame(opt) {
   }
   for (const [g, c] of [['jericho', 7], ['frenchman', 7], ['merchant', 5], ['hurricane', 5]]) rickSet(S, g, c, r);
   S.orders = makeOrders(S);
-  return S;
+  return ashore(S);
 }
 const draw = S => rng(hash(S.seed, 'roll', S.rolls++))();
 
@@ -286,7 +286,7 @@ const weigh = l => Math.round((l.c / 3.25) ** 2.6 * 1.05 * 100) / 100;
 function haulTrap(S, id, clean) {
   const t = S.traps.find(q => q.id === id); if (!t) return null;
   const g = groundAt(t.x, t.z), mine = g && control(S, g.id).yours;
-  const mean = expected(S, t.x, t.z) * soak(S, t) * (mine ? 1.15 : 1) * (clean ? 1.15 : 1);
+  const mean = expected(S, t.x, t.z) * soak(S, t) * (mine ? 1.15 : 1) * (clean ? 1.15 : 1) * (perk(S, 'bait') ? 1.15 : 1);
   let n = Math.floor(mean * (.55 + .9 * draw(S)) + draw(S));
   n = clamp(n, 0, 9);
   const catchList = Array.from({ length: n }, () => roll(S));
@@ -428,6 +428,34 @@ function buy(S, kind, id) {
   if (kind === 'loan') { if (S.debt) return false; S.debt = 4000; S.cash += 4000; return true; }
   if (kind === 'repay') { const n = Math.min(S.debt, Math.max(0, S.cash)); S.cash -= n; S.debt -= n; return n > 0; }
 }
+// ---------- Ashore: the shop, the diner and what they do for you ----------
+const DAILY = { // lasts until you turn in
+  bait: { name: 'Fresh herring', cost: 45, blurb: 'Every trap you haul today catches 15% more.' },
+  coffee: { name: 'Bottomless coffee', cost: 8, blurb: 'Your boat runs 5% faster until tonight. So do you.' },
+  chowder: { name: 'Haddock chowder', cost: 14, blurb: 'Steady hands. Clean hauls are easier all day.' },
+  pie: { name: 'Wild blueberry pie', cost: 9, blurb: 'You share it with the whole counter. Folks think better of you.' },
+};
+const KEEPS = { // yours for good
+  oilskins: { name: 'Foul-weather gear', cost: 450, blurb: 'Fog, rain and gales slow you half as much.' },
+};
+const STYLE = {
+  hat: { name: 'Hats', list: [['souwester', 'Sou’wester', 0], ['cap', 'Red ball cap', 35], ['watch', 'Knit watch cap', 40], ['skipper', 'Skipper’s cap', 120], ['lobster', 'Lobster hat', 250]] },
+  coat: { name: 'Oilskins', list: [['#f3b521', 'Banana yellow', 0], ['#e0602a', 'Safety orange', 60], ['#2f5f86', 'Navy', 60], ['#3f7a4c', 'Spruce green', 60], ['#c23a5a', 'Beach-rose pink', 90]] },
+  paint: { name: 'Boat paint', list: [['#f05a28', 'Buoy orange', 0], ['#2f6f8a', 'Harbor blue', 180], ['#2f7a4c', 'Spruce green', 180], ['#b3282d', 'Barn red', 180], ['#22272b', 'Midnight black', 260], ['#e8b63a', 'Goldenrod', 260]] },
+  buoy: { name: 'Buoy colors', list: [['#f05a28', 'Grandfather’s orange', 0], ['#e6569b', 'Hot pink', 75], ['#35b6a4', 'Sea glass', 75], ['#f2c230', 'Solid gold', -1]] },
+};
+const LOST = 10; // grandfather's painted buoys, hidden around town
+const perk = (S, k) => !!S.perk && S.perk[k] === S.day;
+function ashore(S) { S.perk = S.perk || {}; S.own = S.own || {}; S.found = S.found || []; S.town = S.town || {}; S.style = S.style || { hat: 'souwester', coat: '#f3b521', paint: '#f05a28', buoy: '#f05a28' }; return S; }
+function treat(S, id) { ashore(S); const d = DAILY[id]; if (!d || perk(S, id) || S.cash < d.cost) return false; spend(S, d.cost); S.perk[id] = S.day; if (id === 'pie') S.rep = Math.min(100, S.rep + 1); return true; }
+function keep(S, id) { ashore(S); const k = KEEPS[id]; if (!k || S.own[id] || S.cash < k.cost) return false; spend(S, k.cost); S.own[id] = true; return true; }
+const owns = (S, kind, id) => { const i = STYLE[kind].list.find(q => q[0] === id); return !!i && (i[2] === 0 || !!S.own[kind + id] || i[2] < 0 && S.found.length >= LOST); };
+function wear(S, kind, id) { ashore(S); const i = STYLE[kind].list.find(q => q[0] === id); if (!i) return false; if (!owns(S, kind, id)) { if (i[2] < 0 || S.cash < i[2]) return false; spend(S, i[2]); S.own[kind + id] = true; } S.style[kind] = id; return true; }
+function prize(S, n, rep) { S.cash += n; S.today.earned += n; S.rep = clamp(S.rep + (rep || 0), 0, 100); }
+// One go at each prize a day. Returns false if it's already been claimed.
+function claim(S, what) { ashore(S); if (S.town[what] === S.day) return false; S.town[what] = S.day; return true; }
+function findBuoy(S, i) { ashore(S); if (S.found.includes(i)) return false; S.found.push(i); prize(S, 25); if (S.found.length === LOST) { S.rep = Math.min(100, S.rep + 5); S.style.buoy = '#f2c230'; } return true; }
+
 function groundQuality(S, gid) {
   const g = GROUNDS.find(q => q.id === gid); let s = 0, n = 0;
   for (let a = 0; a < 6.28; a += .7) for (const k of [.25, .55, .85]) { const x = g.x + Math.cos(a) * g.r * k, z = g.z + Math.sin(a) * g.r * k; if (depth(x, z) > 3) { s += habitat(x, z, S.day) * S.stock[cellOf(x, z)]; n++; } }
@@ -572,8 +600,8 @@ function path(x0, z0, x1, z1) {
 function settle(S) {
   const wet = p => { for (let r = 0; r < 160; r += 4) for (let a = 0; a < 6.28; a += .5) { const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (depth(x, z) > 4 && !mooredHit(x, z, 9)) { p.x = x; p.z = z; return; } } };
   for (const p of [S.boat, ...S.traps, ...S.rick.traps]) if (depth(p.x, p.z) < 2.5 || mooredHit(p.x, p.z, 5)) wet(p);
-  return S;
+  return ashore(S);
 }
-const Sim = { rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, HARBOR, HX, HZ, NAMED, MOORED, islandNear, mooredHit, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, SEASON, DAWN, DUSK, STARS, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path, settle };
+const Sim = { rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, HARBOR, HX, HZ, NAMED, MOORED, islandNear, mooredHit, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, SEASON, DAWN, DUSK, STARS, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path, settle, DAILY, KEEPS, STYLE, LOST, perk, ashore, treat, keep, owns, wear, prize, claim, findBuoy };
 if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

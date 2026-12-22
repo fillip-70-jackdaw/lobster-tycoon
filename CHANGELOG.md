@@ -1,5 +1,27 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — Going ashore
+
+### Session Summary
+Tie up at Stonington and walk the town: a shop, a diner, two mini-games, neighbors and a dog.
+
+### Features Built
+- **On foot:** the captain walks the real streets, piers and wharf, with solid walls, a follow camera that rises over roofs, and a town map that points the way (`game/town.js`, `game/world.js`)
+- **Trading Post:** fresh bait, foul-weather gear, hats, oilskins, boat paint and buoy colors
+- **The Galley diner:** coffee, chowder and pie, each with an effect for the day
+- **Candlepin Lanes and the lobster-crate race:** one-button mini-games with a small daily prize
+- **Opera House:** a nightly tall-tale contest. **Library:** grandfather's logbooks, tomorrow's weather, best bottom and best price
+- **Big Larry**, a giant fiberglass lobster, ten neighbors to talk to, a dog who follows you, and ten hidden buoys that unlock gold buoy colors
+- The Trading Post, diner, lanes, Big Larry and the crate race are made up; the Opera House and library stand where the real ones do
+
+### Balance
+- Daily prizes total $160 at most. Older saves pick up the new fields on load (`ashore` in `game/sim.js`)
+
+### Tests
+- `node tests/ashore.js`: visits every door by touch, wanders for ten minutes, and measures how hard the mini-games are
+
+---
+
 ## 2026-12-22 — The real Stonington
 
 ### Session Summary
