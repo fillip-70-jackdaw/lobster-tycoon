@@ -19,6 +19,7 @@
 - Petting Chowder: the fisherman kneels and strokes her back while the camera swings round to show it
 
 ### Fixes
+- Chowder's walk: jointed legs, paws that stay planted instead of sliding, a walk, trot and gallop to match her speed, and an even pace behind you
 - Stonington's power lines fade out with distance instead of drawing black scribbles over the town
 - On phones the harbor screen shows the harbor again: the camera aims at the part above the panel (beside it in landscape), and the panel is shorter. Cast off is the main button in the morning, turning in after noon
 - After the season, "keep fishing" no longer turns the leaves orange behind the results

@@ -111,7 +111,7 @@ function populate() {
 
 // ---------- Walking ----------
 function enter(state, id) { S = G.ashore(state); arrive(id); me = { x: START.x, z: START.z, y: 2.97, a: START.a, yaw: START.a, v: 0, cheer: 0 }; here = null; W.cam.yaw = 0; W.cam.pitch = 0; for (const q of lost) q.got = S.found.includes(q.i); watching = null; heel(); }
-let trail = [], watching = null; function heel() { trail = []; for (const [a, b] of [[1.3, .4], [-1.3, .4], [0, -1.5], [0, 0]]) { const x = me.x + a, z = me.z + b, y = ground(x, z, me.y); if (y !== null && !blocked(x, z, .3)) { Object.assign(dog, { x, z, y, a: me.a, v: 0, name: 'Chowder' }); return; } } }
+let trail = [], watching = null; function heel() { trail = []; for (const [a, b] of [[1.3, .4], [-1.3, .4], [0, -1.5], [0, 0]]) { const x = me.x + a, z = me.z + b, y = ground(x, z, me.y); if (y !== null && !blocked(x, z, .3)) { Object.assign(dog, { x, z, y, a: me.a, v: 0, s: 0, go: false, name: 'Chowder' }); return; } } }
 // Everybody comes down to the end of the pier for the fireworks
 function watch(state) {
   enter(state, 'stonington'); const p = G.PORTS.stonington; Object.assign(me, { x: p.sx - 8.3, z: p.sz + 28.4, a: 0, yaw: 0, cheer: 1.5 }); Object.assign(dog, { x: me.x + 1.1, z: me.z + .2, y: 2.97, a: 0, happy: 60 });
@@ -135,11 +135,17 @@ function step(dt, right, fwd, steady) {
     p.v = p.pace; p.a += wrap(Math.atan2(t.x - p.x, t.z - p.z) - p.a) * dt * 6; p.x += (t.x - p.x) / e * p.v * dt; p.z += (t.z - p.z) / e * p.v * dt;
   }
   { // Chowder walks where you walked, so she never cuts through a house
-    const end = trail[trail.length - 1] || dog; if (Math.hypot(me.x - end.x, me.z - end.z) > .5) trail.push({ x: me.x, z: me.z }); let left = 0, q = dog; for (const t of trail) { left += Math.hypot(t.x - q.x, t.z - q.z); q = t; }
-    if (me.pet > 0) { trail = []; left = 0; const e = 1 - Math.exp(-dt * 7); dog.x = lerp(dog.x, me.sit.x, e); dog.z = lerp(dog.z, me.sit.z, e); dog.a += wrap(me.a + 1.57 - dog.a) * e; }
-    dog.happy = Math.max(0, dog.happy - dt); dog.v = lerp(dog.v, left > 2.1 ? Math.min(14, 1.5 + left * 1.7) : 0, 1 - Math.exp(-dt * 8)); let go = Math.min(dog.v * dt, Math.max(0, left - 1.6));
-    while (go > 0 && trail.length) { const t = trail[0], d = Math.hypot(t.x - dog.x, t.z - dog.z); if (d < .05) { trail.shift(); continue; } const m = Math.min(d, go); dog.x += (t.x - dog.x) / d * m; dog.z += (t.z - dog.z) / d * m; go -= m; dog.a += wrap(Math.atan2(t.x - dog.x, t.z - dog.z) - dog.a) * Math.min(1, dt * 10); if (m === d) trail.shift(); }
-    if (dog.v < .4 && !(me.pet > 0)) dog.a += wrap(Math.atan2(me.x - dog.x, me.z - dog.z) - dog.a) * dt * 4; const h = ground(dog.x, dog.z, dog.y); if (h !== null) dog.y = lerp(dog.y, h, Math.min(1, dt * 12));
+    const end = trail[trail.length - 1] || dog, ox = dog.x, oz = dog.z, oa = dog.a; if (Math.hypot(me.x - end.x, me.z - end.z) > .25) trail.push({ x: me.x, z: me.z }); let left = 0, q = dog, look = null;
+    for (const t of trail.concat(me)) { left += Math.hypot(t.x - q.x, t.z - q.z); q = t; if (!look && left > .7) look = t; } // look: a little way ahead, so she takes corners smoothly
+    dog.happy = Math.max(0, dog.happy - dt); dog.go = left > (dog.go ? 1.75 : 2.5); dog.s = lerp(dog.s || 0, dog.go && !(me.pet > 0) ? clamp(me.v + (left - 2.3) * 2.2, .9, 14) : 0, 1 - Math.exp(-dt * 6));
+    if (me.pet > 0) { trail = []; const X = me.sit.x - dog.x, Z = me.sit.z - dog.z, D = Math.hypot(X, Z), m = Math.min(D, dt * Math.min(3.2, .4 + D * 5)); if (D > .001) { dog.x += X / D * m; dog.z += Z / D * m; } dog.a += wrap(me.a + 1.57 - dog.a) * (1 - Math.exp(-dt * 6)); }
+    else {
+      let go = Math.min(dog.s * dt, Math.max(0, left - 1.5)); while (go > 0 && trail.length) { const t = trail[0], d = Math.hypot(t.x - dog.x, t.z - dog.z); if (d < .02) { trail.shift(); continue; } const m = Math.min(d, go); dog.x += (t.x - dog.x) / d * m; dog.z += (t.z - dog.z) / d * m; go -= m; if (m === d) trail.shift(); }
+      const to = dog.s > .4 && look ? look : me, turn = wrap(Math.atan2(to.x - dog.x, to.z - dog.z) - dog.a); if (dog.s > .4 || Math.abs(turn) > .35 || dog.turning) { dog.turning = Math.abs(turn) > .06; dog.a += clamp(turn * (1 - Math.exp(-dt * 9)), -dt * 7, dt * 7); }
+    }
+    if (dt > 0) dog.v = lerp(dog.v, Math.min(14, Math.hypot(dog.x - ox, dog.z - oz) / dt + Math.abs(wrap(dog.a - oa)) / dt * .22), 1 - Math.exp(-dt * 14)); // how fast she really moved, for her legs
+    const h = ground(dog.x, dog.z, dog.y), sx = Math.sin(dog.a) * .4, sz = Math.cos(dog.a) * .4, f = ground(dog.x + sx, dog.z + sz, dog.y), r = ground(dog.x - sx, dog.z - sz, dog.y); if (h !== null) dog.y = lerp(dog.y, h, 1 - Math.exp(-dt * 16));
+    dog.tilt = lerp(dog.tilt || 0, f !== null && r !== null ? clamp(Math.atan2(f - r, .8), -.4, .4) : 0, 1 - Math.exp(-dt * 8));
   }
   for (const q of lost) if (!q.got && Math.hypot(q.x - me.x, q.z - me.z) < 1.9) { q.got = true; G.findBuoy(S, q.i); me.cheer = 1.4; if (S.found.length === G.LOST) { Snd.play('big'); api.banner('All ten buoys', '“For whoever keeps the boat.” Your buoys are gold now.'); } else { Snd.play('cash'); api.toast(`One of grandfather’s buoys! $25 tucked inside. ${S.found.length} of ${G.LOST} found.`, 3800, 'good'); } }
   if (guide && Math.hypot(guide.x - me.x, guide.z - me.z) < 5) guide = null;

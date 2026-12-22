@@ -245,7 +245,7 @@ function dogModel() { const d = L.dog(); scene.add(d.g); return d; }
 // Chowder rides along: up in the bow of the skiff, by the wheelhouse on a bigger boat
 function deckDog(v, dt) {
   if (!seadog) seadog = L.dog(); if (seadog.at !== boat) { seadog.at = boat; boat.g.add(seadog.g); const I = boat.info, s = boat.kind === 2 ? 1.24 : 1; boat.kind ? seadog.g.position.set(1.22 * s, I.deck, I.helm[2] - 2.6 * s) : seadog.g.position.set(.1, I.deck + .2, 1.85); seadog.g.scale.setScalar(boat.kind ? .95 : .82); seadog.face = boat.kind ? .45 : 0; }
-  seadog.g.visible = !(v.walk && v.mode !== 'dock'); if (!seadog.g.visible) return; const near = life.ledges.some(l => Math.hypot(l.x - boat.g.position.x, l.z - boat.g.position.z) < 45), busy = near || v.haul || v.cull; seadog.g.rotation.set(-v.speed * .002, seadog.face + Math.sin(time * .31) * .3, -(v.turn || 0) * .12, 'YXZ'); seadog.tail.rotation.set(.7, Math.sin(time * (busy ? 17 : 5)) * .65, 0); seadog.legs.forEach((l, i) => l.rotation.x = Math.sin(time * .9 + i) * .04);
+  seadog.g.visible = !(v.walk && v.mode !== 'dock'); if (!seadog.g.visible) return; const near = life.ledges.some(l => Math.hypot(l.x - boat.g.position.x, l.z - boat.g.position.z) < 45), busy = near || v.haul || v.cull; seadog.g.rotation.set(-v.speed * .002, seadog.face + Math.sin(time * .31) * .3, -(v.turn || 0) * .12, 'YXZ'); seadog.tail.rotation.set(.7, Math.sin(time * (busy ? 17 : 5)) * .65, 0);
 }
 let styleKey = '', petting = 0;
 function shoreFx(S, v, dt) {
@@ -258,7 +258,7 @@ function shoreFx(S, v, dt) {
   if (!crowds.has(w.people)) crowds.set(w.people, w.people.map(person)); folk = crowds.get(w.people); for (const L of crowds.values()) if (L !== folk) for (const f of L) f.g.visible = false;
   walker.g.visible = lost.visible = doors.visible = true; pup.g.visible = true; walker.g.position.set(w.x, w.y, w.z); walker.g.rotation.y = w.a; stride(walker, w.speed, dt, w.cheer > 0); petting = lerp(petting, w.pet ? 1 : 0, 1 - Math.exp(-dt * 6)); if (petting < .002) petting = 0; L.kneel(walker, petting, time);
   w.people.forEach((p, i) => { const o = folk[i]; o.g.visible = Math.hypot(p.x - w.x, p.z - w.z) < 130; o.g.position.set(p.x, p.y, p.z); o.g.rotation.y = p.a; stride(o, p.v, dt, p.cheer > 0); if (!p.v && p.talk > 0) { o.arms[1].rotation.x = -.7 + Math.sin(time * 5) * .2; o.fore[1].rotation.x = -.9 + Math.sin(time * 7) * .3; } });
-  { const d = w.dog; pup.t += dt * d.v * 1.6; pup.g.position.set(d.x, d.y, d.z); pup.g.rotation.y = d.a; pup.tail.rotation.set(.7, Math.sin(time * (d.happy ? 17 : 7)) * .7, 0); pup.legs.forEach((l, i) => l.rotation.x = Math.sin(pup.t + (i === 0 || i === 3 ? 0 : 3.14)) * .7 * Math.min(1, d.v / 3)); }
+  { const d = w.dog; pup.g.position.set(d.x, d.y, d.z); pup.g.rotation.set(-(d.tilt || 0), d.a, 0, 'YXZ'); L.gait(pup, d.v, dt); pup.tail.rotation.set(.7, Math.sin(time * (d.happy ? 17 : 7)) * .7, 0); }
   let n = 0; for (const q of w.lost) { if (q.got) continue; dummy.position.set(q.x, q.y + .75 + Math.sin(time * 2.4 + n) * .14, q.z); dummy.rotation.set(.25, time * 1.6 + n, 0); dummy.scale.setScalar(1.15); dummy.updateMatrix(); lost.setMatrixAt(n++, dummy.matrix); } lost.count = n; lost.instanceMatrix.needsUpdate = true;
   n = 0; for (const p of shore.places) { const s = 1 + Math.sin(time * 3 + n) * .1; dummy.position.set(p.x, p.y + .2, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, 1 + Math.sin(time * 3) * .5, s); dummy.updateMatrix(); doors.setMatrixAt(n++, dummy.matrix); } doors.count = n; doors.instanceMatrix.needsUpdate = true;
 }

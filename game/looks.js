@@ -75,9 +75,23 @@ function kneel(o, p, time) {
   to(o.arms[0].rotation, 'x', -.85); to(o.fore[0].rotation, 'x', -.5); to(o.arms[1].rotation, 'x', -1.62 + Math.cos(time * 4.2) * .06); to(o.fore[1].rotation, 'x', -.12);
 }
 function dog() {
-  const g = new T.Group(), k = new Soft(), c = '#c99a55', p = '#e6c890', t = new Soft(), l = new Soft(); k.as(14).egg(.2, .22, .3, c, 0, .6, .2).egg(.175, .19, .32, c, 0, .6, -.2).egg(.13, .15, .16, p, 0, .55, .42).limb(.13, .15, .2, c, 0, .92, .5, 0).egg(.15, .15, .17, c, 0, .97, .58).egg(.08, .07, .14, p, 0, .92, .74); for (const s of [-1, 1]) k.egg(.035, .12, .075, '#9c7138', s * .15, .95, .54, .1, 0, s * .18);
-  k.as(0).egg(.036, .028, .025, '#22272b', 0, .95, .87).egg(.02, .022, .012, '#15191b', -.065, 1.01, .715).egg(.02, .022, .012, '#15191b', .065, 1.01, .715).turn([[.15, -.03], [.162, 0], [.15, .03]], 1, 1, '#c23a33', 0, 0, 0, .8, .46); t.as(14).egg(.045, .05, .24, c, 0, .02, -.2).egg(.06, .06, .15, p, 0, .04, -.3); l.as(14).limb(.07, .042, .34, c, 0, -.02, 0).egg(.052, .035, .075, p, 0, -.39, .02);
-  const tail = t.mesh(); tail.position.set(0, .68, -.46); g.add(k.mesh(), tail); const legs = [[-.1, .32], [.1, .32], [-.1, -.36], [.1, -.36]].map(([x, z]) => { const q = l.mesh(); q.position.set(x, .43, z); g.add(q); return q; }); return { g, tail, legs, t: 0 };
+  const g = new T.Group(), k = new Soft(), c = '#c99a55', p = '#e6c890', t = new Soft(); k.as(14).egg(.2, .22, .3, c, 0, .6, .2).egg(.175, .19, .32, c, 0, .6, -.2).egg(.178, .192, .3, c, 0, .605, 0).egg(.13, .15, .16, p, 0, .55, .42).limb(.13, .15, .2, c, 0, .92, .5, 0).egg(.15, .15, .17, c, 0, .97, .58).egg(.08, .07, .14, p, 0, .92, .74); for (const s of [-1, 1]) k.egg(.035, .12, .075, '#9c7138', s * .15, .95, .54, .1, 0, s * .18);
+  k.as(0).egg(.036, .028, .025, '#22272b', 0, .95, .87).egg(.02, .022, .012, '#15191b', -.065, 1.01, .715).egg(.02, .022, .012, '#15191b', .065, 1.01, .715).turn([[.15, -.03], [.162, 0], [.15, .03]], 1, 1, '#c23a33', 0, 0, 0, .8, .46); t.as(14).egg(.045, .05, .24, c, 0, .02, -.2).egg(.06, .06, .15, p, 0, .04, -.3); const part = f => { const q = new Soft(); f(q.as(14)); return q; }, tail = t.mesh(), body = new T.Group(); tail.position.set(0, .68, -.46); body.add(k.mesh(), tail); g.add(body);
+  const up = [part(q => q.limb(.075, .046, DL[0], c, 0, 0, 0)), part(q => q.limb(.098, .046, DL[0], c, 0, 0, 0))], lo = part(q => q.limb(.044, .036, DL[1], c, 0, 0, 0).egg(.05, .034, .072, p, 0, -DL[1] - .006, .022));
+  const low = [], legs = [[-.1, .3], [.1, .3], [-.1, -.32], [.1, -.32]].map(([x, z], i) => { const q = up[i >> 1].mesh(), w = lo.mesh(); q.position.set(x, HIPD, z); w.position.y = -DL[0]; q.add(w); g.add(q); low.push(w); return q; }), o = { g, body, tail, legs, low, t: 0 }; gait(o, 0, 0); return o;
+}
+// The dog's walk, trot and gallop. Each paw stays put on the ground while it bears weight, then lifts and swings
+// forward, so at any speed v (units a second) the feet never slide. Steps get longer and quicker as she speeds up.
+const DL = [.23, .215], HIPD = .45, GAITS = [[1.2, [.25, .75, 0, .5]], [3, [.5, 1, 0, .5]], [6.5, [.5, .62, 0, .12]]]; // when each paw lands: front left, front right, back left, back right
+function gait(o, v, dt) {
+  const f = 1.4 + 2.5 * (1 - Math.exp(-v / 3.4)), C = v / f, duty = clamp(.48 / Math.max(C, .01), .16, .7), S = duty * C, run = clamp((v - 3) / 4, 0, 1), go = Math.min(1, v / .7); o.t = (o.t + dt * f * go) % 1;
+  let i = v < GAITS[1][0] ? 0 : 1; const A = GAITS[i], Z = GAITS[i + 1], m = clamp((v - A[0]) / (Z[0] - A[0]), 0, 1), w = Math.PI * 2 * o.t, bob = go * (Math.cos(w * 2) * .016 * (1 - run) + Math.sin(w) * .05 * run);
+  o.body.position.y = bob; o.body.rotation.x = go * (Math.sin(w * 2) * .012 * (1 - run) + Math.cos(w) * .09 * run); o.body.rotation.z = Math.sin(w) * .025 * go * (1 - run);
+  o.legs.forEach((l, n) => {
+    const q = (o.t + 2 - lerp(A[1][n], Z[1][n], m)) % 1, air = q > duty, s = air ? (q - duty) / (1 - duty) : q / duty, z = air ? S * (s * s * (3 - 2 * s) - .5) : S * (.5 - s), h = HIPD - .04 - (air ? Math.sin(s * Math.PI) * (.075 + .075 * run) * go : 0);
+    const D = Math.min(.443, Math.hypot(z, h)), a = Math.acos(clamp((DL[0] ** 2 + D * D - DL[1] ** 2) / (2 * DL[0] * D), -1, 1)), b = Math.PI - Math.acos(clamp((DL[0] ** 2 + DL[1] ** 2 - D * D) / (2 * DL[0] * DL[1]), -1, 1)), e = n < 2 ? -1 : 1; // front knees bend forward, hocks bend back
+    l.rotation.x = Math.atan2(-z, h) + e * a; o.low[n].rotation.x = -e * b;
+  });
 }
 function gull(k, x, y, z, a) { const keep = k.m; k.m = new T.Matrix4().makeRotationY(a).setPosition(x, y, z); if (keep) k.m.premultiply(keep); k.as(0).egg(.1, .11, .22, '#fbfaf5', 0, .24, 0, -.2).egg(.075, .07, .22, '#a7afb4', .055, .28, -.06, -.12, .1).egg(.075, .07, .22, '#a7afb4', -.055, .28, -.06, -.12, -.1).egg(.03, .02, .1, '#2a3035', 0, .24, -.27, -.05).egg(.055, .09, .06, '#fbfaf5', 0, .36, .15, .3).egg(.058, .056, .068, '#fbfaf5', 0, .45, .19).egg(.016, .018, .055, '#e8a62f', 0, .435, .27).egg(.01, .01, .01, '#111', .045, .465, .22).egg(.01, .01, .01, '#111', -.045, .465, .22).limb(.012, .012, .14, '#d98f7a', .035, .15, .02).limb(.012, .012, .14, '#d98f7a', -.035, .15, .02); k.m = keep; }
 
@@ -265,5 +279,5 @@ function draw(R, scene, cam, o) { // o: ao, sun haze strength, bloom threshold a
   const bl = (src, a, b2, w, h) => { const q = px.blur.uniforms; q.tC.value = src.texture; q.uE.value.set(1 / w, 0); go(px.blur, b2); q.tC.value = b2.texture; q.uE.value.set(0, 1 / h); go(px.blur, a); }; bl(t.q1, t.q1, t.q2, t.q1.width, t.q1.height); bl(t.q1, t.s1, t.s2, t.s1.width, t.s1.height); bl(t.s1, t.s1, t.s2, t.s1.width * .6, t.s1.height * .6);
   u.tC.value = t.main.texture; u.tA.value = t.b.texture; u.tB.value = t.q1.texture; u.tW.value = t.s1.texture; u.tR.value = t.r.texture; u.uB.value = o.glow; u.uAO.value = o.ao ? 1 : 0; go(px.last, null); R.shadowMap.autoUpdate = sh;
 }
-return { YARD, Soft, SOFT, figure, pose, stride, kneel, dog, gull, land, forest, focus, near, spruceFar, broadFar, rock, turfMap, grass, mow, lawn, garden, get wild() { return wild; }, picture, size, draw, mirror };
+return { YARD, Soft, SOFT, figure, pose, stride, kneel, dog, gait, gull, land, forest, focus, near, spruceFar, broadFar, rock, turfMap, grass, mow, lawn, garden, get wild() { return wild; }, picture, size, draw, mirror };
 };
