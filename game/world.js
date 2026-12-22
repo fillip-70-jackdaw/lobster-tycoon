@@ -193,18 +193,18 @@ function makeSea() {
   water.frustumCulled = false; water.renderOrder = 1; scene.add(water);
 }
 
-const inTown = (x, z, r) => Object.values(G.PORTS).some(p => p.houses && Math.hypot(x - p.sx, z - p.sz) < r);
-const onBreakwater = (x, z) => { const [a, b] = G.inland(G.PORTS.rockland, x, z); return a > 46 && a < 78 && b > -12 && b < 108; };
+const inTown = (x, z, r) => Object.values(G.PORTS).some(p => p.houses > 9 && Math.hypot(x - p.sx, z - p.sz) < r);
+const onBreakwater = (x, z) => { const [a, b] = G.inland(G.PORTS.rockland, x, z), [A, B] = G.BREAKWATER; return a > B[0] - 14 && a < A[0] + 8 && b > A[1] - 8 && b < B[1] + 14; };
 function makeTrees() {
   const g1 = L.spruceFar(), g2 = L.broadFar(), g3 = L.rock(), r = rng(5), tiles = {};
   const put = (k, x, z, h, s, tint) => { const id = k + '|' + Math.floor((x + 800) / 170) + '|' + Math.floor((z + 600) / 170); (tiles[id] = tiles[id] || []).push([x, z, h, s, tint]); };
-  let n = 0; for (let i = 0; i < 90000 && n < 7000; i++) {
+  let n = 0, t; for (let i = 0; i < 90000 && n < 7000; i++) {
     const x = -640 + r() * 1440, z = -600 + r() * 1150, h = G.height(x, z); if (h < 2.6 || h > 72) continue;
-    const d = G.fbm(x * .05, z * .05, 3); if (d < .4 + (h > 45 ? .1 : 0) || inTown(x, z, 62 + d * 50) && r() < .93 || !clearOfTown(x, z) || G.townAt(x, z) || Math.hypot(x + 62, z - 515) < 30) continue;
+    const d = G.fbm(x * .05, z * .05, 3); if (d < .4 + (h > 45 ? .1 : 0) || inTown(x, z, 62 + d * 50) && r() < .93 || !clearOfTown(x, z) || (t = G.townAt(x, z)) && (r() > (t === 'matinicus' ? .8 : .1) || !towns[t].free(x, z, 2.4)) || Math.hypot(x - G.ROCK[0], z - G.ROCK[1]) < 30) continue;
     const near = Math.max(0, 1 - (z + 600) / 260); if (r() < near * .5) continue;
     if (r() < .13 && h < 30) put('leaf', x, z, h, .8 + r() * .6, r()); else put('pine', x, z, h, .75 + r() * .85, r()); n++;
   }
-  for (let i = 0, k = 0; i < 60000 && k < 1300; i++) { const x = -640 + r() * 1400, z = -420 + r() * 960, h = G.height(x, z); if (h < -.9 || h > 1.6 || inTown(x, z, 40) || onBreakwater(x, z)) continue; put('rock', x, z, h - .2, .5 + r() * r() * 2.6, r()); k++; }
+  for (let i = 0, k = 0; i < 60000 && k < 1300; i++) { const x = -640 + r() * 1400, z = -420 + r() * 960, h = G.height(x, z); if (h < -.9 || h > 1.6 || Object.values(G.PORTS).some(p => Math.hypot(x - p.sx, z - p.sz) < 40) || onBreakwater(x, z)) continue; put('rock', x, z, h - .2, .5 + r() * r() * 2.6, r()); k++; }
   for (const id in towns) for (const [x, z, s] of towns[id].trees) put('leaf', x, z, G.height(x, z), s, r());
   const kelp = new Kit(); for (let i = 0; i < 5; i++) { const a = i * 1.26, x = Math.cos(a) * .5, z = Math.sin(a) * .5, w = .28; kelp.quad([x - w, 0, z], [x + w, 0, z], [x + w * .8 + .3, 1.5, z + .2], [x - w * .8 + .3, 1.5, z + .2], '#7d6a24').tri([[x - w * .8 + .3, 1.5, z + .2], [x + w * .8 + .3, 1.5, z + .2], [x + .1, 2.7, z + .5]], '#a08a30'); } const g4 = kelp.geo();
   for (let i = 0, k = 0; i < 90000 && k < 2600; i++) { const x = -640 + r() * 1420, z = -420 + r() * 980, h = G.height(x, z); if (h > -1.2 || h < -8) continue; if (r() < .62) { if (G.fbm(x * .06 + 3, z * .06, 2) < .48) continue; put('kelp', x, z, h, Math.min(1.4, (-h - .5) / 3.4) * (.75 + r() * .25), r()); } else put('rock', x, z, h - .3, .7 + r() * r() * 2.4, r()); k++; }
@@ -232,7 +232,7 @@ function house(k, w, x, y, z, ry, r, big) {
 // ---------- On foot ----------
 const crowds = new Map(); let crateLine, walker, folk = [], pup, lost, doors, bubble = 0;
 const HOME = { id: 'stonington', solids: [], wharf: [], decks: [], places: [] }, towns = {}; let shore = HOME, stage = null; // shore: the town you're in. stage: where signs go while a town is being built
-function goTown(id) { const t = towns[id] || HOME; if (t === shore && t.turf) return; shore = t; t.turf = 1; if (t !== HOME) { const p = G.PORTS[id], [x, z] = G.outward(p, 0, -20); L.turfMap(t.solids.concat(t.decks), t.lines.flatMap(R => R.map(([a, b]) => [a, b, HW + 1.7])).concat(t.places.map(q => [q.x, q.z, 1.3])), [x - 150, z - 150, 300, 300]); } else L.turfMap(...HOME.map); }
+function goTown(id) { const t = towns[id] || HOME; if (t === shore && t.turf) return; shore = t; t.turf = 1; if (t !== HOME) { const p = G.PORTS[id], Q = G.SHORES[id], x = p.sx + Q.x0 + Q.nx * 2, z = p.sz + Q.z0 + Q.nz * 2; L.turfMap(t.solids.concat(t.decks), t.lines.flatMap(R => R.map(([a, b]) => [a, b, HW + 1.7])).concat(t.places.map(q => [q.x, q.z, 1.3])), [x - 150, z - 150, 300, 300]); } else L.turfMap(...HOME.map); }
 const deck = (x, z, f, w, d, y) => shore.decks.push({ x, z, s: Math.sin(f), c: Math.cos(f), w: w / 2, d: d / 2, y });
 let kitNow = null; function solid(W, D, ox, oz) { // remembers the walls of whatever is being built
   const e = kitNow.m.elements, s = Math.hypot(e[0], e[2]), p = new T.Vector3(ox || 0, 0, oz || 0).applyMatrix4(kitNow.m); shore.solids.push({ x: p.x, z: p.z, s: e[8] / s, c: e[10] / s, w: W * s / 2, d: D * s / 2, r: Math.hypot(W, D) * s / 2 + 1, y: p.y + 8.5 });
@@ -345,7 +345,7 @@ function lampMap(LM) { // baked the first time you come near
 const lampMaps = {}; let lampAt = '';
 function lampLight(x, z) {
   const id = Object.keys(G.PORTS).sort((a, b) => Math.hypot(G.PORTS[a].sx - x, G.PORTS[a].sz - z) - Math.hypot(G.PORTS[b].sx - x, G.PORTS[b].sz - z))[0]; if (id === lampAt) return; lampAt = id; let q = lampMaps[id];
-  if (!q) { let r = LM; if (id !== 'stonington') { const [a, b] = G.outward(G.PORTS[id], 0, 5); r = { x: a - 128, z: b - 128, w: 256, h: 256, n: 384, m: 384 }; } q = lampMaps[id] = { t: lampMap(r), r }; } U.uLamp.value = q.t; U.uLm.value.set(q.r.x, q.r.z, q.r.w, q.r.h);
+  if (!q) { let r = LM; if (id !== 'stonington') { const p = G.PORTS[id], Q = G.SHORES[id], a = p.sx + Q.x0 + Q.nx * 2, b = p.sz + Q.z0 + Q.nz * 2; r = { x: a - 128, z: b - 128, w: 256, h: 256, n: 384, m: 384 }; } q = lampMaps[id] = { t: lampMap(r), r }; } U.uLamp.value = q.t; U.uLm.value.set(q.r.x, q.r.z, q.r.w, q.r.h);
 }
 function makeLampLight() {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(lamps.flatMap(l => [l.x, l.y, l.z]), 3)); g.setAttribute('s', new T.Float32BufferAttribute(lamps.map(l => l.spill ? 0 : l.i * (l.r > 9 ? 2 : 1)), 1));
@@ -521,11 +521,11 @@ function swing(wind) { // boats ride to their moorings
 
 const firm = (x, z, d, h) => { let lo = 99, hi = -99; for (let a = 0; a < 6.2; a += .785) { const q = G.height(x + Math.cos(a) * d, z + Math.sin(a) * d); lo = Math.min(lo, q); hi = Math.max(hi, q); } return lo > 1 && h - lo < 2.6 && hi - h < 2.4; }; // dry, and level enough for a foundation
 function makeTowns() {
-  for (const p of Object.values(G.PORTS)) {
-    if (p.id === 'matinicus') continue; const k = new Kit(), w = new Kit(1), r = rng(G.hash(p.id)), [dx, dz] = p.dir, spots = []; const at = (al, si) => [p.sx + dx * al - dz * si, p.sz + dz * al + dx * si], ry = Math.atan2(dx, dz);
+  for (const p of [G.PORTS.stonington]) {
+    const k = new Kit(), w = new Kit(1), r = rng(G.hash(p.id)), [dx, dz] = p.dir, spots = []; const at = (al, si) => [p.sx + dx * al - dz * si, p.sz + dz * al + dx * si], ry = Math.atan2(dx, dz);
     for (let i = 0; i < 2000 && spots.length < p.houses / 3; i++) {
       const row = Math.floor(r() * 7), al = -16 - row * 13 - r() * 3, si = (r() - .5) * 190; const [x, z] = at(al, si), h = G.height(x, z);
-      if (h < 1.6 || h > 24 || Math.abs(si) < 5 || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 10.5) || !firm(x, z, 5, h) || G.townAt(x, z) || G.townAt(x + 5, z) || G.townAt(x - 5, z) || G.townAt(x, z + 5) || G.townAt(x, z - 5)) continue;
+      if (h < 1.6 || h > 24 || Math.abs(si) < 5 || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 10.5) || !firm(x, z, 5, h) ) continue;
       spots.push([x, z]); house(k, w, x, h, z, ry + (r() - .5) * .3, r, row === 0 && r() < .5);
     }
     if (p.id === 'stonington') pier(k, p);
@@ -536,11 +536,12 @@ function makeHarbors() { // game/harbors.js builds the other four towns with the
   let g; Object.assign(towns, window.Harbors({ Kit, MAT, GLASS, L, TRIM, STONE, walls, gable, sash, door, porch, stack, cottage, shopfront, chapel, sign, disc, glow, solid, deck, blocks, pier, beacon, scene: { add: (...m) => scene.add(...m) },
     use(site, k) { if (stage) stage.userData.id = site.id; shore = site; kitNow = k; stage = g = new T.Group(); scene.add(g); site.signs = g; }, far(v) { far_ = v; } })); shore = HOME; stage = null;
 }
-function pier(k, p) {
+function pier(k, p, w0, w1) { // w0 to w1: how far the wharf runs either side
+  if (w0 === undefined) { w0 = -27; w1 = 35; }
   const ry = Math.atan2(p.dir[0], p.dir[1]); k.m = new T.Matrix4().makeRotationY(ry).setPosition(p.sx, 0, p.sz);
   k.as(5).box(5, .5, 46, '#a39684', -8, 2.6, 8); for (let z = -12; z < 31; z += 1.6) k.box(5.1, .12, .12, '#7b6c58', -8, 2.9, z);
   for (let z = 0; z <= 30; z += 6) for (const x of [-10.2, -5.8]) k.cyl(.28, .34, 16, 6, '#5d4f40', x, -4.6, z);
-  k.box(62, .5, 11, '#a09380', 4, 2.4, -7); for (let x = -26; x <= 34; x += 6) k.cyl(.3, .34, 9, 6, '#5d4f40', x, -1.8, -2.2);
+  k.box(w1 - w0, .5, 11, '#a09380', (w0 + w1) / 2, 2.4, -7); for (let x = w0 + 1; x < w1; x += 6) k.cyl(.3, .34, 9, 6, '#5d4f40', x, -1.8, -2.2);
   k.as(0); for (let i = 0; i < 9; i++) trapModel(k, -9.6 + (i % 2) * 1.2, 3.25 + Math.floor(i / 4) * .7, 16 + (i % 4) * 2.2, ['#e9b824', '#3f9a62', '#e9b824', '#d8602e'][i % 4]); k.box(.18, 6, .18, '#6d5f50', -5.6, 5.6, 29).box(3.4, .14, .14, '#6d5f50', -4.2, 8.4, 29);
   k.m = null;
 }
@@ -674,7 +675,7 @@ const rickGround = (S, i) => { const m = {}; for (const t of S.rick.traps) { con
 let storm = false;
 
 function makeLights() {
-  const spots = [[165, 262], [-62, 515, 2], [215, 35], [520, -128], [-265, 205], [G.NAMED.find(i => i.n === 'Mark Island').x, G.NAMED.find(i => i.n === 'Mark Island').z, 1], [395, 112]];
+  const spots = [[165, 262], [...G.ROCK, 2], [215, 35], [430, -260], [-265, 205], [G.NAMED.find(i => i.n === 'Mark Island').x, G.NAMED.find(i => i.n === 'Mark Island').z, 1], [395, 112]];
   for (const [ax, az, sq] of spots) {
     let best = null; for (let r = 0; r < 60 && !best; r += 4) for (let a = 0; a < 6.3; a += .5) { const x = ax + Math.cos(a) * r, z = az + Math.sin(a) * r, h = G.height(x, z); if (h > (sq ? 1.4 : 2.4) && h < 18) { best = [x, h, z]; break; } } if (!best) continue;
     const k = new Kit(), g = new T.Group(); if (sq === 2) { for (const e of [0, 9]) k.as(4).cyl(1.6, 2, 10, 12, '#a49a90', e, 4.4, 0).as(0).cyl(2.1, 2.1, .4, 12, '#33383d', e, 9.6, 0).cyl(1.1, 1.1, .3, 10, '#33383d', e, 11.6, 0).add(new T.ConeGeometry(1.4, 1.2, 10), '#33383d', e, 12.3, 0); k.cyl(.8, .8, 1.7, 10, '#3b4d56', 9, 10.6, 0).as(4).box(5, 4, 4, '#a49a90', 4.5, 1.2, 0); gable(k, 5, 4, 3.2, 1.8, '#a49a90', 4, '#50565b', 4.5, 0); } // Matinicus Rock: two granite towers, one still lit

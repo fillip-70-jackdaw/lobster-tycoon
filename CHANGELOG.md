@@ -1,5 +1,14 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — The four towns take their real shape
+
+### Changes
+- Rockland, Camden, Bar Harbor and Matinicus now follow real map data: shoreline, hills, streets, ordinary buildings and where each landmark stands (`game/shores.js`, made by `tools/bake-towns.py` from OpenStreetMap and USGS heights)
+- Matinicus is a ragged island with its harbor on the east side, not a rectangle. Matinicus Rock moved a little farther out
+- Camden wraps around its harbor, Rockland's breakwater runs from Jameson Point, and Bar Harbor's Shore Path follows the shore
+- The mountains slope up behind the towns instead of standing over them like a wall
+- Known liberties: distances shrink toward the edge of each town, Jameson Point and Curtis Island are pulled in close, and Bar Harbor is turned to face south so its pier meets the bay
+
 ## 2026-12-22 — Go ashore in every harbor
 
 ### New Features

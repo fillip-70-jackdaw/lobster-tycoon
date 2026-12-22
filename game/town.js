@@ -12,7 +12,7 @@ function ground(x, z, y) {
   const h = G.height(x, z); return h > .7 && (y === undefined || h - y < 1.75) ? h : null;
 }
 const blocked = (x, z, r) => [W.shore.solids, W.shore.wharf].some(L => L.some(q => { const a = x - q.x, b = z - q.z; return Math.abs(a) < q.r && Math.abs(b) < q.r && Math.abs(a * q.c - b * q.s) < q.w + r && Math.abs(a * q.s + b * q.c) < q.d + r; }));
-const within = (x, z) => { if (town === 'stonington') return x >= -115 && x <= 205 && z >= -255 && z <= -60; const [a, b] = G.inland(G.PORTS[town], x, z), t = G.TOWN[town]; return Math.abs(a) < t[0] + 14 && b > -t[1] - 12 && b < 112; };
+const within = (x, z) => { if (town === 'stonington') return x >= -115 && x <= 205 && z >= -255 && z <= -60; if (G.street(town, x, z) < 27) return true; const [a, b] = G.inland(G.PORTS[town], x, z); return Math.abs(a) < 45 && b > -20 && b < 40 || town === 'rockland' && a > 30 && a < 118 && b > 100 && b < 150; }; // the streets, the wharf, and out along the breakwater
 function survey() { // every step you can take from the pier, on a two-foot grid
   if (reach) return reach; reach = new Map(); const id = (i, j) => i * 1000 + j, y0 = ground(START.x, START.z), todo = [[Math.round(START.x), Math.round(START.z), y0]]; reach.set(id(todo[0][0], todo[0][1]), y0);
   while (todo.length) { const [i, j, y] = todo.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, z = j + b, k = id(x, z); if (reach.has(k) || !within(x, z)) continue; const h = ground(x, z, y); if (h === null || blocked(x, z, .55)) continue; reach.set(k, h); todo.push([x, z, h]); } }
