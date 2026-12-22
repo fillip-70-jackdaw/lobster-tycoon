@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lobster Tycoon</title>
-<meta name="claude:search" content="Lobster Tycoon is a 3D fishing and business game set on a compressed Penobscot Bay in Maine. You steer a boat, set and haul traps, gauge each lobster, sell in five harbors, build up a wharf and hire captains over a 30-day summer. It looks like a sunlit low-poly coast with a moving sea. Also: boat game, management sim, open-world tycoon.">
+<title>Lobster Tycoon 2</title>
+<meta name="claude:search" content="Lobster Tycoon 2 is a 3D fishing and business game set on a compressed Penobscot Bay in Maine. You steer a boat, set and haul traps, gauge each lobster, sell in five harbors, build up a wharf and hire captains over a 30-day summer. It looks like a sunlit low-poly coast with a moving sea. Also: boat game, management sim, open-world tycoon.">
 <meta name="description" content="Steer the boat, haul the traps, build the wharf. A 3D lobster fishing tycoon on the coast of Maine.">
-<meta property="og:title" content="Lobster Tycoon">
+<meta property="og:title" content="Lobster Tycoon 2">
 <meta property="og:description" content="Steer the boat, haul the traps, build the wharf. 30 days of summer on the coast of Maine.">
 <meta property="og:image" content="https://lobstertycoon.com/assets/og-image.png">
 <meta property="og:url" content="https://lobstertycoon.com">
@@ -21,16 +21,17 @@
 </head>
 <body>
 <canvas id="sea" aria-label="The bay"></canvas>
-<div id="load"><h1>Lobster Tycoon</h1><p>Rowing out to the mooring…</p></div>
+<div id="load"><h1>Lobster Tycoon 2</h1><p>Rowing out to the mooring…</p></div>
 <div id="fail" hidden><h1>No 3D here</h1><p>This game needs WebGL, and this browser has it turned off.</p></div>
 
 <section id="title" class="screen" hidden>
-  <h1>Lobster<br>Tycoon</h1>
-  <p>One skiff, five old traps and thirty days of summer. Take the coast of Maine.</p>
+  <h1>Lobster<br>Tycoon 2</h1>
+  <p>One skiff, five old traps and thirty days of summer.</p>
   <nav>
     <button class="btn primary" id="t-rival" hidden></button>
     <button class="btn primary" id="t-continue" hidden></button>
     <button class="btn primary" id="t-new">New season</button>
+    <button class="btn" id="t-learn">Tutorial</button>
     <button class="btn" id="t-daily">Today’s shared challenge</button>
   </nav>
   <small id="t-best"></small>
@@ -59,6 +60,7 @@
     <button class="btn" id="act" hidden><kbd>E</kbd><span id="act-t"></span></button>
   </div>
 </div>
+<div id="coach" aria-live="polite" hidden><span id="co-n"></span><button class="btn" id="co-skip">Skip step</button><b id="co-t"></b><p id="co-s"></p></div>
 <div id="stick" hidden><div id="knob"></div></div>
 <div id="toasts" aria-live="polite"></div><div id="pops"></div>
 <div id="say" hidden><b id="say-n"></b><span id="say-t"></span></div>
@@ -114,10 +116,15 @@
   <button class="btn primary" id="s-share">Copy a challenge for a friend</button><button class="btn" id="s-more">Keep fishing into the fall</button><button class="btn" id="s-new">Start a new season</button>
 </section>
 
+<section id="taught" class="screen panel mid" hidden>
+  <h2>You know the ropes</h2><p id="ta-p">In a real season, turn in at any wharf each night and your traps fill while you sleep. You have 30 days to finish worth more than Slick Rick.</p>
+  <div class="stack"><button class="btn primary" id="ta-go" hidden></button><button class="btn primary" id="ta-new">Start a new season</button><button class="btn" id="ta-home">Back to the title</button></div>
+</section>
+
 <section id="menu" class="screen panel mid" hidden>
   <h2>Hove to</h2>
   <dl><dt>Steer</dt><dd>WASD or arrows. On a phone, drag on the left.</dd><dt>Act</dt><dd>E or space, or tap the button</dd><dt>Bring a trap aboard</dt><dd>Q</dd><dt>Chart and autopilot</dt><dd>M, or tap the round map</dd><dt>Look around</dt><dd>Drag, and scroll to zoom</dd><dt>Sounder colors</dt><dd>H</dd><dt>Go ashore</dt><dd>Tie up at Stonington, then use the button on the harbor screen</dd></dl>
-  <div class="stack"><button class="btn primary" id="mn-back">Back to the boat</button><button class="btn" id="mn-sound"></button><button class="btn" id="mn-quit">Save and quit to title</button></div>
+  <div class="stack"><button class="btn primary" id="mn-back">Back to the boat</button><button class="btn" id="mn-tut">Play the tutorial</button><button class="btn" id="mn-sound"></button><button class="btn" id="mn-quit">Save and quit to title</button></div>
   <p class="muted"><small>Stonington’s streets, buildings and islands are drawn from real map data, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>. Hills from the US Geological Survey.</small></p>
 </section>
 

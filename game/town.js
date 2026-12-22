@@ -1,4 +1,4 @@
-/* Lobster Tycoon — going ashore: walking, townsfolk, shops and games. main.js owns the screen; this owns the town. */
+/* Lobster Tycoon 2 — going ashore: walking, townsfolk, shops and games. main.js owns the screen; this owns the town. */
 (function () {
 'use strict';
 const G = window.Sim, W = window.World, Snd = window.Sound, $ = id => document.getElementById(id), { clamp, lerp } = G, money = G.money, HB = G.HARBOR;
@@ -38,7 +38,7 @@ const FOLK = [
 ];
 const SPOTS = [[-103, 6], [-62, 6], [-52, -34], [2, -46], [36, -52], [66, -20], [100, -10], [22, 47], [-46, 30], [-90, 32]]; // grandfather's lost buoys, roughly
 function populate() {
-  const R = HB.roads.filter(r => r.length > 5 && r.some(p => p[0] > -100 && p[0] < 70 && p[1] > -45)).map(r => r.map(p => ({ x: p[0] + G.HX, z: p[1] + G.HZ })).filter(p => canReach(p.x, p.z) && p.z > -215)).filter(r => r.length > 4), rnd = G.rng(77);
+  const R = HB.roads.filter(r => r.length > 5 && r.some(p => p[0] > -100 && p[0] < 70 && p[1] > -45)).map(r => r.map((p, i) => { const a = r[Math.max(0, i - 1)], b = r[Math.min(r.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = HB.street - .7; return { x: p[0] + G.HX, z: p[1] + G.HZ, sx: -(b[1] - a[1]) / l * w, sz: (b[0] - a[0]) / l * w }; }).filter(p => canReach(p.x, p.z) && p.z > -215)).filter(r => r.length > 4), rnd = G.rng(77);
   people = FOLK.map((f, i) => { const road = R[i % R.length], k = Math.floor(rnd() * road.length), p = road[k]; return { ...f, road, k, dir: rnd() < .5 ? 1 : -1, x: p.x, z: p.z, y: 0, a: rnd() * 6, v: 0, wait: rnd() * 5, talk: 0, cheer: 0, n: 0, pace: 1.6 + rnd() * .9 }; });
   // somebody to meet as soon as you're up the pier
   const near = closest(38, -115), j = people.find(p => p.name === 'Junie'); if (near) Object.assign(j, { road: null, x: near.x, z: near.z, a: .6 });
@@ -61,7 +61,8 @@ function step(dt, right, fwd, steady) {
   for (const p of people) {
     p.talk = Math.max(0, p.talk - dt); const d = Math.hypot(p.x - me.x, p.z - me.z); p.y = ground(p.x, p.z) || p.y || 2;
     if (d < 4.2 || !p.road) { p.v = 0; if (d < 7) p.a += wrap(Math.atan2(me.x - p.x, me.z - p.z) - p.a) * dt * 5; continue; } if (p.wait > 0) { p.wait -= dt; p.v = 0; continue; }
-    const t = p.road[p.k], e = Math.hypot(t.x - p.x, t.z - p.z); if (e < .6) { p.k += p.dir; if (p.k < 0 || p.k >= p.road.length) { p.dir *= -1; p.k += p.dir * 2; } if (Math.random() < .06) p.wait = 2 + Math.random() * 5; continue; }
+    const c = p.road[p.k], t = { x: c.x + c.sx * p.dir, z: c.z + c.sz * p.dir }, e = Math.hypot(t.x - p.x, t.z - p.z); // keep to the side, out of your way
+    if (e < .8) { p.k += p.dir; if (p.k < 0 || p.k >= p.road.length) { p.dir *= -1; p.k += p.dir * 2; } if (Math.random() < .06) p.wait = 2 + Math.random() * 5; continue; }
     p.v = p.pace; p.a += wrap(Math.atan2(t.x - p.x, t.z - p.z) - p.a) * dt * 6; p.x += (t.x - p.x) / e * p.v * dt; p.z += (t.z - p.z) / e * p.v * dt;
   }
   { const d = Math.hypot(dog.x - me.x, dog.z - me.z); dog.happy = Math.max(0, dog.happy - dt); if (dog.on && d > 2.4) { dog.v = lerp(dog.v, Math.min(12, 2 + d * 1.5), dt * 5); dog.a += wrap(Math.atan2(me.x - dog.x, me.z - dog.z) - dog.a) * dt * 8; dog.x += (me.x - dog.x) / d * dog.v * dt; dog.z += (me.z - dog.z) / d * dog.v * dt; } else { dog.v = lerp(dog.v, 0, dt * 8); if (d < 6) dog.a += wrap(Math.atan2(me.x - dog.x, me.z - dog.z) - dog.a) * dt * 4; } const h = ground(dog.x, dog.z, dog.y); if (h !== null) dog.y = lerp(dog.y, h, Math.min(1, dt * 12)); }

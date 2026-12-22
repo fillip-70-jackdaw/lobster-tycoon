@@ -1,4 +1,4 @@
-/* Lobster Tycoon — simulation. No DOM, no graphics: everything here also runs in Node (see tests/). */
+/* Lobster Tycoon 2 — simulation. No DOM, no graphics: everything here also runs in Node (see tests/). */
 (function (root) {
 'use strict';
 

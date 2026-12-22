@@ -58,6 +58,10 @@ button,select{font:inherit;color:inherit;cursor:pointer}button:focus-visible,sel
 #season{text-align:center}#s-stars{font-size:46px;color:#e89a0c;line-height:1.1}#s-worth{font:700 84px/1 var(--sign);color:var(--buoy)}#s-line{font-weight:700;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}#s-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 6px}#s-stats b{display:block;font:700 28px/1 var(--sign)}#s-stats span{font-size:14px;font-weight:700}
 #menu dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:14px 0 0;font-weight:700;font-size:15px}#menu dt{font-weight:900}#menu dd{margin:0}#menu a{color:var(--sea);font-weight:700}
 
+/* tutorial */
+#coach{position:fixed;top:calc(14px + var(--t));left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 580px));min-width:300px;z-index:7;background:var(--paper);border-radius:14px;padding:12px 16px 14px;box-shadow:0 5px 24px #0006;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}#co-n{font-size:14px;font-weight:700;color:#13262cb8}#co-skip{font-size:14px;padding:6px 12px;margin:-4px -8px -4px 0}#co-t{grid-column:1/-1;font:700 28px/1 var(--sign);color:var(--bad)}#co-s{grid-column:1/-1;font-weight:700;line-height:1.35}
+[data-tut="1"] #goal{display:none}[data-tut="1"] #toasts{top:calc(190px + var(--t))}[data-tut="1"] #banner{display:none}#ta-p{margin-top:10px;font-size:18px;font-weight:700}
+
 /* ashore */
 [data-mode="play"] #toasts,[data-mode="play"] #banner{display:none}
 #d-ashore{grid-column:1/-1;background:var(--sea);color:#fff}[data-mode="walk"] #inst,[data-mode="walk"] #b-chart{display:none}
@@ -78,4 +82,6 @@ blockquote{margin:6px 0 10px;padding:16px 18px;background:#fffaf0;border-radius:
 }
 @media (max-width:900px){#race{top:calc(76px + var(--t));left:calc(10px + var(--l));transform:none;width:calc(100vw - 114px);min-width:0;padding:8px 12px}#race>b{font-size:21px}#rc-s{display:none}#rc-track{margin:25px 18px 24px}#rc-f{display:none}[data-race="1"] #toasts{top:calc(190px + var(--t))}}
 @media (max-height:520px){#race{top:calc(10px + var(--t))}#dock{height:100dvh;border-radius:0}#title{overflow-y:auto}#title h1{font-size:56px}#title nav{width:300px;margin-top:0}#acts{bottom:calc(14px + var(--b))}#goal{top:calc(62px + var(--t))}#c-art svg{max-height:44vh}}
+@media (max-width:900px){#coach{top:calc(76px + var(--t));left:calc(10px + var(--l));transform:none;width:min(430px,calc(100vw - 112px));min-width:0;padding:8px 12px 10px}#co-t{font-size:23px}#co-s{font-size:14.5px}[data-mode="dock"] #coach,[data-mode="place"] #coach,[data-mode="chart"] #coach{top:calc(10px + var(--t));width:calc(100vw - 20px)}[data-tut="1"] #toasts{top:calc(226px + var(--t))}}
+@media (max-height:520px){#coach{top:calc(10px + var(--t));left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 420px))}}
 @media (prefers-reduced-motion:reduce){.toast,.pop,#banner.go,#c-art.in{animation-duration:.01s}#banner.go{animation:none;opacity:1}}

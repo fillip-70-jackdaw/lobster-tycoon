@@ -1,5 +1,17 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — Lobster Tycoon 2: wider streets and a tutorial
+
+### New Features
+- The game is now called Lobster Tycoon 2, with a shorter line on the title screen
+- Tutorial on the title screen and in the menu: 13 short steps from steering to shopping, on a practice day that is never saved (`LESSONS` in `game/main.js`, `tests/tutorial.js`)
+
+### Improvements
+- Stonington's streets are about 55% wider. About 30 buildings and parked trucks stood on the pavement, the Opera House among them; `tools/widen-streets.js` bends the streets around the landmarks and sets houses back. Four alleys and six houses are gone
+- Neighbors walk on the side of the street, and no trucks park downtown
+
+---
+
 ## 2026-12-22 — Circles in the sky, houses in the water
 
 ### Bug Fixes

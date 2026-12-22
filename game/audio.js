@@ -1,4 +1,4 @@
-/* Lobster Tycoon — every sound is synthesized; there are no audio files. */
+/* Lobster Tycoon 2 — every sound is synthesized; there are no audio files. */
 (function () {
 'use strict';
 let racing = false, A = null, out, eng, engG, surfG, musG, next = 0, bar = 0, on = true;

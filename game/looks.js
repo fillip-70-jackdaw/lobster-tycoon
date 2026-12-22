@@ -1,4 +1,4 @@
-/* Lobster Tycoon — how living things and light look: ground, grass, trees, people, reflections and the final picture.
+/* Lobster Tycoon 2 — how living things and light look: ground, grass, trees, people, reflections and the final picture.
    World hands in its kit of parts; nothing here changes the simulation. */
 window.Looks = function (K) {
 'use strict';
