@@ -1,5 +1,23 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — Town jobs, sails, seals and the Fourth of July
+
+### New Features
+- Lobsters lose value every hour in the hold, faster on hot days. The hold's freshness shows by the gauge and on the market screen, and sets what you're paid. A new Live well slows it down, and the tank keeps what you put in it
+- Each town has a job. Rockland's packing plant signs bulk contracts at one flat price for any grade or age, with a bonus and a fine. A Camden kitchen wants a few lively Selects by 5 pm most nights. Bar Harbor pays nearly half again, for far more lobster, on cruise ship days. Matinicus is an offshore base: the best bottom in the bay, and your catch keeps overnight, but a gale costs you money and the next morning
+- "Around the bay" on the Today page lists what every town wants
+- Sloops and schooners sail out of every harbor and 26 more lie at anchor. A cruise ship anchors off Bar Harbor on ship days (`game/life.js`)
+- Seals haul out on 25 ledges, slide off when you come close, and pop up to look at you
+- Chowder the dog follows you from the first step in every town, walking where you walked, and rides in the boat
+- The season now ends on the Fourth of July (June 25 or June 5 to July 4) with fireworks off the town pier, lobster included
+
+### Changes
+- Prices: Stonington .9, Rockland 1.05, Bar Harbor 1.22 on ordinary days. First three star marks for a short season are now $5,000, $10,000 and $16,500
+- The last day is clear, and is called the Fourth of July. The showdown with Rick is still on
+
+### Fixes
+- After the season, "keep fishing" no longer turns the leaves orange behind the results
+
 ## 2026-12-22 — The four towns take their real shape
 
 ### Changes

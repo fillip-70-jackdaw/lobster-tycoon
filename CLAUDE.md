@@ -16,6 +16,7 @@ You start a 10-day (or 30-day) summer in Stonington with $1,500, a skiff and ten
   - Night: `glow` adds a lamp. All lamps are baked once into a light map (`makeLampLight`) that every surface reads after dusk, so extra lamps cost nothing. `U.uDark` turns everything on
   - Season length is `S.len` (`len(S)`; missing means 30). Set-piece days are in `BIG`. `weatherOn(S, day)` is the day's headline, `skyNow(S)` is the sky at this hour. Prices for upgrades go through `costOf`, never straight from the tables
 - `game/main.js`: input, driving, screens, saving, main loop. The tutorial is `LESSONS`: each step has its text, a test for when it's done, and where the guiding light stands. It runs on a practice season (`S.tut`) that is never saved
+- `game/life.js`: sailboats, the cruise ship, seals and the fireworks, exposes `Life` (called once by `world.js`, loads before it). Drawing only. Where boats lie at anchor is in `sim.js` (`ANCHORED`, `SHIP`), because they block the way; keep them out of the routes between harbors
 - `game/harbors.js`: Rockland, Camden, Bar Harbor and Matinicus: streets, landmarks and shops, exposes `Harbors` (called once by `world.js`, loads before it). Positions are harbor-local: +z out to sea, x along the shore. `lay` sets a building down, `solid` gives it walls, `place` gives it a door. Streets and lots come from `shores.js`; `spot` stands a landmark on its lot, `fill` builds the ordinary buildings, `nook` finds open ground. `street(id, x, z)` in `sim.js` is the distance to the nearest street; landmark facts and locals are in `town.js` (`SIGHT`, `FOLKS`)
 - `game/town.js`: going ashore: walking, townsfolk, shops and the crate race, exposes `Shore`. Shop items and prices live in `sim.js` (`DAILY`, `KEEPS`, `STYLE`). To add a place, build it in `makeStonington`, call `solid` for its walls and `place` for its door, then add its screen to `draw` in `town.js`
 - `game/audio.js`: synthesized sound
@@ -24,6 +25,8 @@ You start a 10-day (or 30-day) summer in Stonington with $1,500, a skiff and ten
 
 ## Testing
 - `node tests/balance.js` after changing any price, cost or catch rate
+- `node tests/jobs.js` after changing freshness, contracts, suppers, cruise ships, the calendar or anything at anchor
+- `node tests/fourth.js` after changing `life.js`, the dog or the end of the season (needs Playwright). Most browser tests switch drawing off; this one draws
 - `node tests/storm.js` after changing weather, boats or the offshore grounds
 - `node tests/playthrough.js 1 31` and `node tests/touch.js` after changing the interface (both need Playwright)
 - `node tests/ashore.js` after changing the town, the shops or anything in `makeStonington`. It fails if a place can't be reached on foot

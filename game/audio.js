@@ -22,6 +22,9 @@ const FX = {
   horn: t => { tone(147, t, 1.4, .13, 'sawtooth'); tone(185, t, 1.4, .08, 'sawtooth'); }, big: t => [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .1, .7, .1, 'triangle')),
   burst: t => { noise(t, .9, 1.1, 700); noise(t + .02, .5, .7, 2600); noise(t + .25, .7, .35, 1500); }, creak: t => { tone(210 + Math.random() * 60, t, .16, .035, 'sawtooth', 150); tone(95, t, .2, .04, 'square', 80); },
   thump: t => { noise(t, .16, .8, 220); tone(110, t, .14, .22, 'sine', 55); }, flap: t => { for (let i = 0; i < 5; i++) noise(t + i * .055, .05, .28, 1900 + Math.random() * 900); }, radio: t => { noise(t, .22, .22, 2200); tone(1180, t + .2, .09, .06, 'square'); tone(880, t + .32, .13, .06, 'square'); noise(t + .46, .12, .16, 2200); },
+  bark: t => { for (let i = 0; i < 3; i++) { tone(210 + Math.random() * 40, t + i * .27, .17, .05, 'sawtooth', 130); noise(t + i * .27, .12, .1, 420); } },
+  woof: t => { for (const d of [0, .24]) { tone(330, t + d, .13, .16, 'sawtooth', 150); noise(t + d, .1, .25, 700); } },
+  launch: t => { tone(420, t, 1, .022, 'sine', 1500); noise(t, .16, .3, 260); }, boom: t => { tone(82, t, .8, .34, 'sine', 30); noise(t, .9, 1.1, 130); noise(t + .05, 1.6, .28, 420); }, crackle: t => { for (let i = 0; i < 16; i++) noise(t + .25 + Math.random() * .9, .03, .3, 2600 + Math.random() * 2600); },
   gull: t => { for (let i = 0; i < 3 + Math.random() * 3; i++) tone(1500 + Math.random() * 300, t + i * .19, .16, .022, 'sawtooth', 950); },
 };
 const play = k => { if (A && on) FX[k](A.currentTime); };

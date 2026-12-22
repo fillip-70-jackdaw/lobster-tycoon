@@ -117,7 +117,7 @@ const NOISE_GLSL = `float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+4
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*ns(p);p=p*2.03+17.;a*=.5;}return s;}`;
 
-let R, scene, cam, sun, hemi, water, sky, U, boat, boats = {}, buoyYou, buoyRick, ring, trapMesh, wake, spray, rain, gulls, porpoises = [], beams = [], wharf, deckTraps, crates, heatTex, trees = [], way, lamp, quality = 1, L, LK, tiles;
+let R, scene, cam, sun, hemi, water, sky, U, boat, boats = {}, buoyYou, buoyRick, ring, trapMesh, wake, spray, rain, gulls, porpoises = [], beams = [], wharf, deckTraps, crates, heatTex, trees = [], way, lamp, life, seadog, quality = 1, L, LK, tiles;
 const dummy = new T.Object3D();
 
 function init(canvas) {
@@ -132,6 +132,7 @@ function init(canvas) {
   heatTex = new T.DataTexture(new Uint8Array(160 * 120 * 4), 160, 120); heatTex.magFilter = heatTex.minFilter = T.LinearFilter; U.uHeat.value = heatTex;
   airy(MAT); airy(GLASS, true); L = window.Looks({ T, G, Kit, C, U, airy, trapModel }); LK = L;
   makeSky(); makeSea(); tiles = L.land(scene); makeStonington(); makeTowns(); makeHarbors(); makeLampLight(); makeTrees(); makeLights(); makeCritters(); makeFx(); makeHaul();
+  life = window.Life({ scene, cam, Kit, Soft: L.Soft, SOFT: L.SOFT, MAT, GLASS, GLOW, U, wave, puff, C, high: () => R.domElement.height });
   boat = null; L.picture(R); setLook(startLook()); addEventListener('resize', resize);
 }
 function resize() {
@@ -241,6 +242,11 @@ let kitNow = null; function solid(W, D, ox, oz) { // remembers the walls of what
 function person(p) { const o = L.figure(p); o.g.scale.setScalar(1.06); o.seed = (p.name || '').length * 3.7; scene.add(o.g); return o; }
 const stride = (o, spd, dt, cheer) => L.stride(o, spd, dt, cheer, time);
 function dogModel() { const d = L.dog(); scene.add(d.g); return d; }
+// Chowder rides along: up in the bow of the skiff, by the wheelhouse on a bigger boat
+function deckDog(v, dt) {
+  if (!seadog) seadog = L.dog(); if (seadog.at !== boat) { seadog.at = boat; boat.g.add(seadog.g); const I = boat.info, s = boat.kind === 2 ? 1.24 : 1; boat.kind ? seadog.g.position.set(1.22 * s, I.deck, I.helm[2] - 2.6 * s) : seadog.g.position.set(.1, I.deck + .2, 1.85); seadog.g.scale.setScalar(boat.kind ? .95 : .82); seadog.face = boat.kind ? .45 : 0; }
+  seadog.g.visible = !(v.walk && v.mode !== 'dock'); if (!seadog.g.visible) return; const near = life.ledges.some(l => Math.hypot(l.x - boat.g.position.x, l.z - boat.g.position.z) < 45), busy = near || v.haul || v.cull; seadog.g.rotation.set(-v.speed * .002, seadog.face + Math.sin(time * .31) * .3, -(v.turn || 0) * .12, 'YXZ'); seadog.tail.rotation.set(.7, Math.sin(time * (busy ? 17 : 5)) * .65, 0); seadog.legs.forEach((l, i) => l.rotation.x = Math.sin(time * .9 + i) * .04);
+}
 let styleKey = '';
 function shoreFx(S, v, dt) {
   const w = v.walk, st = S.style || {}, sk = [st.hat, st.coat].join(); boat.man.g.visible = !(w && v.mode !== 'dock');
@@ -250,7 +256,7 @@ function shoreFx(S, v, dt) {
   if (!pup) { pup = dogModel();
     lost = new T.InstancedMesh(buoyGeo('#ff5a1f', '#fff3d8'), MAT, 12); lost.frustumCulled = false; lost.castShadow = true; scene.add(lost); const d = new T.CylinderGeometry(1.15, 1.15, .12, 24, 1, true); doors = new T.InstancedMesh(d, new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .85, side: T.DoubleSide }), 12); doors.frustumCulled = false; scene.add(doors); }
   if (!crowds.has(w.people)) crowds.set(w.people, w.people.map(person)); folk = crowds.get(w.people); for (const L of crowds.values()) if (L !== folk) for (const f of L) f.g.visible = false;
-  walker.g.visible = lost.visible = doors.visible = true; pup.g.visible = w.dog.on || shore === HOME; walker.g.position.set(w.x, w.y, w.z); walker.g.rotation.y = w.a; stride(walker, w.speed, dt, w.cheer > 0);
+  walker.g.visible = lost.visible = doors.visible = true; pup.g.visible = true; walker.g.position.set(w.x, w.y, w.z); walker.g.rotation.y = w.a; stride(walker, w.speed, dt, w.cheer > 0);
   w.people.forEach((p, i) => { const o = folk[i]; o.g.visible = Math.hypot(p.x - w.x, p.z - w.z) < 130; o.g.position.set(p.x, p.y, p.z); o.g.rotation.y = p.a; stride(o, p.v, dt, p.cheer > 0); if (!p.v && p.talk > 0) { o.arms[1].rotation.x = -.7 + Math.sin(time * 5) * .2; o.fore[1].rotation.x = -.9 + Math.sin(time * 7) * .3; } });
   { const d = w.dog; pup.t += dt * d.v * 1.6; pup.g.position.set(d.x, d.y, d.z); pup.g.rotation.y = d.a; pup.tail.rotation.set(.7, Math.sin(time * (d.happy ? 17 : 7)) * .7, 0); pup.legs.forEach((l, i) => l.rotation.x = Math.sin(pup.t + (i === 0 || i === 3 ? 0 : 3.14)) * .7 * Math.min(1, d.v / 3)); }
   let n = 0; for (const q of w.lost) { if (q.got) continue; dummy.position.set(q.x, q.y + .75 + Math.sin(time * 2.4 + n) * .14, q.z); dummy.rotation.set(.25, time * 1.6 + n, 0); dummy.scale.setScalar(1.15); dummy.updateMatrix(); lost.setMatrixAt(n++, dummy.matrix); } lost.count = n; lost.instanceMatrix.needsUpdate = true;
@@ -801,6 +807,7 @@ let shift = 0, cullOn = false; function camera(mode, b, spd, dt, w) {
   let px, py, pz, tx, ty, tz, k; const L = boat.info.L;
   if (mode === 'title') { const a = Math.sin(time * .05), tall = innerWidth < innerHeight; tx = tall ? -28 : -14; tz = -140; ty = 5; px = tx + 22 + a * 20; pz = tall ? -34 : -48; py = 11 + Math.sin(time * .1) * 1.5; k = 1; }
   else if (mode === 'dock') { const p = Object.values(G.PORTS).sort((q, r) => G.dist(q.dock, b) - G.dist(r.dock, b))[0], [dx, dz] = p.dir, s = innerWidth > 900 ? 24 : 4; tx = p.sx + dx * 9 - dz * s; tz = p.sz + dz * 9 + dx * s; ty = 3; const a = Math.sin(time * .05) * .25; px = tx + dx * 52 - dz * (18 + a * 30); pz = tz + dz * 52 + dx * (18 + a * 30); py = 19; if (!p.houses) { const f = innerWidth > 900; tx = f ? 4 : 18; tz = -122; ty = 4; px = 84 + a * 20; pz = -50; py = 15; } k = 1 - Math.exp(-dt * 2.2); }
+  else if (mode === 'show') { const p = G.PORTS.stonington, tall = innerWidth < innerHeight, a = Math.sin(time * .07); tx = life.SKY.x; tz = life.SKY.z; ty = tall ? 25 : 23; px = p.sx - 8.3 + a * .7; pz = p.sz + (tall ? 20.6 : 21.8); py = 5.5 + a * .15; k = 1 - Math.exp(-dt * 1.6); }
   else if (mode === 'walk') { // over the shoulder; with no room behind, look down over the roof
     const D0 = innerWidth < innerHeight ? 12 : 10.5; let e = clamp(.34 + camS.pitch * .8, .08, 1.2), D = D0 * camS.zoom; const cx = Math.sin(w.yaw), cz = Math.cos(w.yaw), hit = d => { const m = Math.min(1, d * .13), x = w.x - cx * Math.cos(e) * d, z = w.z - cz * Math.cos(e) * d, y = w.y + 1.7 + Math.sin(e) * d; return [shore.solids, shore.wharf].some(L => L.some(q => { const ax = x - q.x, az = z - q.z; return Math.abs(ax) < q.r + 1 && Math.abs(az) < q.r + 1 && y < q.y && Math.abs(ax * q.c - az * q.s) < q.w + m && Math.abs(ax * q.s + az * q.c) < q.d + m; })); };
     const far = D, e0 = e; let best = 0, be = e; for (let up = 0; up < 5; up++) { e = Math.max(e0, Math.min(1.25, e0 + up * .23)); D = far; for (let d = .8; d < far; d += .7) if (hit(d)) { D = Math.max(2.4, d - .9); break; } if (D > best) { best = D; be = e; } if (D > far * .5) break; } D = best; e = be; tx = w.x + cx * 1.5; tz = w.z + cz * 1.5; ty = w.y + 1.9; px = w.x - cx * Math.cos(e) * D; pz = w.z - cz * Math.cos(e) * D; py = w.y + 1.9 + Math.sin(e) * D; k = 1 - Math.exp(-dt * 9); }
@@ -832,9 +839,10 @@ function paint(S, v) { // reflections first, then the scene, then the finishing 
 // v: { mode, speed, turn, heat, target, haul: {t, x, z} | null, way }
 function update(dt, S, v) {
   time += dt; U.uT.value = time; const b = S.boat, wx = v.wx || G.skyNow(S); setBoat(S); setWharf(S); light(S, wx, dt, v.mode === 'title' ? 60 : v.walk ? v.walk.x : b.x, v.mode === 'title' ? -100 : v.walk ? v.walk.z : b.z);
-  boat.turn = v.turn; float(boat, b.x, b.z, b.a, v.speed, dt); traffic(S, dt); busyTrap = v.haul ? v.haul.id : v.cull && v.cull.trap ? v.cull.trap.id : 0; buoys(S); fx(dt, b, v.speed); critters(dt, b.x, b.z, !!v.haul || !!v.cull); beams.forEach((m, i) => m.rotation.y = time * (.5 + i * .04) + i * 2);
+  boat.turn = v.turn; float(boat, b.x, b.z, b.a, v.speed, dt); traffic(S, dt); busyTrap = v.haul ? v.haul.id : v.cull && v.cull.trap ? v.cull.trap.id : 0; buoys(S); fx(dt, b, v.speed); critters(dt, b.x, b.z, !!v.haul || !!v.cull); if (v.mode === 'show') for (const g of gulls) g.g.visible = false; beams.forEach((m, i) => m.rotation.y = time * (.5 + i * .04) + i * 2);
   U.uHeatOn.value = lerp(U.uHeatOn.value, v.heat ? 1 : 0, dt * 4); ring.visible = !!v.target; if (v.target) { ring.position.set(v.target.x, wave(v.target.x, v.target.z) + .35, v.target.z); const s = 1.25 + Math.sin(time * 5) * .14; ring.scale.set(s, s, s); ring.material.color.set(v.target.bad ? '#ff5a3a' : '#fff3d8'); }
   way.visible = !!v.way; if (v.way) { way.position.set(v.way.x, v.way.y || 0, v.way.z); way.scale.set(1 + Math.sin(time * 3) * .15, 1, 1 + Math.sin(time * 3) * .15); }
+  { const f = life.update(dt, S, v, wx); if (f > 0) { hemi.intensity += f * 1.5; sun.intensity += f * .5; } } deckDog(v, dt);
   haulFx(S, v, dt); shoreFx(S, v, dt); raceBoat(S, v.race, dt); surf(dt, b); swing(); U.uBoat.value.set(b.x, b.z, b.a, boat.info.L);
   lamp.position.set(b.x, boat.y + (boat.info.lamp || 3) + .4, b.z); lamp.target.position.set(b.x + Math.sin(b.a) * 30, 0, b.z + Math.cos(b.a) * 30);
   cullOn = !!v.cull; camera(v.mode, b, v.speed, dt, v.walk); const fv = (innerWidth < innerHeight ? 64 : 52) + (v.race ? 7 : 0) * clamp(v.speed / 25, 0, 1); if (Math.abs(cam.fov - fv) > .05) { cam.fov = lerp(cam.fov, fv, 1 - Math.exp(-dt * 2)); cam.updateProjectionMatrix(); } const s = 4; water.position.set(Math.round(cam.position.x / s) * s, 0, Math.round(cam.position.z / s) * s); sky.position.copy(cam.position); if (rain.visible) { rain.position.set(cam.position.x, cam.position.y - 17 - (time * 38) % 12, cam.position.z); }
@@ -849,5 +857,5 @@ function update(dt, S, v) {
 }
 const project = (x, y, z) => { const p = new T.Vector3(x, y, z).project(cam); return p.z > 1 ? null : { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; };
 { const p = G.PORTS.stonington; deck(p.sx - 8, p.sz + 8, 0, 5, 46, 2.97); deck(p.sx + 4, p.sz - 7, 0, 62, 11, 2.67); }
-window.World = { get shore() { return shore; }, towns, goTown, left, burst, fling, init, update, setHeat, project, wave, puff: (x, z, n) => puff(x, .4, z, n || 16, .8, 1.6), shake: n => shake = Math.max(shake, n), cam: camS, info: () => R.info.render, look: setLook, get step() { return step; }, snap: () => camS.init = false, eye: () => cam.position };
+window.World = { get shore() { return shore; }, get life() { return life; }, towns, goTown, left, burst, fling, init, update, setHeat, project, wave, puff: (x, z, n) => puff(x, .4, z, n || 16, .8, 1.6), shake: n => shake = Math.max(shake, n), cam: camS, info: () => R.info.render, look: setLook, get step() { return step; }, snap: () => camS.init = false, eye: () => cam.position };
 })();

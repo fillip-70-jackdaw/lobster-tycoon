@@ -84,6 +84,7 @@ const SIGHT = {
   matlib: { n: 'The tiny library', c: '#5f828a', d: 'About the size of a bait shed.', b: 'Take one, bring one, latch the door.', t: ['Islanders opened it in 2016 in a building about the size of a garden shed.', 'Nobody sits at a desk. You write down what you took.'], read: 1 },
   post: { n: 'Matinicus Post Office', c: '#28406b', d: 'The mail, weather permitting.', b: 'Zip code 04851. Twenty miles out.', t: ['The mail comes out by small plane, and so do the groceries.', 'When the fog sits down, nothing comes at all, and nobody is very surprised.'], fun: ['Ask for your mail', ['One letter. It’s from Rick. It’s a brochure.', 'A postcard of you, with Big Larry. You look good.', '“Plane didn’t come.” It’s a beautiful day. “Didn’t come.”']] },
 };
+const WOOF = ['Woof. (Her tag says Chowder. She goes where you go.)', '(She leans on your leg.)', '(She has found a stick. It’s a lobster claw.)', '(Tail going like a bait paddle.)', 'Woof! (There may be a gull.)'];
 const FOOD = { cafe: { n: 'Harbor Cafe', b: '“Sit anywhere. Not there. That’s Wendell’s.”', c: '#b8300f', eat: ['coffee', 'chowder', 'pie'] }, diner: { n: 'Main Street Diner', b: '“The coffee’s hot and so’s the gossip.”', c: '#a5352b', eat: ['coffee', 'pie'], d: 'Coffee and pie.' }, chowder: { n: 'The Chowder House', b: 'On the landing, under the bowsprits.', c: '#22405a', eat: ['chowder', 'coffee'], d: 'Chowder and coffee.' }, icecream: { n: 'The ice cream parlor', b: 'Yes, there’s a lobster flavor. No, you don’t have to.', c: '#3f6f7f', eat: ['pie', 'coffee'], d: 'Pie, with ice cream on it.' }, pie: { n: 'The pie table', b: 'Money in the jar, please. We know your boat.', c: '#5b2f25', eat: ['pie'], d: 'Pie, on the honor system.' } };
 const DEAL = { rockland: { n: 'The Harbor Park cooker', c: '#c2321f', b: 'The world’s greatest lobster cooker, they say, and nobody has argued.', q: 'Sell chix to the cooker', d: 'Pays extra for chix, once a day.', yes: 'Into the steam they go.' }, camden: { n: 'The windjammer’s cook', c: '#1f3b4d', b: 'Thirty passengers, one woodstove, and they were promised lobster.', q: 'Sell Selects to the schooner', d: 'Pays extra for Selects, once a day.', yes: 'The cook kissed the biggest one.' }, barharbor: { n: 'The lobster roll cart', c: '#c2321f', b: 'The line goes around the park. He’s running low.', q: 'Sell Quarters to the cart', d: 'Pays extra for Quarters, once a day.', yes: 'Butter’s already melting.' }, matinicus: { n: 'The trap pile', c: '#5b2f25', b: 'Good traps, seldom wet, twenty-five dollars.', q: 'Buy used traps', d: 'Cheap traps, once a day.', yes: 'He helped you load them. That’s high praise out here.' } };
 const TOWNWORD = { rockland: ['Rockland', 'Brick blocks, a neon EAT, and the longest walk to a lighthouse in Maine.'], camden: ['Camden', 'Windjammers, a waterfall and a very fine hill.'], barharbor: ['Bar Harbor', 'Main Street climbs from the pier. Mind the ice cream.'], matinicus: ['Matinicus', 'One dirt road. Everybody already knows you’re here.'] };
@@ -96,20 +97,26 @@ function settle() { // the first time you walk into one of the other harbors
 function doorsteps() { for (const p of W.shore.places) { if (!canReach(p.x, p.z)) { const q = closest(p.x, p.z, 9); if (q) { p.x = q.x; p.z = q.z; } } p.y = survey().get(Math.round(p.x) * 1000 + Math.round(p.z)) || ground(p.x, p.z) || 2; } }
 function arrive(id) { // change towns: swap in its people, paths and pier
   id = id || 'stonington'; if (id === town && people.length) { W.goTown(id); return; } if (people.length) kept[town] = { people, lost, reach }; town = id; W.goTown(id); START = id === 'stonington' ? HOME : W.shore.start; guide = say = here = null;
-  const k = kept[id]; if (k) ({ people, lost, reach } = k); else { reach = null; id === 'stonington' ? populate() : settle(); } if (!dog) dog = { x: 0, z: 0, y: 3, a: 0, v: 0, happy: 0, on: false };
+  const k = kept[id]; if (k) ({ people, lost, reach } = k); else { reach = null; id === 'stonington' ? populate() : settle(); } if (!dog) dog = { x: 0, z: 0, y: 3, a: 0, v: 0, happy: 0 };
 }
 function populate() {
   const R = HB.roads.filter(r => r.length > 5 && r.some(p => p[0] > -100 && p[0] < 70 && p[1] > -45)).map(r => r.map((p, i) => { const a = r[Math.max(0, i - 1)], b = r[Math.min(r.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = HB.street - .7; return { x: p[0] + G.HX, z: p[1] + G.HZ, sx: -(b[1] - a[1]) / l * w, sz: (b[0] - a[0]) / l * w }; }).filter(p => canReach(p.x, p.z) && p.z > -215)).filter(r => r.length > 4), rnd = G.rng(77);
   people = FOLK.map((f, i) => { const road = R[i % R.length], k = Math.floor(rnd() * road.length), p = road[k]; return { ...f, road, k, dir: rnd() < .5 ? 1 : -1, x: p.x, z: p.z, y: 0, a: rnd() * 6, v: 0, wait: rnd() * 5, talk: 0, cheer: 0, n: 0, pace: 1.6 + rnd() * .9 }; });
   // somebody to meet as soon as you're up the pier
   const near = closest(38, -115), j = people.find(p => p.name === 'Junie'); if (near) Object.assign(j, { road: null, x: near.x, z: near.z, a: .6 });
-  if (!dog || !dog.on) dog = { x: START.x + 1, z: START.z - 6, y: 2.97, a: 0, v: 0, happy: 0, on: false };
+  if (!dog) dog = { x: START.x + 1, z: START.z - 6, y: 2.97, a: 0, v: 0, happy: 0 };
   lost = SPOTS.map(([x, z], i) => { const p = closest(x + G.HX, z + G.HZ, 40); return { i, x: p.x, z: p.z, y: p.y }; });
   doorsteps();
 }
 
 // ---------- Walking ----------
-function enter(state, id) { S = G.ashore(state); arrive(id); me = { x: START.x, z: START.z, y: 2.97, a: START.a, yaw: START.a, v: 0, cheer: 0 }; here = null; W.cam.yaw = 0; W.cam.pitch = 0; for (const q of lost) q.got = S.found.includes(q.i); if (dog.on) { dog.x = me.x + 1.4; dog.z = me.z + 1; } }
+function enter(state, id) { S = G.ashore(state); arrive(id); me = { x: START.x, z: START.z, y: 2.97, a: START.a, yaw: START.a, v: 0, cheer: 0 }; here = null; W.cam.yaw = 0; W.cam.pitch = 0; for (const q of lost) q.got = S.found.includes(q.i); watching = null; heel(); }
+let trail = [], watching = null; function heel() { trail = []; for (const [a, b] of [[1.3, .4], [-1.3, .4], [0, -1.5], [0, 0]]) { const x = me.x + a, z = me.z + b, y = ground(x, z, me.y); if (y !== null && !blocked(x, z, .3)) { Object.assign(dog, { x, z, y, a: me.a, v: 0, name: 'Chowder' }); return; } } }
+// Everybody comes down to the end of the pier for the fireworks
+function watch(state) {
+  enter(state, 'stonington'); const p = G.PORTS.stonington; Object.assign(me, { x: p.sx - 8.3, z: p.sz + 28.4, a: 0, yaw: 0, cheer: 1.5 }); Object.assign(dog, { x: me.x + 1.1, z: me.z + .2, y: 2.97, a: 0, happy: 60 });
+  watching = [[-10.1, 28.7], [-6, 27.9], [-9.8, 27.1], [-5.9, 26.3], [-10.2, 25.6], [-6.6, 25.2], [-10.1, 14], [-6.4, 14]].map(([x, z], i) => ({ ...people[i % people.length], road: null, x: p.sx + x, z: p.sz + z, y: 2.97, a: (i % 3 - 1) * .16, v: 0, talk: 0, cheer: 0 }));
+}
 function step(dt, right, fwd, steady) {
   const m = Math.hypot(right, fwd), top = 9.4 * (G.perk(S, 'coffee') ? 1.12 : 1); let want = 0;
   if (m > .15) { const a = Math.atan2(Math.sin(me.yaw) * fwd - Math.cos(me.yaw) * right, Math.cos(me.yaw) * fwd + Math.sin(me.yaw) * right); want = top * Math.min(1, m); me.a += wrap(a - me.a) * (1 - Math.exp(-dt * 12)); const da = wrap(a - me.yaw); if (!steady && Math.abs(da) < 2.5) me.yaw += clamp(da, -1, 1) * dt * 1.7; }
@@ -126,7 +133,12 @@ function step(dt, right, fwd, steady) {
     if (e < .8) { p.k += p.dir; if (p.k < 0 || p.k >= p.road.length) { p.dir *= -1; p.k += p.dir * 2; } if (Math.random() < .06) p.wait = 2 + Math.random() * 5; continue; }
     p.v = p.pace; p.a += wrap(Math.atan2(t.x - p.x, t.z - p.z) - p.a) * dt * 6; p.x += (t.x - p.x) / e * p.v * dt; p.z += (t.z - p.z) / e * p.v * dt;
   }
-  { const d = Math.hypot(dog.x - me.x, dog.z - me.z); dog.happy = Math.max(0, dog.happy - dt); if (dog.on && d > 2.4) { dog.v = lerp(dog.v, Math.min(12, 2 + d * 1.5), dt * 5); dog.a += wrap(Math.atan2(me.x - dog.x, me.z - dog.z) - dog.a) * dt * 8; dog.x += (me.x - dog.x) / d * dog.v * dt; dog.z += (me.z - dog.z) / d * dog.v * dt; } else { dog.v = lerp(dog.v, 0, dt * 8); if (d < 6) dog.a += wrap(Math.atan2(me.x - dog.x, me.z - dog.z) - dog.a) * dt * 4; } const h = ground(dog.x, dog.z, dog.y); if (h !== null) dog.y = lerp(dog.y, h, Math.min(1, dt * 12)); }
+  { // Chowder walks where you walked, so she never cuts through a house
+    const end = trail[trail.length - 1] || dog; if (Math.hypot(me.x - end.x, me.z - end.z) > .5) trail.push({ x: me.x, z: me.z }); let left = 0, q = dog; for (const t of trail) { left += Math.hypot(t.x - q.x, t.z - q.z); q = t; }
+    dog.happy = Math.max(0, dog.happy - dt); dog.v = lerp(dog.v, left > 2.1 ? Math.min(14, 1.5 + left * 1.7) : 0, 1 - Math.exp(-dt * 8)); let go = Math.min(dog.v * dt, Math.max(0, left - 1.6));
+    while (go > 0 && trail.length) { const t = trail[0], d = Math.hypot(t.x - dog.x, t.z - dog.z); if (d < .05) { trail.shift(); continue; } const m = Math.min(d, go); dog.x += (t.x - dog.x) / d * m; dog.z += (t.z - dog.z) / d * m; go -= m; dog.a += wrap(Math.atan2(t.x - dog.x, t.z - dog.z) - dog.a) * Math.min(1, dt * 10); if (m === d) trail.shift(); }
+    if (dog.v < .4) dog.a += wrap(Math.atan2(me.x - dog.x, me.z - dog.z) - dog.a) * dt * 4; const h = ground(dog.x, dog.z, dog.y); if (h !== null) dog.y = lerp(dog.y, h, Math.min(1, dt * 12));
+  }
   for (const q of lost) if (!q.got && Math.hypot(q.x - me.x, q.z - me.z) < 1.9) { q.got = true; G.findBuoy(S, q.i); me.cheer = 1.4; if (S.found.length === G.LOST) { Snd.play('big'); api.banner('All ten buoys', '“For whoever keeps the boat.” Your buoys are gold now.'); } else { Snd.play('cash'); api.toast(`One of grandfather’s buoys! $25 tucked inside. ${S.found.length} of ${G.LOST} found.`, 3800, 'good'); } }
   if (guide && Math.hypot(guide.x - me.x, guide.z - me.z) < 5) guide = null;
   if (say) { say.t -= dt; if (say.t <= 0 || Math.hypot(say.p.x - me.x, say.p.z - me.z) > 11) say = null; }
@@ -136,13 +148,13 @@ function bubble() { const e = $('say'), p = say && W.project(say.p.x, (say.p.y |
 function talk(p, text) { say = { p, t: 3 + text.length * .055 }; $('say-n').textContent = p.name; $('say-t').textContent = text; bubble(); }
 function context() {
   const d = p => Math.hypot(p.x - me.x, p.z - me.z), q = W.shore.places.filter(p => d(p) < 2.8).sort((a, b) => d(a) - d(b))[0], f = people.filter(p => d(p) < 4).sort((a, b) => d(a) - d(b))[0];
-  here = q ? { id: 'place', p: q, t: q.id === 'crates' ? 'Run the crates' : q.id === 'lobster' ? 'Pose with Big Larry' : /^stand_|^(pie|green|amphi|falls|balance)$/.test(q.id) ? `Stop at ${q.name}` : `Go in ${q.name}` } : f ? { id: 'talk', p: f, t: `Talk to ${f.name}` } : d(dog) < 2.6 && !dog.on && town === 'stonington' ? { id: 'dog', t: 'Pet the dog' } : d(START) < 5 ? { id: 'board', t: 'Back to your boat' } : null; return here;
+  here = q ? { id: 'place', p: q, t: q.id === 'crates' ? 'Run the crates' : q.id === 'lobster' ? 'Pose with Big Larry' : /^stand_|^(pie|green|amphi|falls|balance)$/.test(q.id) ? `Stop at ${q.name}` : `Go in ${q.name}` } : f ? { id: 'talk', p: f, t: `Talk to ${f.name}` } : d(START) < 5 ? { id: 'board', t: 'Back to your boat' } : d(dog) < 3 && me.v < .4 && !dog.happy ? { id: 'dog', t: 'Pet Chowder' } : null; return here;
 }
 function act() {
   if (!here) return; const h = here;
   if (h.id === 'board') return api.board();
   if (h.id === 'talk') { const l = h.p.lines; h.p.talk = 3; Snd.play('tap'); return talk(h.p, l[h.p.n++ % l.length]()); }
-  if (h.id === 'dog') { dog.on = true; dog.happy = 6; dog.name = 'Chowder'; Snd.play('good'); return talk(dog, 'Woof. (Her tag says Chowder. She’s coming with you.)'); }
+  if (h.id === 'dog') { dog.happy = 8; me.cheer = 0; Snd.play('woof'); const n = dog.n = (dog.n || 0) + 1; return talk(dog, WOOF[(n - 1) % WOOF.length]); }
   if (h.p.id === 'lobster') { me.cheer = 2; Snd.play('big'); if (G.claim(S, 'larry') && !S.seen.larry) { S.seen.larry = 1; S.rep = Math.min(100, S.rep + 1); api.toast('A tourist took your picture. You’re on a postcard now. +1 reputation', 3800, 'good'); } else api.toast('Big Larry remains the world’s third-largest lobster.', 3000); return; }
   open(h.p);
 }
@@ -251,11 +263,11 @@ function crates() {
 
 window.Shore = {
   init(a) { api = a; $('p-body').addEventListener('click', click); $('p-leave').addEventListener('click', leave); $('g-quit').addEventListener('click', quit); $('g-again').addEventListener('click', () => { crates(); }); $('g-canvas').addEventListener('pointerdown', e => { e.preventDefault(); if (game) game.tap(); }); },
-  enter, step, context, act, leave, quit, canReach, ground,
+  enter, watch, step, context, act, leave, quit, canReach, ground,
   tap() { if (game) game.over ? $('g-again').click() : game.tap(); },
   map() { place = 'map'; $('say').hidden = true; api.mode('place'); api.show('place'); draw(); $('p-body').scrollTop = 0; }, get inside() { return place !== 'map'; }, get town() { return town; }, get start() { return START; }, get word() { return TOWNWORD[town]; }, survey, get guide() { return guide; },
   hush() { guide = null; say = null; $('say').hidden = true; },
-  view: () => me && { x: me.x, y: me.y, z: me.z, a: me.a, yaw: me.yaw, speed: me.v, cheer: me.cheer, people, dog, lost, at },
+  view: () => me && { x: me.x, y: me.y, z: me.z, a: me.a, yaw: me.yaw, speed: me.v, cheer: me.cheer, people: watching || people, dog, lost, at },
   get me() { return me; }, get people() { return people; }, get lost() { return lost; }, get game() { return game; }, turn(d) { if (me) me.yaw += d; },
 };
 })();

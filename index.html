@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lobster Tycoon 2</title>
-<meta name="claude:search" content="Lobster Tycoon 2 is a 3D fishing and business game set on a compressed Penobscot Bay in Maine. You steer a boat, set and haul traps, gauge each lobster, sell in five harbors, build up a wharf and hire captains over a 30-day summer. It looks like a sunlit low-poly coast with a moving sea. Also: boat game, management sim, open-world tycoon.">
+<meta name="claude:search" content="Lobster Tycoon 2 is a 3D fishing and business game set on a compressed Penobscot Bay in Maine. You steer a boat, set and haul traps, gauge each lobster, sell in five harbors, build up a wharf and hire captains over a season that ends on the Fourth of July. It looks like a sunlit low-poly coast with a moving sea. Also: boat game, management sim, open-world tycoon.">
 <meta name="description" content="Steer the boat, haul the traps, build the wharf. A 3D lobster fishing tycoon on the coast of Maine.">
 <meta property="og:title" content="Lobster Tycoon 2">
-<meta property="og:description" content="Steer the boat, haul the traps, build the wharf. 10 days of summer on the coast of Maine.">
+<meta property="og:description" content="Steer the boat, haul the traps, build the wharf. 10 days to the Fourth of July on the coast of Maine.">
 <meta property="og:image" content="https://lobstertycoon.com/assets/og-image.png">
 <meta property="og:url" content="https://lobstertycoon.com">
 <meta name="twitter:card" content="summary_large_image">
@@ -26,7 +26,7 @@
 
 <section id="title" class="screen" hidden>
   <h1>Lobster<br>Tycoon 2</h1>
-  <p>One skiff, five old traps and ten days of summer.</p>
+  <p>One skiff, five old traps, and ten days to the Fourth of July.</p>
   <nav>
     <button class="btn primary" id="t-rival" hidden></button>
     <button class="btn primary" id="t-continue" hidden></button>
@@ -46,7 +46,7 @@
   <div id="h-btns"><button class="btn" id="b-chart"><kbd>M</kbd>Chart</button><button class="btn" id="b-menu">Menu</button></div>
   <div id="inst" class="card">
     <span id="i-ground"></span>
-    <span>Hold</span><span id="i-hold"></span><i class="bar"><b id="i-hold-b"></b></i>
+    <span id="i-fresh">Hold</span><span id="i-hold"></span><i class="bar"><b id="i-hold-b"></b></i>
     <span>Lobster sign</span><span id="i-sign"></span><i class="bar"><b id="i-sign-b"></b></i>
     <span class="x">Traps</span><span class="x" id="i-traps"></span>
     <span>Depth</span><span id="i-depth"></span>
@@ -112,19 +112,21 @@
   <div class="stack"><button class="btn primary" id="o-go">Race him for it</button><button class="btn" id="o-no">Let Rick have it</button></div>
 </section>
 
+<section id="show" class="screen" hidden><button class="btn" id="sh-skip">See how the season went</button></section>
+
 <section id="season" class="screen panel mid" hidden>
   <h2 id="s-rank"></h2><div id="s-stars"></div><div id="s-worth"></div><p id="s-line"></p><div id="s-stats"></div>
-  <button class="btn primary" id="s-share">Copy a challenge for a friend</button><button class="btn" id="s-more">Keep fishing into the fall</button><button class="btn" id="s-new">Start a new season</button>
+  <button class="btn primary" id="s-share">Copy a challenge for a friend</button><button class="btn" id="s-more">Keep fishing after the Fourth</button><button class="btn" id="s-new">Start a new season</button>
 </section>
 
 <section id="length" class="screen panel mid" hidden>
-  <h2>How long a summer?</h2>
-  <div class="stack"><button class="btn primary" id="l-short"><b>10 days</b><span>About half an hour. Upgrades cost half, and there’s a big day every other day.</span></button><button class="btn" id="l-long"><b>30 days</b><span>About an hour and a half. Time to build an empire.</span></button><button class="btn" id="l-back">Back</button></div>
+  <h2>How long a season?</h2>
+  <div class="stack"><button class="btn primary" id="l-short"><b>10 days</b><span>June 25 to July 4, about half an hour. Upgrades cost half, and there’s a big day every other day.</span></button><button class="btn" id="l-long"><b>30 days</b><span>June 5 to July 4, about an hour and a half. Time to build an empire.</span></button><button class="btn" id="l-back">Back</button></div>
   <p class="muted" id="l-note">This replaces your season in progress.</p>
 </section>
 
 <section id="taught" class="screen panel mid" hidden>
-  <h2>You know the ropes</h2><p id="ta-p">In a real season, turn in at any wharf each night and your traps fill while you sleep. The best fishing is offshore, where a gale can swamp you, so check “Today” each morning. Finish the summer worth more than Slick Rick.</p>
+  <h2>You know the ropes</h2><p id="ta-p">In a real season, turn in at any wharf each night and your traps fill while you sleep. The best fishing is offshore, where a gale can swamp you, so check “Today” each morning. Lobsters lose value every hour in the hold, and each harbor wants something different. Finish the season worth more than Slick Rick.</p>
   <div class="stack"><button class="btn primary" id="ta-go" hidden></button><button class="btn primary" id="ta-new">Start a new season</button><button class="btn" id="ta-home">Back to the title</button></div>
 </section>
 
@@ -141,6 +143,7 @@
 <script src="game/sim.js"></script>
 <script src="game/looks.js"></script>
 <script src="game/harbors.js"></script>
+<script src="game/life.js"></script>
 <script src="game/world.js"></script>
 <script src="game/audio.js"></script>
 <script src="game/town.js"></script>

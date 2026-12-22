@@ -111,6 +111,7 @@ function play({ seed, days }) {
     if (Game.mode !== 'report') { stuck.push(`day ${day}: ended in ${Game.mode}`); break; }
     log.push(`day ${day}: $${Math.round(S.cash)}, worth $${Math.round(Sim.worth(S))}, ${Sim.trapsOwned(S)} traps, done fishing at ${idle.toFixed(1)}`);
     $('r-go').click();
+    if (Game.mode === 'show') { log.push('fireworks'); for (let k = 0; Game.mode === 'show' && k < 900; k++) Game.step(.05); }
     if (Game.mode === 'season') { log.push(`SEASON ${$('s-rank').textContent} ${$('s-worth').textContent}`); $('s-more').click(); }
     if (Game.mode === 'event') { log.push('event: ' + $('e-who').textContent); click('#e-choices button:not(:disabled)'); click('#e-choices button'); }
     if (Game.S.rush && Game.mode === 'sail') { race(); log.push('races: ' + (S.stats.races || 0) + ' won'); if (Game.act && Game.act.id === 'dock') Game.action(); else if (Game.mode === 'sail') { const h = Sim.PORTS.stonington; steer(h.sx, h.sz, () => atDock('stonington')); Game.action(); } }

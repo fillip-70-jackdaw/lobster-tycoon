@@ -87,6 +87,7 @@ function schooner(c, x, z, f, L, masts, o) { // a windjammer: long low hull, bow
     for (const e of [-1, 1]) for (const u of [-.7, .7]) bar([e * B * .92, 1.6, mz + u], [0, h * .82, mz], .025, '#3a3632'); if (m) bar([0, h, mz], [0, H * (masts > 2 ? 1 : .94), mz + step], .02, '#3a3632'); }
   bar([0, 3.6, L / 2 + L * .16], [0, H * .9, L * .3], .02, '#3a3632'); if (o.sail) { k.tri([[0, 3.6, L / 2 + L * .14], [0, H * .8, L * .31], [.7, 3, L * .33]], o.sail).tri([[0, H * .8, L * .31], [0, 3.6, L / 2 + L * .14], [.7, 3, L * .33]], o.sail); }
 }
+window.Harbors.schooner = (k, L, masts, o) => schooner({ k, at() { k.m = null; } }, 0, 0, 0, L, masts, o); // for the ones under sail
 function lighthouse(c, x, z, f, kind, y) { // built where it stands; returns the lamp in the world
   const { k, w, q } = c; c.at(x, z, f, y); let top;
   if (kind === 'breakwater') { // brick fog-signal house on a granite pier, square tower at its corner
