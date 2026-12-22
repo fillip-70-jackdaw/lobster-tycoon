@@ -31,6 +31,19 @@ function play({ seed, days }) {
     return false;
   }
 
+  // Follow the light with the wheel, full throttle: a decent human line
+  let races = 0;
+  function race() {
+    races++; $('o-go').click();
+    for (let n = 0; Game.S.rush && Game.mode === 'sail' && n < 4000; n++) {
+      const b = Game.S.boat, g = Game.S.rush.guide || Sim.PORTS[Game.S.rush.port].dock, da = ((Math.atan2(g.x - b.x, g.z - b.z) - b.a + 9.42478) % 6.28319) - 3.14159;
+      Game.key.w = Math.abs(da) < 1.3 ? 1 : 0; Game.key.a = da > .07 ? 1 : 0; Game.key.d = da < -.07 ? 1 : 0; Game.step(.05);
+      if (Game.act && Game.act.id === 'dock') { Game.key.w = Game.key.a = Game.key.d = 0; Game.action(); }
+    }
+    Game.key.w = Game.key.a = Game.key.d = 0;
+    if (Game.mode === 'dock') { for (let k = 0; k < 9 && click('[data-sell$=":1"]:not(:disabled)'); k++); $('d-leave').click(); }
+  }
+
   function haul() {
     Game.action();
     for (let k = 0; Game.mode === 'haul' && k < 200; k++) {
@@ -41,6 +54,7 @@ function play({ seed, days }) {
       caught++;
       $({ keep: 'c-keep', toss: 'c-toss', notch: 'c-notch' }[Sim.byTheBook(Game.queue[0])]).click();
     }
+    if (Game.mode === 'offer') race();
   }
 
   // The same shopping list as tests/balance.js, bought by pressing the buttons
@@ -103,7 +117,7 @@ function play({ seed, days }) {
   }
   const S = Game.S;
   const bad = [S.cash, S.rep, S.hour, S.boat.x, S.boat.z, Sim.lbs(S.hold), Sim.lbs(S.tank)].some(v => !Number.isFinite(v));
-  return { log, stuck, caught, stats: S.stats, goal: S.step, crew: S.crew.length, build: S.build, bad };
+  return { races: `${S.stats.races || 0} won of ${races}`, log, stuck, caught, stats: S.stats, goal: S.step, crew: S.crew.length, build: S.build, bad };
 }
 
 (async () => {

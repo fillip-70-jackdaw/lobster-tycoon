@@ -1,5 +1,25 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — One perfect minute: new light, water, hauling and races
+
+### Session Summary
+Reworked the core minute of play: leave at sunrise, haul a trap, and race the catch to a buyer.
+
+### Features Built
+- **Rush runs:** once a day a buyer radios in at nearly double the market, and Slick Rick races you there. Freshness drops with time and with every ledge you hit. Rick gets faster each time you win (`game/sim.js`, `game/main.js`)
+- **Hauling:** close-up camera, straining rope, the trap bursting out and swinging over the rail, lobsters thrashing inside, and lobsters thrown back or into the crate (`game/world.js`)
+- **Maine traps:** yellow wire mesh with knitted heads, bait bag, escape vent, runners and bridle (`trapModel` in `game/world.js`)
+- **Captain:** jointed figure who steers, hauls hand over hand and cheers
+- **Light:** softer sunrise and sunset, haze that glows toward the sun, mist on the water
+- **Water:** clear shallows with kelp, boulders and rippling light, foam webs, surf on the ledges, boat shadow
+- **Boats:** davit, bait barrels, fenders, buoys and coiled rope
+
+### Tests
+- `node tests/race.js`: how often three skill levels beat Rick
+- `tests/playthrough.js` now races too
+
+---
+
 ## 2026-12-22 — Lobster Tycoon, rebuilt as a new 3D game
 
 ### Session Summary

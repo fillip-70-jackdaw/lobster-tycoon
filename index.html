@@ -40,6 +40,7 @@
 <div id="hud" hidden>
   <div id="h-time" class="card"><div><span id="h-day"></span><span id="h-clock"></span><span id="h-wx"></span></div><span id="h-arc"><i id="h-sun"></i></span></div>
   <div id="goal" class="card"><b id="g-text"></b><span id="g-sub"></span><i class="bar" id="g-bar"><b id="g-fill"></b></i></div>
+  <div id="race" class="card" hidden><b id="rc-t"></b><span id="rc-s"></span><div id="rc-track"><i id="rc-rick">Rick</i><i id="rc-you">You</i></div><div id="rc-f"><span>Freshness</span><span id="rc-fv"></span></div><i class="bar"><b id="rc-fb"></b></i></div>
   <div id="h-money" class="card"><div id="h-cash"></div><div id="h-rep"></div></div>
   <div id="h-btns"><button class="btn" id="b-chart"><kbd>M</kbd>Chart</button><button class="btn" id="b-menu">Menu</button></div>
   <div id="inst" class="card">
@@ -53,7 +54,7 @@
   <canvas id="mini" width="336" height="336" role="button" aria-label="Open the chart"></canvas>
   <div id="acts">
     <span id="auto" hidden>Autopilot</span>
-    <button id="winch" hidden>Tap in the green for a clean haul<span id="w-track"><i id="w-zone"></i><i id="w-needle"></i></span></button>
+    <button id="winch" hidden>Tap as the trap breaks the surface<span id="w-track"><i id="w-zone"></i><i id="w-needle"></i></span></button>
     <button class="btn" id="act2" hidden><kbd>Q</kbd><span id="act2-t"></span></button>
     <button class="btn" id="act" hidden><kbd>E</kbd><span id="act-t"></span></button>
   </div>
@@ -90,6 +91,11 @@
 <section id="rick" class="screen panel mid" hidden>
   <h2>Rick’s trap, in your way</h2><p id="e-rick">On this coast you settle it with a knot or a knife.</p>
   <div class="stack"><button class="btn primary" id="rk-warn">Leave a half-hitch warning. He might move it.</button><button class="btn" id="rk-cut">Cut it loose. Illegal, and he’ll hit back.</button><button class="btn" id="rk-leave">Leave it alone</button></div>
+</section>
+
+<section id="offer" class="screen panel mid" hidden>
+  <h2 id="o-who"></h2><p id="o-text"></p>
+  <div class="stack"><button class="btn primary" id="o-go">Race him for it</button><button class="btn" id="o-no">Let Rick have it</button></div>
 </section>
 
 <section id="season" class="screen panel mid" hidden>

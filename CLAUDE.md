@@ -17,6 +17,7 @@ You start a 30-day summer in Stonington with $1,500, a skiff and ten traps. Stee
 ## Testing
 - `node tests/balance.js` after changing any price, cost or catch rate
 - `node tests/playthrough.js 1 31` and `node tests/touch.js` after changing the interface (both need Playwright)
+- `node tests/race.js` after changing boat speeds or Rick. A sharp line should win about 95% of races, a sloppy one about a third
 
 ## Hosting
 lobstertycoon.com, served from `master`. Google Analytics is G-T964PW0X9P.

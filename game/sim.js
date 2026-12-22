@@ -307,6 +307,42 @@ function cutRick(S, id) {
 const RICK_PRICE = 75000;
 function buyOutRick(S) { if (S.cash < RICK_PRICE || S.rick.out) return false; spend(S, RICK_PRICE); S.rick.out = true; S.rick.traps = []; S.rep = Math.min(100, S.rep + 15); return true; }
 
+// ---------- Rush runs: first boat to the buyer gets paid, and the catch is losing freshness all the way ----------
+const RUSH = { barharbor: ['The Claremont', 'A cruise ship galley'], camden: ['The Schooner Inn', 'Natalie’s'], rockland: ['Primo', 'The ferry terminal café'] };
+const along = pts => { let n = 0; for (let i = 1; i < pts.length; i++) n += dist(pts[i - 1], pts[i]); return n; };
+function rushOffer(S) { // checked after each haul; at most one a day
+  const have = lbs(S.hold);
+  if (S.rick.out || S.rush || S.rushDay === S.day || S.hour > 16.5 || S.stats.hauls < 4 || have < (S.stats.rush ? 14 : 5)) return null;
+  const first = !S.stats.rush, r = rng(hash(S.seed, 'rush', S.day)); S.rushDay = S.day; if (!first && r() > .7) return null;
+  const all = Object.keys(RUSH).map(id => ({ id, pts: path(S.boat.x, S.boat.z, PORTS[id].dock.x, PORTS[id].dock.z) })).filter(q => q.pts).map(q => ({ id: q.id, len: along(q.pts) })).filter(q => q.len > 260);
+  if (!all.length) return null;
+  const to = all[Math.floor(r() * all.length)], lb = Math.round(Math.min(have, 30 + S.rep * 1.5)); let val = 0;
+  for (const g of GK) val += S.hold[g] / have * lb * price(S, to.id, g);
+  S.stats.rush = (S.stats.rush || 0) + 1;
+  return { port: to.id, who: RUSH[to.id][Math.floor(r() * 2)], lb, pay: Math.round(val * 1.9), market: Math.round(val), len: to.len };
+}
+function rushStart(S, o) {
+  const b = S.boat; let at = null; // Rick comes up alongside
+  for (const d of [26, 34, 44, 20]) for (const a of [1.2, -1.2, 1.7, -1.7, .7, -.7, 2.4, -2.4, 0, 3.1]) { const x = b.x + Math.sin(b.a + a) * d, z = b.z + Math.cos(b.a + a) * d; if (!at && depth(x, z) > 3 && path(x, z, b.x, b.z)) at = { x, z }; }
+  at = at || { x: b.x, z: b.z }; const d = PORTS[o.port].dock, pts = path(at.x, at.z, d.x, d.z), len = along(pts);
+  S.rush = Object.assign({}, o, { fresh: 1, t: 0, total: len, you: o.len, yourLen: o.len, guide: null, look: 0, rick: { x: at.x, z: at.z, a: b.a, v: 0, left: len, pts: pts.slice(1) } });
+}
+// A clean line at full speed beats Rick; a sloppy one does not, and he gets sharper every time he loses. He stays close enough to see.
+function rushTick(S, dt) {
+  const u = S.rush, k = u.rick, b = S.boat, wx = WEATHER[weatherOn(S.seed, S.day)].speed; u.t += dt; u.fresh = Math.max(.3, u.fresh - dt * .0075);
+  u.look -= dt; if (u.look <= 0) { u.look = .7; const d = PORTS[u.port].dock, pts = path(b.x, b.z, d.x, d.z); if (pts) { u.you = along(pts); u.guide = pts.slice(1).find((p, i, l) => dist(p, b) > 22 || i === l.length - 1) || d; } }
+  const lead = k.left - u.you, want = HULLS[S.hull].speed * (S.gear.radar ? Math.max(wx, .92) : wx) * (1.02 + Math.min(.05, (S.stats.races || 0) * .006) + clamp(lead / 420, -.16, .09)); k.v = lerp(k.v, u.t < 1.2 ? 0 : want, 1 - Math.exp(-dt * 1.1));
+  let go = k.v * dt;
+  while (go > 0 && k.pts.length) { const t = k.pts[0], d = dist(k, t); if (d < .01) { k.pts.shift(); continue; } const m = Math.min(d, go), a = Math.atan2(t.x - k.x, t.z - k.z); k.x += (t.x - k.x) / d * m; k.z += (t.z - k.z) / d * m; k.left -= m; go -= m; const da = ((a - k.a + 9.42478) % 6.28319) - 3.14159; k.a += clamp(da, -2.2 * dt, 2.2 * dt); if (m === d) k.pts.shift(); }
+  return k.pts.length && k.left > 20 ? '' : 'lost';
+}
+const rushBump = S => { if (S.rush) S.rush.fresh = Math.max(.3, S.rush.fresh - .1); };
+function rushWin(S) {
+  const u = S.rush, have = lbs(S.hold), lb = Math.min(have, u.lb); if (!lb) { S.rush = null; return null; } const pay = Math.round(u.pay * lb / u.lb * u.fresh);
+  for (const g of GK) S.hold[g] = Math.max(0, S.hold[g] * (1 - lb / have)); earn(S, pay); S.rep = Math.min(100, S.rep + 4); S.stats.races = (S.stats.races || 0) + 1; S.rush = null; return { pay, lb, fresh: u.fresh, lead: u.rick.left };
+}
+function rushLose(S) { S.rush = null; S.rick.cash += 300; }
+
 // ---------- Money and markets ----------
 function spend(S, n) { S.cash -= n; S.today.spent += n; }
 function earn(S, n) { S.cash += n; S.today.earned += n; S.stats.earned += n; }
@@ -431,7 +467,7 @@ function endDay(S, opt) {
   S.history.push([day, Math.round(worth(S)), R.out ? 0 : R.cash]);
   const regen = .055 * (S.build.hatchery ? 2 : 1); for (let i = 0; i < S.stock.length; i++) S.stock[i] = Math.min(1, S.stock[i] + regen * (1.1 - S.stock[i]));
   for (const id in S.sold) for (const g of GK) S.sold[id][g] *= .5;
-  const late = S.orders.filter(o => o.due <= S.day); S.day++; S.hour = DAWN; S.orders = makeOrders(S);
+  const late = S.orders.filter(o => o.due <= S.day); S.day++; S.hour = DAWN; S.rush = null; S.orders = makeOrders(S);
   if (late.length) report.lines.push({ label: 'Orders lapsed', money: null, text: late.map(o => o.who).join(', ') });
   S.heat = Math.max(0, S.heat - 1); S.today = { catch: 0, hauls: 0, earned: 0, spent: 0, notes: [] };
   report.event = pickEvent(S); report.seasonOver = day === SEASON; report.next = weatherOn(S.seed, S.day);
@@ -506,6 +542,6 @@ function path(x0, z0, x1, z1) {
   return out;
 }
 
-const Sim = { rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, SEASON, DAWN, DUSK, STARS, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path };
+const Sim = { rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, SEASON, DAWN, DUSK, STARS, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path };
 if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);
