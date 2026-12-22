@@ -21,7 +21,7 @@ const canReach = (x, z) => survey().has(Math.round(x) * 1000 + Math.round(z));
 function closest(x, z, far) { for (let r = 0; r < (far || 14); r += .8) for (let a = 0; a < 6.28; a += r ? Math.min(1, 1 / r) : 7) { const i = Math.round(x + Math.cos(a) * r), j = Math.round(z + Math.sin(a) * r); if (canReach(i, j)) return { x: i, z: j, y: survey().get(i * 1000 + j) }; } return null; }
 
 // ---------- Who lives here ----------
-const tomorrow = () => G.WEATHER[G.weatherOn(S.seed, S.day + 1)].name.toLowerCase();
+const tomorrow = () => G.WEATHER[G.weatherOn(S, S.day + 1)].name.toLowerCase();
 const bestPort = g => Object.keys(G.PORTS).sort((a, b) => G.price(S, b, g) - G.price(S, a, g))[0];
 const bestGrounds = () => G.GROUNDS.slice().sort((a, b) => G.groundQuality(S, b.id) - G.groundQuality(S, a.id));
 const FOLK = [
@@ -111,8 +111,8 @@ function draw() {
     head('Harbor Cafe', '“Sit anywhere. Not there. That’s Wendell’s.”', '#b8300f'); for (const id of ['coffee', 'chowder', 'pie']) { const d = G.DAILY[id]; h += row(`${d.name} <b class="px">${money(d.cost)}</b>`, d.blurb, G.perk(S, id) ? '<span class="muted">Had it today</span>' : btn('treat:' + id, 'Order', S.cash < d.cost)); }
     h += `<h4>Overheard at the counter</h4><p class="lead">“${G.PORTS[bestPort('chix')].name}’s paying $${G.price(S, bestPort('chix'), 'chix').toFixed(2)} for chix today. Highway robbery, if you’re the highway.”</p>`;
   } else if (place === 'library') {
-    head('Public Library', 'Your grandfather’s logbooks fill a whole shelf.', '#1f6b4c'); const b = bestGrounds(), wx = G.weatherOn(S.seed, S.day + 1), p = bestPort('select');
-    h = `<blockquote>${LOG[(S.day - 1) % LOG.length]}</blockquote><h4>From the reading room</h4>` + row('Best bottom right now', `${b[0].name}, then ${b[1].name} and ${b[2].name}.`, '') + row('Tomorrow’s forecast', `${G.WEATHER[wx].name}.${wx === 'gale' ? ' Move your shallow traps deeper tonight.' : wx === 'fog' ? ' Know your headings.' : ''}`, '') + row('Best price for Selects', `${G.PORTS[p].name}, at $${G.price(S, p, 'select').toFixed(2)} a pound today.`, '') + row('Grandfather’s lost buoys', S.found.length >= G.LOST ? 'You found all ten. The librarian cried a little.' : `${S.found.length} of ${G.LOST} found. They’re painted orange, and he liked a view.`, '');
+    head('Public Library', 'Your grandfather’s logbooks fill a whole shelf.', '#1f6b4c'); const b = bestGrounds(), wx = G.weatherOn(S, S.day + 1), run = G.runOn(S, S.day + 1), p = bestPort('select');
+    h = `<blockquote>${LOG[(S.day - 1) % LOG.length]}</blockquote><h4>From the reading room</h4>` + row('Best bottom right now', `${b[0].name}, then ${b[1].name} and ${b[2].name}.`, '') + row('Tomorrow’s forecast', `${G.forecast(S, S.day + 1)}.${wx === 'gale' ? ' Bring in any traps you have in open water.' : wx === 'fog' ? ' Know your headings.' : ''}`, '') + (run ? row('Where they’re running', `${run.g.name}, tomorrow${run.last ? ' until Rick gets there' : ' and the day after'}. Offshore, so watch the sky.`, '') : '') + row('Best price for Selects', `${G.PORTS[p].name}, at $${G.price(S, p, 'select').toFixed(2)} a pound today.`, '') + row('Grandfather’s lost buoys', S.found.length >= G.LOST ? 'You found all ten. The librarian cried a little.' : `${S.found.length} of ${G.LOST} found. They’re painted orange, and he liked a view.`, '');
   } else if (place === 'crates') {
     head('Lobster-Crate Race', 'A string of floating crates. Run until you’re wet.', '#e0481a'); const best = S.town.crates || 0;
     h = row('How far can you get?', `The first run each day pays ${money(1)} a crate, up to ${money(40)}. Your best: ${best ? best + ' crates' : 'none yet'}.`, btn('crates', 'Run', false)) + '<p class="lead">Tap to hop from crate to crate. It keeps getting faster.</p>';

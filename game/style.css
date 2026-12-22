@@ -58,6 +58,11 @@ button,select{font:inherit;color:inherit;cursor:pointer}button:focus-visible,sel
 #season{text-align:center}#s-stars{font-size:46px;color:#e89a0c;line-height:1.1}#s-worth{font:700 84px/1 var(--sign);color:var(--buoy)}#s-line{font-weight:700;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}#s-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 6px}#s-stats b{display:block;font:700 28px/1 var(--sign)}#s-stats span{font-size:14px;font-weight:700}
 #menu dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:14px 0 0;font-weight:700;font-size:15px}#menu dt{font-weight:900}#menu dd{margin:0}#menu a{color:var(--sea);font-weight:700}
 
+/* weather and rough water */
+#h-front{position:absolute;top:0;height:6px;border-radius:3px;background:#b8300f}#h-front.fog{background:#8d989c}
+#bilge{width:min(320px,calc(100vw - 32px));background:#102a33eb;border-radius:12px;padding:9px 14px 11px;text-align:center;font-size:14px;font-weight:700}#bi-t{font:700 24px/1 var(--sign)}#bilge .bar{background:#ffffff2e;height:12px;border-radius:6px}#bi-b{background:#5cb7d6}#bi-s{display:block;margin-top:5px}#bilge.hot{background:#8a1f0aeb}#bilge.hot #bi-b{background:#ffd23f}
+#length .btn{display:grid;gap:2px;text-align:left;padding:12px 16px}#length .btn b{font:700 28px/1 var(--sign)}#length .btn span{font-weight:700;font-size:15px}#length #l-back{text-align:center}#l-note{margin-top:12px}
+
 /* tutorial */
 #coach{position:fixed;top:calc(14px + var(--t));left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 580px));min-width:300px;z-index:7;background:var(--paper);border-radius:14px;padding:12px 16px 14px;box-shadow:0 5px 24px #0006;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}#co-n{font-size:14px;font-weight:700;color:#13262cb8}#co-skip{font-size:14px;padding:6px 12px;margin:-4px -8px -4px 0}#co-t{grid-column:1/-1;font:700 28px/1 var(--sign);color:var(--bad)}#co-s{grid-column:1/-1;font-weight:700;line-height:1.35}
 [data-tut="1"] #goal{display:none}[data-tut="1"] #toasts{top:calc(190px + var(--t))}[data-tut="1"] #banner{display:none}#ta-p{margin-top:10px;font-size:18px;font-weight:700}

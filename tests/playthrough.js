@@ -34,7 +34,7 @@ function play({ seed, days }) {
   // Follow the light with the wheel, full throttle: a decent human line
   let races = 0;
   function race() {
-    races++; $('o-go').click();
+    races++; if (Game.mode === 'offer') $('o-go').click();
     for (let n = 0; Game.S.rush && Game.mode === 'sail' && n < 4000; n++) {
       const b = Game.S.boat, g = Game.S.rush.guide || Sim.PORTS[Game.S.rush.port].dock, da = ((Math.atan2(g.x - b.x, g.z - b.z) - b.a + 9.42478) % 6.28319) - 3.14159;
       Game.key.w = Math.abs(da) < 1.3 ? 1 : 0; Game.key.a = da > .07 ? 1 : 0; Game.key.d = da < -.07 ? 1 : 0; Game.step(.05);
@@ -60,14 +60,14 @@ function play({ seed, days }) {
   // The same shopping list as tests/balance.js, bought by pressing the buttons
   const list = ['trap:5', 'gear:sternman', 'gear:hauler', 'build:tanks', 'trap:10', 'crew:ben', 'crew:joe', 'hull:0', 'build:bait', 'build:shack', 'build:truck', 'build:station', 'crew:jim', 'crew:sarah', 'build:tanks', 'crew:lucy', 'build:shack', 'build:station', 'build:truck', 'build:tanks', 'hull:0'];
   function shop(S) {
-    while (list.length && S.day < 26) {
+    while (list.length && S.day < Sim.len(S) - 1) {
       const [k] = list[0].split(':'), cash = S.cash;
       click(`[data-tab=${{ trap: 'gear', gear: 'gear', hull: 'gear', build: 'wharf', crew: 'crew' }[k]}]`);
       if (cash > 200 && click(`[data-buy="${list[0]}"]:not(:disabled)`)) list.shift(); else if (k === 'trap' && cash > 700) list.shift(); else break;
     }
   }
 
-  Game.begin({ seed });
+  Game.begin({ seed, days: days > 10 ? 30 : 10 });
   for (let d = 0; d < days; d++) {
     const S = Game.S, day = S.day;
     if (Game.mode === 'dock') $('d-leave').click();
@@ -113,6 +113,7 @@ function play({ seed, days }) {
     $('r-go').click();
     if (Game.mode === 'season') { log.push(`SEASON ${$('s-rank').textContent} ${$('s-worth').textContent}`); $('s-more').click(); }
     if (Game.mode === 'event') { log.push('event: ' + $('e-who').textContent); click('#e-choices button:not(:disabled)'); click('#e-choices button'); }
+    if (Game.S.rush && Game.mode === 'sail') { race(); log.push('races: ' + (S.stats.races || 0) + ' won'); if (Game.act && Game.act.id === 'dock') Game.action(); else if (Game.mode === 'sail') { const h = Sim.PORTS.stonington; steer(h.sx, h.sz, () => atDock('stonington')); Game.action(); } }
     if (Game.mode !== 'dock') { stuck.push('morning in ' + Game.mode); break; }
   }
   const S = Game.S;
@@ -121,7 +122,7 @@ function play({ seed, days }) {
 }
 
 (async () => {
-  const seed = +process.argv[2] || 1, days = +process.argv[3] || 30;
+  const seed = +process.argv[2] || 1, days = +process.argv[3] || 10;
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 } }), errors = [];
   page.on('pageerror', e => errors.push(e.message));

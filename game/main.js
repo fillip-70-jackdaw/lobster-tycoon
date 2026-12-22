@@ -2,23 +2,23 @@
 (function () {
 'use strict';
 const G = window.Sim, W = window.World, Snd = window.Sound, $ = id => document.getElementById(id), money = G.money, { clamp, lerp } = G;
-const SAVE = 'lt2.save', BEST = 'lt2.best', esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const SAVE = 'lt2.save', BEST = s => G.short(s) ? 'lt2.best10' : 'lt2.best', esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let S, mode = 'title', port = null, tab = 'market', speed = 0, turn = 0, auto = null, haul = null, queue = [], target = null, act = null, sub = null, heat = true, last = 0, sinceSave = 0, touch = { on: false, x: 0, y: 0 }, bumpT = 0, course = null, rivalMenu = null, shownCash = 0, ashore = false;
 const key = {}, HOUR = 14; // real seconds per game hour
 
 // ---------- Starting and saving ----------
-const q = new URLSearchParams(location.search), rival = q.get('seed') && /^\d+$/.test(q.get('seed')) ? { seed: +q.get('seed'), beat: Math.max(0, +q.get('beat') || 0) } : null;
+const q = new URLSearchParams(location.search), rival = q.get('seed') && /^\d+$/.test(q.get('seed')) ? { seed: +q.get('seed'), beat: Math.max(0, +q.get('beat') || 0), days: +q.get('days') || 30 } : null; // links from before the short season meant 30 days
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function save() { if (mode !== 'title' && S && S.tut === undefined) { S.port = mode === 'dock' || ashore ? port : null; store.set(SAVE, S); } }
 function title() {
-  ashore = false; Shore.hush();  mode = 'title'; show('title'); const s = store.get(SAVE), has = s && s.v === 2, b = store.get(BEST);
+  ashore = false; Shore.hush();  mode = 'title'; show('title'); const s = store.get(SAVE), has = s && s.v === 2, b = [['10 days', store.get('lt2.best10')], ['30 days', store.get('lt2.best')]].filter(q => q[1]).map(q => `${money(q[1])} in ${q[0]}`).join(', ');
   S = has ? G.settle(s) : G.newGame({ seed: 7 }); W.setHeat(S);
   $('t-continue').hidden = !has; if (has) $('t-continue').textContent = `Continue day ${s.day}`; $('t-new').className = has ? 'btn' : 'btn primary';
-  $('t-rival').hidden = !rival; if (rival) $('t-rival').textContent = `Take the challenge: beat ${money(rival.beat)}`; $('t-best').textContent = b ? `Your best season: ${money(b)}` : '';
+  $('t-rival').hidden = !rival; if (rival) $('t-rival').textContent = `Take the challenge: beat ${money(rival.beat)}`; $('t-best').textContent = b ? `Your best: ${b}` : '';
 }
-function begin(opt) { ashore = false; Snd.race = false;  S = G.newGame(opt); S.seen.sets = 0; W.snap(); port = null; sail(); W.setHeat(S); save(); toast('Day 1. Five of your grandfather’s traps are soaking just south of the harbor.', 6000); banner('Stonington, Maine', '30 days of summer. $1,500. One leaky skiff.'); }
-function resume() { W.snap(); if (S.port) openDock(S.port, true); else sail(); Snd.race = !!S.rush; }
+function begin(opt) { ashore = false; Snd.race = false;  S = G.newGame(opt); S.seen.sets = 0; W.snap(); port = null; sail(); W.setHeat(S); save(); toast('Day 1. Five of your grandfather’s traps are soaking just south of the harbor.', 6000); banner('Stonington, Maine', `${G.len(S)} days of summer. $1,500. One leaky skiff.`); }
+function resume() { W.snap(); if (S.port && asking()) return bigMorning(); if (S.port) openDock(S.port, true); else sail(); Snd.race = !!S.rush; }
 function show(id) { for (const e of document.querySelectorAll('.screen')) e.hidden = e.id !== id; 
   if (id !== '') { $('stick').hidden = true; touch = { on: false, x: 0, y: 0 }; for (const k in key) key[k] = 0; } // let go of the helm
   $('hud').hidden = !(id === '' || id === 'cull'); document.body.dataset.mode = mode; }
@@ -41,6 +41,7 @@ const GOALS = [
   { t: 'Sell your catch at a wharf', done: () => S.stats.earned > 0, way: () => G.PORTS.stonington.dock },
   { t: 'Turn in for the night at any wharf', done: () => S.day > 1, way: () => G.PORTS.stonington.dock },
   { t: 'Own 12 traps', done: () => G.trapsOwned(S) >= 12, n: () => [G.trapsOwned(S), 12] },
+  { t: 'Haul a trap where the lobsters are running offshore', done: () => !!S.seen.run, way: () => { const u = G.runOn(S, S.day); return u && u.g; } },
   { t: 'Fill a chef’s order', done: () => S.stats.orders > 0 },
   { t: 'Hire a captain to fish for you', done: () => S.crew.length > 0 },
   { t: 'Buy a real lobster boat', done: () => S.hull > 0 },
@@ -48,9 +49,10 @@ const GOALS = [
 ];
 function goal() {
   if (S.tut !== undefined) { const l = LESSONS[S.tut]; return { t: '', way: l && l.way && l.way() }; }
+  if (S.derby) { const you = Math.round(S.today.catch), him = G.derbyRick(S); return { t: you > him ? 'You’re out-fishing Rick!' : 'Out-fish Rick by tonight', s: `You ${you} lb, Rick ${him} lb`, p: clamp(you / S.derby.goal, 0, 1) }; }
   while (S.step < GOALS.length && GOALS[S.step].done()) { S.step++; if (mode !== 'title') { S.rep = Math.min(100, S.rep + 1); Snd.play('good'); } }
   const g = GOALS[S.step]; if (g) { const n = g.n && g.n(); return { t: g.t, p: n ? clamp(n[0] / n[1], 0, 1) : null, s: n ? `${Math.min(n[0], n[1])} of ${n[1]}` : '', way: g.way && g.way() }; }
-  const w = G.worth(S), i = G.starsFor(w), s = G.STARS[i]; return s ? { t: `${'★'.repeat(i + 1)} ${s[1]}: be worth ${money(s[0])}`, p: clamp(w / s[0], 0, 1), s: `${money(w)} now` } : { t: '★★★★★ Lobster legend', s: money(w), p: 1 };
+  const w = G.worth(S), i = G.starsFor(S, w), s = G.stars(S)[i]; return s ? { t: `${'★'.repeat(i + 1)} ${s[1]}: be worth ${money(s[0])}`, p: clamp(w / s[0], 0, 1), s: `${money(w)} now` } : { t: '★★★★★ Lobster legend', s: money(w), p: 1 };
 }
 
 // ---------- Tutorial: a practice day that is never saved ----------
@@ -85,11 +87,14 @@ function taught() {
 
 // ---------- What the action button does here ----------
 function context() {
-  const b = S.boat; target = null; sub = null;
-  if (S.rush) return G.dist(G.PORTS[S.rush.port].dock, b) < 26 ? { id: 'dock', t: 'Deliver the catch', port: S.rush.port } : null;
+  const b = S.boat; target = null; sub = null; const c = here(); if ((S.bilge || 0) > 40 && G.lbs(S.hold) > 4) sub = { id: 'dump', t: `Dump half the catch (${Math.round(G.lbs(S.hold) / 2)} lb)` }; return c;
+}
+function here() {
+  const b = S.boat;
+  if (S.rush) return G.dist(G.PORTS[S.rush.port].dock, b) < 26 ? { id: 'dock', t: S.rush.regatta ? 'Cross the line' : 'Deliver the catch', port: S.rush.port } : null;
   const ripe = nearest(S.traps, t => G.soak(S, t) > .3), mine = ripe && G.dist(ripe, b) < 15 ? ripe : nearest(S.traps); // a fresh trap never blocks a ripe one
   for (const p of Object.values(G.PORTS)) if (G.dist(p.dock, b) < 24 && !(ripe && G.dist(ripe, b) < Math.min(15, G.dist(p.dock, b)))) return { id: 'dock', t: `Tie up at ${p.name}`, port: p.id };
-  if (mine && G.dist(mine, b) < 15) { target = mine; const s = G.soak(S, mine); sub = { id: 'take', t: 'Bring this trap aboard' }; if (s > .05) return { id: 'haul', t: s >= 1 ? 'Haul the trap' : 'Haul early', trap: mine, note: s >= 1 ? '' : 'It has barely soaked. Overnight is better.' }; return { id: '', t: 'Fresh bait. Let it soak overnight.' }; }
+  if (mine && G.dist(mine, b) < 15) { target = mine; const s = G.soak(S, mine); sub = sub || { id: 'take', t: 'Bring this trap aboard' }; if (s > .05) return { id: 'haul', t: s >= 1 ? 'Haul the trap' : 'Haul early', trap: mine, note: s >= 1 ? '' : 'It has barely soaked. Overnight is better.' }; return { id: '', t: 'Fresh bait. Let it soak overnight.' }; }
   const r = nearest(S.rick.traps); if (r && G.dist(r, b) < 13) { target = { x: r.x, z: r.z, bad: 1 }; return { id: 'rick', t: 'Deal with Rick’s trap', trap: r }; }
   if (S.aboard) { const why = G.canSet(S, b.x, b.z); return why ? { id: '', t: why } : { id: 'set', t: 'Set a trap here' }; }
   return null;
@@ -102,11 +107,11 @@ function action() {
   else if (act.id === 'set') { const r = G.setTrap(S, S.boat.x - Math.sin(S.boat.a) * 5, S.boat.z - Math.cos(S.boat.a) * 5); if (!r.ok) return toast(r.why); S.seen.sets = (S.seen.sets || 0) + 1; Snd.play('splash'); W.puff(r.trap.x, r.trap.z); pop('Trap set'); }
   else if (act.id === 'rick') { rivalMenu = act.trap; mode = 'rick'; auto = null; $('rk-cut').hidden = false; show('rick'); }
 }
-function second() { if (mode === 'sail' && sub && target) { G.takeAboard(S, target.id); Snd.play('splash'); W.puff(target.x, target.z); pop('Trap aboard'); } }
+function second() { if (mode === 'sail' && sub && sub.id === 'dump') { G.dump(S); Snd.play('splash'); W.puff(S.boat.x, S.boat.z); pop('Overboard'); toast('She’s riding higher. Now get her in.', 2600); return hud(true); } if (mode === 'sail' && sub && target) { G.takeAboard(S, target.id); Snd.play('splash'); W.puff(target.x, target.z); pop('Trap aboard'); } }
 // The trap comes up unseen, breaks the surface at the green mark, then swings over the rail.
 const surface = h => h.zone + .07;
 function pull() { if (!haul || haul.hit !== null || haul.swing !== undefined) return; haul.hit = Math.abs(haul.t - surface(haul)) < (G.perk(S, 'chowder') ? .125 : .085); if (haul.hit) { Snd.play('good'); pop('Clean haul!', 'gold'); land(); } else { Snd.play('tap'); pop(haul.t < surface(haul) ? 'Too soon' : 'Late'); } }
-function land() { const h = haul; h.list = G.haulTrap(S, h.trap.id, !!h.hit) || []; if (S.tut !== undefined && S.stats.hauls === 1) h.list = FIRST.map(l => ({ eggs: false, notched: false, blue: false, ...l })); h.swing = 0; $('winch').hidden = true; Snd.play('burst'); W.burst(h.hit ? 1.5 : .9); W.shake(h.hit ? .5 : .25); }
+function land() { const h = haul; if (G.inRun(S, h.trap.x, h.trap.z)) S.seen.run = 1; h.list = G.haulTrap(S, h.trap.id, !!h.hit) || []; if (S.tut !== undefined && S.stats.hauls === 1) h.list = FIRST.map(l => ({ eggs: false, notched: false, blue: false, ...l })); h.swing = 0; $('winch').hidden = true; Snd.play('burst'); W.burst(h.hit ? 1.5 : .9); W.shake(h.hit ? .5 : .25); }
 function finishHaul() {
   const h = haul, list = h.list; Snd.play('thump'); if (list.length) Snd.play('flap'); W.shake(.3); haul = null; if (list.some(l => l.blue)) { S.seen.blue = 1; banner('A blue lobster!', 'One in two million.'); Snd.play('big'); } else if (list.length > 5) pop(`${list.length} lobsters!`, 'gold');
   if (!list.length) { toast('Empty. Just a crab and an old boot.'); return sail(); }
@@ -122,12 +127,12 @@ function after() { // back to the wheel, unless the radio has something to say
 }
 function race() { G.rushStart(S, offer); offer = null; sail(); Snd.race = true; Snd.play('horn'); banner('Go!', `First boat to ${G.PORTS[S.rush.port].name}`); }
 function raceStep(dt) {
-  if (G.rushTick(S, dt) !== 'lost') return; const p = G.PORTS[S.rush.port].name; G.rushLose(S); Snd.race = false; Snd.play('bad'); banner('Rick got there first', `Your catch is still aboard. Sell it in ${p}, or anywhere else.`); hud(true); save();
+  if (G.rushTick(S, dt) !== 'lost') return; const p = G.PORTS[S.rush.port].name, reg = S.rush.regatta; G.rushLose(S); Snd.race = false; Snd.play('bad'); banner('Rick got there first', reg ? 'He’ll be polishing that trophy till Christmas.' : `Your catch is still aboard. Sell it in ${p}, or anywhere else.`); hud(true); save();
 }
-function raceWon() { const w = G.rushWin(S); Snd.race = false; if (!w) return; Snd.play('big'); Snd.play('cash'); banner(`You beat Rick! +${money(w.pay)}`, `${w.lb.toFixed(0)} lb delivered, ${Math.round(w.fresh * 100)}% fresh`); }
+function raceWon() { const w = G.rushWin(S); Snd.race = false; if (!w) return; Snd.play('big'); Snd.play('cash'); if (w.regatta) return banner('You won the races!', `${money(w.pay)}, a trophy, and Rick has nothing to say`); banner(`You beat Rick! +${money(w.pay)}`, `${w.lb.toFixed(0)} lb delivered, ${Math.round(w.fresh * 100)}% fresh`); }
 function raceHud() {
   const u = S.rush; $('race').hidden = !u; document.body.dataset.race = u ? 1 : 0; if (!u) return; const f = v => clamp(1 - v / Math.max(u.total, u.yourLen), 0, 1) * 100 + '%', gap = u.rick.left - u.you;
-  $('rc-t').textContent = `To ${G.PORTS[u.port].name}: ${money(u.pay * u.fresh)}`; $('rc-s').textContent = gap > 12 ? 'You’re ahead. Hold your line.' : gap < -12 ? 'Rick’s ahead. Cut the corners he won’t.' : 'Neck and neck'; $('rc-you').style.left = f(u.you); $('rc-rick').style.left = f(u.rick.left); $('rc-fv').textContent = Math.round(u.fresh * 100) + '%'; $('rc-fb').style.width = u.fresh * 100 + '%';
+  for (const e of document.querySelectorAll('#rc-f,#race>.bar')) e.hidden = !!u.regatta; $('rc-t').textContent = `To ${G.PORTS[u.port].name}: ${money(u.pay * u.fresh)}`; $('rc-s').textContent = gap > 12 ? 'You’re ahead. Hold your line.' : gap < -12 ? 'Rick’s ahead. Cut the corners he won’t.' : 'Neck and neck'; $('rc-you').style.left = f(u.you); $('rc-rick').style.left = f(u.rick.left); $('rc-fv').textContent = Math.round(u.fresh * 100) + '%'; $('rc-fb').style.width = u.fresh * 100 + '%';
 }
 
 // ---------- The gauge ----------
@@ -164,10 +169,11 @@ const bar = v => `<i class="bar"><b style="width:${clamp(v, 0, 1) * 100}%"></b><
 function trend(p, g) { const a = G.price(S, p, g, S.day - 1 || 1), b = G.price(S, p, g); return b > a * 1.03 ? '<span class="up">▲</span>' : b < a * .97 ? '<span class="down">▼</span>' : ''; }
 function dock() {
   const p = G.PORTS[port], home = port === 'stonington'; $('d-name').textContent = p.name; $('d-blurb').textContent = p.blurb; $('d-cash').textContent = money(S.cash); $('d-time').textContent = `Day ${S.day}, ${clock()}`;
-  const tabs = [['market', 'Market'], ['orders', 'Orders'], ['gear', 'Boat & gear']].concat(home ? [['wharf', 'Your wharf'], ['crew', 'Captains']] : []); if (!tabs.some(t => t[0] === tab)) tab = 'market';
+  const tabs = [['today', 'Today'], ['market', 'Market'], ['orders', 'Orders'], ['gear', 'Boat & gear']].concat(home ? [['wharf', 'Your wharf'], ['crew', 'Captains']] : []); if (!tabs.some(t => t[0] === tab)) tab = 'market';
   $('d-tabs').innerHTML = tabs.map(([i, t]) => `<button data-tab="${i}" aria-pressed="${tab === i}">${t}</button>`).join('');
   const row = (name, desc, right, cls) => `<div class="row ${cls || ''}"><div><h3>${name}</h3><p>${desc}</p></div><div class="r">${right}</div></div>`, buyb = (k, i, c, t) => `<button class="btn ${S.cash >= c ? 'primary' : ''}" data-buy="${k}:${i}" ${S.cash < c ? 'disabled' : ''}>${t || money(c)}</button>`; let h = '';
-  if (tab === 'market') {
+  if (tab === 'today') h = outlook(row);
+  else if (tab === 'market') {
     h = `<p class="lead">Hold ${G.lbs(S.hold).toFixed(0)} of ${G.HULLS[S.hull].hold} lb${home ? `, tank ${G.lbs(S.tank).toFixed(0)} of ${G.TANK_CAP[S.build.tanks]} lb` : ''}. Every pound you sell lowers the price here until tomorrow.</p>`;
     for (const g of G.GK) { const n = S.hold[g], v = G.quote(S, port, g, n); h += row(`${G.GRADES[g].name} <b class="px">$${G.price(S, port, g).toFixed(2)}</b> ${trend(port, g)}`, `${n.toFixed(1)} lb in the hold${home ? `, ${S.tank[g].toFixed(0)} lb in the tank` : ''}`, `<button class="btn" data-sell="${g}:.5" ${n < 1 ? 'disabled' : ''}>Half</button><button class="btn primary" data-sell="${g}:1" ${n < .05 ? 'disabled' : ''}>Sell ${n >= .05 ? money(v) : 'all'}</button>`); }
     if (home) h += `<div class="pair"><button class="btn" data-move="-1" ${G.lbs(S.hold) < .1 ? 'disabled' : ''}>Store the hold in the tank</button><button class="btn" data-move="1" ${G.lbs(S.tank) < .1 ? 'disabled' : ''}>Load the boat from the tank</button></div>`;
@@ -177,20 +183,27 @@ function dock() {
     for (const o of S.orders) { const here = o.port === port, ok = here && S.hold[o.grade] + .01 >= o.lb, d = o.due - S.day; h += row(`${esc(o.who)} <b class="px">${money(o.pay)}</b>`, `${o.lb} lb of ${G.GRADES[o.grade].name} to ${G.PORTS[o.port].name}. ${d ? `${d} day${d > 1 ? 's' : ''} left` : 'Due today'}. ${bar(S.hold[o.grade] / o.lb)}`, here ? `<button class="btn primary" data-order="${o.id}" ${ok ? '' : 'disabled'}>Deliver</button>` : `<span class="muted">${S.hold[o.grade].toFixed(0)} of ${o.lb} lb aboard</span>`); }
   } else if (tab === 'gear') {
     const own = G.trapsOwned(S), max = G.TRAP_MAX[S.hull]; h = row(`Lobster traps <b class="px">${own} of ${max}</b>`, `${money(G.TRAP_COST)} each. A bigger boat can work more of them.`, [1, 5, 10].map(n => `<button class="btn ${S.cash >= n * G.TRAP_COST ? 'primary' : ''}" data-buy="trap:${n}" ${S.cash < n * G.TRAP_COST || own + n > max ? 'disabled' : ''}>+${n}</button>`).join(''));
-    const n = G.HULLS[S.hull + 1]; h += n ? row(n.name, `${n.blurb} Holds ${n.hold} lb, works ${G.TRAP_MAX[S.hull + 1]} traps.`, buyb('hull', 0, n.cost)) : row(G.HULLS[S.hull].name, 'The finest boat on the bay.', '<span class="muted">Yours</span>');
-    for (const [i, g] of Object.entries(G.GEAR)) h += row(g.name, g.blurb, S.gear[i] ? '<span class="muted">Aboard</span>' : buyb('gear', i, g.cost)); h += S.debt ? row('Bank loan', `You owe ${money(S.debt)}, growing 1.2% a night.`, `<button class="btn" data-buy="repay:0" ${S.cash < 1 ? 'disabled' : ''}>Repay ${money(Math.min(S.debt, Math.max(0, S.cash)))}</button>`) : row('Bank loan', '$4,000 today, at 1.2% a night.', '<button class="btn" data-buy="loan:0">Borrow</button>');
+    const n = G.HULLS[S.hull + 1]; h += n ? row(n.name, `${n.blurb} Holds ${n.hold} lb, works ${G.TRAP_MAX[S.hull + 1]} traps.`, buyb('hull', 0, G.costOf(S, 'hull'))) : row(G.HULLS[S.hull].name, 'The finest boat on the bay.', '<span class="muted">Yours</span>');
+    for (const [i, g] of Object.entries(G.GEAR)) h += row(g.name, g.blurb, S.gear[i] ? '<span class="muted">Aboard</span>' : buyb('gear', i, G.costOf(S, 'gear', i))); h += S.debt ? row('Bank loan', `You owe ${money(S.debt)}, growing 1.2% a night.`, `<button class="btn" data-buy="repay:0" ${S.cash < 1 ? 'disabled' : ''}>Repay ${money(Math.min(S.debt, Math.max(0, S.cash)))}</button>`) : row('Bank loan', '$4,000 today, at 1.2% a night.', '<button class="btn" data-buy="loan:0">Borrow</button>');
     if (home && !S.rick.out) h += row('Buy out Slick Rick', `He’s worth about ${money(S.rick.cash)}. Everyone has a price.`, buyb('rick', 0, G.RICK_PRICE));
   } else if (tab === 'wharf') {
-    h = '<p class="lead">Everything you build here stands on the pier, and earns while you’re at sea.</p>'; for (const [i, b] of Object.entries(G.BUILD)) { const l = S.build[i], m = b.cost.length; h += row(`${b.name} <span class="pips">${b.cost.map((_, k) => `<i class="${k < l ? 'on' : ''}"></i>`).join('')}</span>`, l < m ? (l ? 'Next: ' : '') + b.blurb[l] : b.blurb[m - 1], l < m ? buyb('build', i, b.cost[l]) : '<span class="muted">Finished</span>'); }
+    h = '<p class="lead">Everything you build here stands on the pier, and earns while you’re at sea.</p>'; for (const [i, b] of Object.entries(G.BUILD)) { const l = S.build[i], m = b.cost.length; h += row(`${b.name} <span class="pips">${b.cost.map((_, k) => `<i class="${k < l ? 'on' : ''}"></i>`).join('')}</span>`, l < m ? (l ? 'Next: ' : '') + b.blurb[l] : b.blurb[m - 1], l < m ? buyb('build', i, G.costOf(S, 'build', i)) : '<span class="muted">Finished</span>'); }
   } else {
     h = '<p class="lead">Captains fish the ground you send them to and land the catch in your tank. Crowded or fished-out ground pays less.</p>';
-    for (const c of G.CAPTAINS) { const m = S.crew.find(q => q.id === c.id), d = `${c.trait}. ${c.line} Takes ${Math.round(c.share * 100)}% of the catch.`; h += row(`${c.name} <span class="muted">${c.boat}</span>`, m ? `Last landing: ${m.last || 0} lb. ${bar(G.groundQuality(S, m.ground) / .8)}` : d, m ? `<select data-ground="${c.id}" aria-label="Fishing ground for ${c.name}">${G.GROUNDS.map(g => `<option value="${g.id}" ${g.id === m.ground ? 'selected' : ''}>${g.name}</option>`).join('')}</select>` : buyb('crew', c.id, c.cost, `Hire ${money(c.cost)}`)); }
+    for (const c of G.CAPTAINS) { const m = S.crew.find(q => q.id === c.id), d = `${c.trait}. ${c.line} Takes ${Math.round(c.share * 100)}% of the catch.`; h += row(`${c.name} <span class="muted">${c.boat}</span>`, m ? `Last landing: ${m.last || 0} lb. ${bar(G.groundQuality(S, m.ground) / .8)}` : d, m ? `<select data-ground="${c.id}" aria-label="Fishing ground for ${c.name}">${G.GROUNDS.map(g => `<option value="${g.id}" ${g.id === m.ground ? 'selected' : ''}>${g.name}</option>`).join('')}</select>` : buyb('crew', c.id, G.costOf(S, 'crew', c.id), `Hire ${money(G.costOf(S, 'crew', c.id))}`)); }
   }
   $('d-body').innerHTML = h; const sel = $('d-tabs').querySelector('[aria-pressed=true]'); $('d-tabs').scrollLeft = sel.offsetLeft - $('d-tabs').offsetLeft - 60; $('d-ashore').hidden = !home || !!S.rush; $('d-sleep').hidden = S.tut !== undefined; $('d-sleep').textContent = S.hour < 12 ? 'Call it a day early' : 'Turn in for the night'; goal();
 }
+function outlook(row) {
+  const u = G.runOn(S, S.day), n = G.runOn(S, S.day + 1), f = G.front(S, S.day), end = G.len(S), open = S.traps.filter(t => G.exposure(t.x, t.z) > .3).length, gale = d => G.weatherOn(S, d) === 'gale'; let h = '';
+  h += row(G.forecast(S, S.day), !f ? 'Good water everywhere.' : f.wx === 'gale' ? 'Offshore, a gale will fill a small boat in half a minute. Inside the islands you can ride it out.' : 'Slow going once it’s in.', '');
+  if (u) h += row(`They’re running: ${u.g.name}`, G.runGone(S, u) ? 'Rick has been through. It’s fished out.' : `Traps there fill in a few hours, with bigger lobsters. ${u.last ? `Rick will be on them by ${G.oclock(Math.ceil(u.rick))}.` : 'Rick hasn’t heard yet. He will by tomorrow.'}`, `<button class="btn" data-run="1">Chart</button>`);
+  if (S.day < end) { const big = G.bigDay(S, S.day + 1); h += `<h4>Tomorrow${big ? ': ' + G.BIGNAME[big].toLowerCase() : ''}</h4>` + row(G.forecast(S, S.day + 1), (gale(S.day + 1) || gale(S.day)) && open ? `You have ${open} trap${open > 1 ? 's' : ''} in open water. A gale takes nearly half of those overnight.` : n && (!u || n.g !== u.g) ? `The lobsters are moving to ${n.g.name}.` : 'Tie up before dark.', ''); }
+  const l = Object.entries(G.BIG[end] || {}).filter(([d]) => +d > S.day + 1).slice(0, 3); if (l.length) h += `<h4>Later this summer</h4>${l.map(([d, b]) => `<p class="lead">Day ${d}: ${G.BIGNAME[b]}</p>`).join('')}`; return h;
+}
 function dockClick(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
-  if (d.tab) { tab = d.tab; Snd.play('tap'); $('d-body').scrollTop = 0; return dock(); }
+  if (d.run) return openChart(); if (d.tab) { tab = d.tab; Snd.play('tap'); $('d-body').scrollTop = 0; return dock(); }
   if (d.sell) { const [g, f] = d.sell.split(':'), m = G.sell(S, port, g, S.hold[g] * f); if (m) { toast(`Sold ${G.GRADES[g].name} for ${money(m)}`, 2200, 'good'); Snd.play('cash'); } }
   else if (d.move) { let n = 0; for (const g of G.GK) n += G.move(S, g, d.move * 1e9); toast(n > .1 ? `Moved ${n.toFixed(0)} lb` : 'No room'); Snd.play('tap'); }
   else if (d.order) { const m = G.fillOrder(S, +d.order, port); if (m) { banner('Order filled', `${money(m)}, and your name travels.`); Snd.play('big'); } }
@@ -200,26 +213,37 @@ function dockClick(e) {
 function leave() { ashore = false; const p = G.PORTS[port]; S.boat.x = p.dock.x + p.dir[0] * 4; S.boat.z = p.dock.z + p.dir[1] * 4; S.boat.a = Math.atan2(p.dir[0], p.dir[1]); Snd.play('horn'); sail(); }
 
 // ---------- Night, events, end of season ----------
-let rep = null; function night(towed) {
+let rep = null; function night(towed) { // true: towed in after dark, 'swamp': went under
   auto = null; course = null; Snd.race = false; if (towed) { const p = G.PORTS.stonington; port = 'stonington'; S.boat.x = p.dock.x; S.boat.z = p.dock.z; }
-  rep = G.endDay(S, { towed }); W.setHeat(S); mode = 'report'; show('report'); Snd.play('bell');
-  $('r-title').textContent = `Day ${rep.day}`; $('r-net').textContent = (rep.net >= 0 ? '+' : '') + money(rep.net); $('r-net').className = rep.net >= 0 ? 'good' : 'bad'; $('r-sub').textContent = `${rep.hauls} trap${rep.hauls === 1 ? '' : 's'} hauled, ${rep.catch.toFixed(0)} lb landed`;
+  rep = G.endDay(S, { towed: towed === true, swamped: towed === 'swamp' }); W.setHeat(S); mode = 'report'; show('report'); Snd.play('bell');
+  $('r-title').textContent = towed === 'swamp' ? 'Swamped!' : `Day ${rep.day} of ${Math.max(rep.day, G.len(S))}`; $('r-net').textContent = (rep.net >= 0 ? '+' : '') + money(rep.net); $('r-net').className = rep.net >= 0 ? 'good' : 'bad'; $('r-sub').textContent = `${rep.hauls} trap${rep.hauls === 1 ? '' : 's'} hauled, ${rep.catch.toFixed(0)} lb landed`;
   $('r-lines').innerHTML = rep.lines.map(l => `<li><b>${esc(l.label)}</b><span>${esc(l.text)}</span><em class="${l.money > 0 ? 'good' : l.money < 0 ? 'bad' : ''}">${l.money === null ? '' : (l.money > 0 ? '+' : '') + money(l.money)}</em></li>`).join('') || '<li><b>A quiet night</b><span>Build up your wharf and it will earn while you sleep.</span><em></em></li>';
-  $('r-chart').innerHTML = chartWorth(); $('r-next').textContent = `Tomorrow: ${G.WEATHER[rep.next].name}. Lobsters are thickest around ${Math.round(G.bestDepth(S.day) * 3.3)} feet.`; $('r-go').textContent = rep.seasonOver ? 'See how the season went' : `Start day ${S.day}`; S.port = port; store.set(SAVE, S);
+  $('r-chart').innerHTML = chartWorth(); $('r-next').textContent = rep.seasonOver ? '' : `Tomorrow: ${rep.next}.`; $('r-go').textContent = rep.seasonOver ? 'See how the season went' : `Start day ${S.day}`; S.port = port; store.set(SAVE, S);
 }
 function chartWorth() {
   const H = S.history.slice(-60), w = 560, h = 120, all = H.flatMap(p => [p[1], p[2]]), top = Math.max(...all, 5000), low = Math.min(0, ...all), X = i => H.length < 2 ? w / 2 : 8 + i / (H.length - 1) * (w - 190), Y = v => h - 10 - (v - low) / (top - low) * (h - 26), ln = k => H.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p[k]).toFixed(1)}`).join(''), z = H[H.length - 1]; let ya = Y(z[1]), yb = Y(z[2]); if (Math.abs(ya - yb) < 18) { const m = (ya + yb) / 2, s = ya <= yb ? 1 : -1; ya = m - 9 * s; yb = m + 9 * s; } const e = X(H.length - 1);
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Your worth against Rick’s"><path d="M0 ${Y(0)}H${w - 180}" stroke="#13262c33"/>${S.rick.out ? '' : `<path d="${ln(2)}" fill="none" stroke="#7a3fb0" stroke-width="3"/><circle cx="${e}" cy="${Y(z[2])}" r="4.5" fill="#7a3fb0"/><text x="${e + 10}" y="${yb + 5}" fill="#5d2b8c">Rick ${money(z[2])}</text>`}<path d="${ln(1)}" fill="none" stroke="#e0481a" stroke-width="4"/><circle cx="${e}" cy="${Y(z[1])}" r="5.5" fill="#e0481a"/><text x="${e + 10}" y="${ya + 5}" fill="#b8360f">You ${money(z[1])}</text></svg>`;
 }
-function afterReport() { if (rep.seasonOver) return season(); if (rep.event) return event(rep.event); morning(); }
+// Two of the big days start with a question: enter the races, bet on the showdown
+const asking = () => ['races', 'showdown'].includes(G.bigDay(S, S.day)) && S.asked !== S.day && !S.rick.out && !S.rush;
+function bigMorning() {
+  const what = G.bigDay(S, S.day), race = what === 'races', fee = Math.max(100, Math.round(clamp(S.cash * .08, 100, 1000) / 50) * 50), st = G.derbyStakes(S); mode = 'event'; show('event'); Snd.play(race ? 'horn' : 'radio');
+  $('e-who').textContent = race ? 'The lobster boat races' : 'Slick Rick, on the last day'; $('e-out').textContent = '';
+  $('e-text').textContent = race ? 'Every engine in the harbor is running. It’s Stonington to Rockland, flat out, and the only other name on the sheet is Rick’s. The winner takes five times the entry.' : `“One day left, and I’m tired of hearing about you. Biggest landing by tonight takes the money. I’m good for about ${Math.round(clamp(G.recent(S) * 1.15, 45, G.HULLS[S.hull].hold * 1.1) / 10) * 10} pounds. You?”`;
+  const opt = race ? [[`Enter for ${money(fee)}`, S.cash >= fee, () => { G.regatta(S, fee); port = null; W.snap(); sail(); Snd.race = true; Snd.play('horn'); banner('Go!', 'First boat to Rockland'); }], ['Watch from the wharf', true, morning]]
+    : [[`Bet ${money(st[0])}`, S.cash >= st[0], () => { G.derbyStart(S, st[0]); morning(); }], [`Make it ${money(st[1])}`, S.cash >= st[1], () => { G.derbyStart(S, st[1]); morning(); }], ['No bet', true, morning]];
+  $('e-choices').innerHTML = opt.map((o, i) => `<button class="btn ${i ? '' : 'primary'}" data-i="${i}" ${o[1] ? '' : 'disabled'}>${o[0]}</button>`).join('');
+  $('e-choices').onclick = v => { const b = v.target.closest('button'); if (!b || b.disabled) return; S.asked = S.day; opt[+b.dataset.i][2](); save(); };
+}
+function afterReport() { if (rep.seasonOver) return season(); if (asking()) return bigMorning(); if (rep.event) return event(rep.event); morning(); }
 function event(id) { const e = G.EVENTS.find(q => q.id === id); mode = 'event'; show('event'); $('e-who').textContent = e.who; $('e-text').textContent = `“${e.text}”`.replace('““', '“'); if (e.who === 'Your deck') $('e-text').textContent = e.text; $('e-out').textContent = ''; $('e-choices').innerHTML = e.a.map((a, i) => `<button class="btn ${i ? '' : 'primary'}" data-i="${i}" ${a[1] && !a[1](S) ? 'disabled' : ''}>${esc(a[0])}</button>`).join(''); $('e-choices').onclick = v => { const b = v.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.i === 'go') return morning(); const t = G.resolveEvent(S, id, +b.dataset.i); if (t === null) return; Snd.play('good'); $('e-out').textContent = t; $('e-choices').innerHTML = '<button class="btn primary" data-i="go">Head for the dock</button>'; }; }
-function morning() { rep = null; openDock(port || 'stonington', true); const wx = G.weatherOn(S.seed, S.day); banner(`Day ${S.day}`, G.WEATHER[wx].name + (S.day <= G.SEASON ? `. ${G.SEASON - S.day + 1} days of summer left` : `, ${G.seasonOf(S.day).toLowerCase()}`)); if (wx === 'gale') toast('Gale warning. Seas are huge, but prices are up.', 5000); if (wx === 'fog') toast('Thick fog. Use the chart and trust your sounder.', 5000); }
+function morning() { rep = null; openDock(port || 'stonington', true); tab = 'today'; dock(); const n = G.len(S) - S.day, big = G.bigDay(S, S.day); banner(big ? G.BIGNAME[big] : `Day ${S.day}`, n > 0 ? `${n + 1} days of summer left` : n === 0 ? 'The last day of summer' : G.seasonOf(S, S.day)); }
 function season() {
-  mode = 'season'; show('season'); const w = Math.round(G.worth(S)), n = G.starsFor(w), b = store.get(BEST) || 0, rick = S.history[S.history.length - 1][2]; if (w > b) store.set(BEST, w); Snd.play('big');
-  $('s-stars').textContent = '★'.repeat(n) + '☆'.repeat(5 - n); $('s-rank').textContent = n ? G.STARS[n - 1][1] : 'Greenhorn'; $('s-worth').textContent = money(w); const lines = [S.rick.out ? 'You bought out Slick Rick.' : w > rick ? `You beat Slick Rick by ${money(w - rick)}.` : `Slick Rick beat you by ${money(rick - w)}.`]; if (S.rival) lines.unshift(w > S.rival ? `Challenge won! You beat ${money(S.rival)}.` : `Challenge lost: you needed ${money(S.rival)}.`); if (w > b && b) lines.push(`A new personal best, up from ${money(b)}.`); $('s-line').textContent = lines.join(' ');
+  mode = 'season'; show('season'); const w = Math.round(G.worth(S)), n = G.starsFor(S, w), b = store.get(BEST(S)) || 0, rick = S.history[S.history.length - 1][2]; if (w > b) store.set(BEST(S), w); Snd.play('big');
+  $('s-stars').textContent = '★'.repeat(n) + '☆'.repeat(5 - n); $('s-rank').textContent = n ? G.stars(S)[n - 1][1] : 'Greenhorn'; $('s-worth').textContent = money(w); const lines = [S.rick.out ? 'You bought out Slick Rick.' : w > rick ? `You beat Slick Rick by ${money(w - rick)}.` : `Slick Rick beat you by ${money(rick - w)}.`]; if (S.rival) lines.unshift(w > S.rival ? `Challenge won! You beat ${money(S.rival)}.` : `Challenge lost: you needed ${money(S.rival)}.`); if (w > b && b) lines.push(`A new personal best, up from ${money(b)}.`); $('s-line').textContent = lines.join(' ');
   $('s-stats').innerHTML = [['Traps hauled', S.stats.hauls], ['Landed by you', Math.round(S.stats.lbs).toLocaleString() + ' lb'], ['Best day', money(S.best.day)], ['Longest cull streak', S.bestStreak], ['Females notched', S.stats.notched], ['Orders filled', S.stats.orders]].map(([a, v]) => `<div><b>${v}</b><span>${a}</span></div>`).join('');
 }
-function challenge() { const t = `I finished a summer on the Maine coast worth ${money(G.worth(S))} in Lobster Tycoon 2. Same weather, same prices: can you beat me? https://lobstertycoon.com/?seed=${S.seed}&beat=${Math.round(G.worth(S))}`, b = $('s-share'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = 'Copied'; }, () => { $('s-line').textContent = t; }); }
+function challenge() { const t = `I finished ${G.len(S)} days on the Maine coast worth ${money(G.worth(S))} in Lobster Tycoon 2. Same weather, same prices: can you beat me? https://lobstertycoon.com/?seed=${S.seed}&beat=${Math.round(G.worth(S))}&days=${G.len(S)}`, b = $('s-share'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = 'Copied'; }, () => { $('s-line').textContent = t; }); }
 
 // ---------- Chart ----------
 let base; function chartBase() {
@@ -232,7 +256,9 @@ function closeChart() { if (openChart.from === 'dock') { mode = 'dock'; show('do
 function drawChart() {
   const c = $('m-canvas'), x = c.getContext('2d'); c.width = 1600; c.height = 1200; x.drawImage(chartBase(), 0, 0); const P = p => [p.x + 800, p.z + 600]; x.textAlign = 'center'; x.lineJoin = 'round';
   const label = (t, a, b, s, col, f) => { x.font = `${f || 700} ${s}px "Nunito Sans",sans-serif`; x.strokeStyle = '#fffaf0'; x.lineWidth = 6; x.strokeText(t, a, b); x.fillStyle = col; x.fillText(t, a, b); };
-  for (const g of G.GROUNDS) { const k = G.control(S, g.id), [a, b] = P(g), col = k.yours ? '#e0481a' : k.rick >= 5 && k.share < .4 ? '#7a3fb0' : '#3a6a78'; x.beginPath(); x.arc(a, b, g.r, 0, 7); x.fillStyle = col + (k.yours || col === '#7a3fb0' ? '26' : '00'); x.fill(); x.setLineDash([12, 10]); x.strokeStyle = col; x.lineWidth = 3; x.stroke(); x.setLineDash([]); label(g.name, a, b - 6, 25, col, 900); label(k.you + k.rick ? `You ${k.you}, Rick ${k.rick}` : 'Open water', a, b + 20, 19, col); }
+  if (S.tut === undefined) { x.beginPath(); x.moveTo(0, 815); x.lineTo(800, 815); x.lineTo(1600, 719); x.lineTo(1600, 1200); x.lineTo(0, 1200); x.closePath(); x.fillStyle = '#13262c1c'; x.fill(); label('Open water: no shelter in a gale', 1130, 1165, 25, '#13262c', 800); }
+  const run = G.runOn(S, S.day);
+  for (const g of G.GROUNDS) { if (run && run.g === g) { const [a, b] = P(g), gone = G.runGone(S, run); x.beginPath(); x.arc(a, b, g.r, 0, 7); x.fillStyle = gone ? '#7a3fb03a' : '#ff8a1f66'; x.fill(); label(gone ? 'Rick’s been through' : 'They’re running!', a, b - 38, 27, gone ? '#7a3fb0' : '#b8300f', 900); } const k = G.control(S, g.id), [a, b] = P(g), col = k.yours ? '#e0481a' : k.rick >= 5 && k.share < .4 ? '#7a3fb0' : '#3a6a78'; x.beginPath(); x.arc(a, b, g.r, 0, 7); x.fillStyle = col + (k.yours || col === '#7a3fb0' ? '26' : '00'); x.fill(); x.setLineDash([12, 10]); x.strokeStyle = col; x.lineWidth = 3; x.stroke(); x.setLineDash([]); label(g.name, a, b - 6, 25, col, 900); label(k.you + k.rick ? `You ${k.you}, Rick ${k.rick}` : 'Open water', a, b + 20, 19, col); }
   const dots = (L, col, r) => { for (const t of L) { const [a, b] = P(t); x.beginPath(); x.arc(a, b, r, 0, 7); x.fillStyle = col; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); } }; dots(S.rick.traps, '#7a3fb0', 5); dots(S.traps, '#ff5a1f', 7);
   for (const p of Object.values(G.PORTS)) { const [a, b] = [p.sx + 800, p.sz + 600]; x.fillStyle = '#13262c'; x.fillRect(a - 9, b - 9, 18, 18); const o = S.orders.some(q => q.port === p.id), y = p.dir[1] > 0 ? b - 22 : b + (p.dir[1] < 0 ? 42 : -18); label(p.name + (o ? ' ◆' : ''), clamp(a, 110, 1500), y, 34, '#13262c', 900); }
   if (course) { x.beginPath(); course.pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...P(p))); x.strokeStyle = '#e0481a'; x.lineWidth = 6; x.setLineDash([16, 10]); x.stroke(); x.setLineDash([]); }
@@ -241,7 +267,7 @@ function drawChart() {
 function chartClick(e) {
   const r = $('m-canvas').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1600 - 800, z = (e.clientY - r.top) / r.height * 1200 - 600; let t = { x, z }, h, best = Object.values(G.PORTS).filter(p => Math.hypot(p.sx - x, p.sz - z) < 65).sort((a, b) => Math.hypot(a.sx - x, a.sz - z) - Math.hypot(b.sx - x, b.sz - z))[0];
   if (best) { t = best.dock; const o = S.orders.filter(q => q.port === best.id); h = `<h3>${best.name}</h3><p>${G.GK.map(g => `${G.GRADES[g].name} $${G.price(S, best.id, g).toFixed(2)}`).join(', ')}. ${o.length ? 'Wanted: ' + o.map(q => `${q.lb} lb ${G.GRADES[q.grade].name} for ${money(q.pay)}`).join('; ') + '.' : best.blurb}</p>`; }
-  else { const g = G.groundAt(x, z), d = G.depth(x, z); if (d < 1.5) { $('m-info').innerHTML = '<h3>That’s dry land</h3><p>Tap somewhere wet.</p>'; $('m-go').disabled = true; course = null; return drawChart(); } const k = g && G.control(S, g.id), v = G.expected(S, x, z); h = `<h3>${(i => i ? 'Off ' + i.n : g ? g.name : 'Open water')(G.islandNear(x, z))}</h3><p>${Math.round(d * 3.3)} feet, ${G.bottomType(x, z).toLowerCase()}. Lobster sign: ${sign(v)}. ${k && k.yours ? 'You hold this ground: every trap here fishes 15% better.' : g ? 'Keep 5 traps here, and outnumber Rick, to hold it.' : ''}</p>`; }
+  else { const g = G.groundAt(x, z), d = G.depth(x, z); if (d < 1.5) { $('m-info').innerHTML = '<h3>That’s dry land</h3><p>Tap somewhere wet.</p>'; $('m-go').disabled = true; course = null; return drawChart(); } const k = g && G.control(S, g.id), v = G.expected(S, x, z); h = `<h3>${(i => i ? 'Off ' + i.n : g ? g.name : 'Open water')(G.islandNear(x, z))}</h3><p>${Math.round(d * 3.3)} feet, ${G.bottomType(x, z).toLowerCase()}. Lobster sign: ${sign(v)}. ${k && k.yours ? 'You hold this ground: every trap here fishes 15% better.' : g ? 'Keep 5 traps here, and outnumber Rick, to hold it.' : ''}${G.exposure(x, z) > .3 && S.tut === undefined ? ' No shelter out here in a gale.' : ''}</p>`; }
   const pts = G.path(S.boat.x, S.boat.z, t.x, t.z); if (!pts) { h += '<p>There’s no way through from here.</p>'; course = null; } else { let n = 0; for (let i = 1; i < pts.length; i++) n += G.dist(pts[i - 1], pts[i]); h += `<p class="muted">About ${Math.max(1, Math.round(n / G.HULLS[S.hull].speed / HOUR * 60 / 5) * 5)} minutes away</p>`; course = { pts, t }; } $('m-info').innerHTML = h; $('m-go').disabled = !course; drawChart();
 }
 const sign = v => v > 6.5 ? 'heavy' : v > 4.4 ? 'good' : v > 2.4 ? 'fair' : 'poor';
@@ -250,8 +276,8 @@ function setCourse() { const c = course; if (!c) return; if (S.rush) { sail(); r
 // ---------- HUD ----------
 const clock = () => { const h = Math.floor(S.hour), m = Math.floor((S.hour % 1) * 6) * 10; return `${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')} ${h % 24 < 12 ? 'am' : 'pm'}`; }; let hudT = 0, mini, wayPt = null;
 function hud(force) {
-  if (!force && hudT < .12) return; hudT = 0; const b = S.boat, d = G.depth(b.x, b.z), v = G.expected(S, b.x, b.z), wx = G.weatherOn(S.seed, S.day), g = goal(), gr = G.groundAt(b.x, b.z), set = (i, t) => { const e = $(i); if (e.textContent !== t) e.textContent = t; };
-  set('h-day', `Day ${S.day}`); set('h-clock', clock()); set('h-wx', G.WEATHER[wx].name); $('h-sun').style.left = clamp((S.hour - 5) / 15, 0, 1) * 100 + '%'; $('h-time').classList.toggle('late', S.hour > 18.8); shownCash = Math.abs(S.cash - shownCash) < 2 ? S.cash : lerp(shownCash, S.cash, .35); set('h-cash', money(shownCash)); set('h-rep', `Reputation ${Math.floor(S.rep)}`);
+  if (!force && hudT < .12) return; hudT = 0; const b = S.boat, d = G.depth(b.x, b.z), v = G.expected(S, b.x, b.z), wx = G.skyNow(S), g = goal(), gr = G.groundAt(b.x, b.z), set = (i, t) => { const e = $(i); if (e.textContent !== t) e.textContent = t; };
+  set('h-day', `Day ${S.day}`); { const f = G.front(S, S.day), e = $('h-front'); e.hidden = !f; if (f) { const X = h => clamp((h - 5) / 15, 0, 1) * 100, a = S.gear.radar || S.hour >= f.at ? f.at : f.from, z = S.hour >= f.at ? 20 : S.gear.radar ? f.at + .5 : f.to; e.style.left = X(a) + '%'; e.style.width = X(z) - X(a) + '%'; e.className = f.wx; } } { const k = mode === 'walk' ? 0 : G.strain(S), v = S.bilge || 0; $('bilge').hidden = !(k > 0 || v > 1); $('bi-b').style.width = v + '%'; set('bi-t', k > 0 ? v > 60 ? 'She’s going under!' : 'Taking on water' : 'Pumping her out'); set('bi-s', k > 0 ? 'Head for the islands. Slowing down helps.' : 'You’re in the lee now.'); $('bilge').classList.toggle('hot', k > 0 && v > 60); } set('h-clock', clock()); set('h-wx', G.WEATHER[wx].name); $('h-sun').style.left = clamp((S.hour - 5) / 15, 0, 1) * 100 + '%'; $('h-time').classList.toggle('late', S.hour > 18.8); shownCash = Math.abs(S.cash - shownCash) < 2 ? S.cash : lerp(shownCash, S.cash, .35); set('h-cash', money(shownCash)); set('h-rep', `Reputation ${Math.floor(S.rep)}`);
   set('g-text', g.t); set('g-sub', g.s || ''); $('g-bar').hidden = g.p === null || g.p === undefined; $('g-fill').style.width = (g.p || 0) * 100 + '%'; wayPt = S.rush ? S.rush.guide : g.way; raceHud(); if (mode === 'walk') return walkHud(set);
   set('i-hold', `${G.lbs(S.hold).toFixed(0)}/${G.HULLS[S.hull].hold} lb`); $('i-hold-b').style.width = G.lbs(S.hold) / G.HULLS[S.hull].hold * 100 + '%'; set('i-traps', `${S.aboard} aboard, ${S.traps.length} set`); set('i-depth', d > 0 ? `${Math.round(d * 3.3)} ft` : 'Aground'); set('i-bottom', G.bottomType(b.x, b.z)); set('i-sign', sign(v)); $('i-sign-b').style.width = clamp(v / 9.5, 0, 1) * 100 + '%'; const k = gr && G.control(S, gr.id); const isle = b.z < -52 && b.x > -70 && b.x < 165 ? { n: 'Stonington Harbor' } : G.islandNear(b.x, b.z); set('i-ground', isle || gr ? (isle ? isle.n : gr.name) + (!k ? '' : k.yours ? ', yours' : k.rick >= 5 && k.share < .4 ? ', Rick’s' : '') : 'Open water');
   act = mode === 'sail' ? context() : null; const A = $('act'); A.hidden = !act; if (act) { set('act-t', act.t); A.classList.toggle('off', !act.id); } $('act2').hidden = !sub || mode !== 'sail'; if (sub) set('act2-t', sub.t); $('auto').hidden = !auto;
@@ -272,7 +298,7 @@ function stroll(dt) {
 
 // ---------- Driving ----------
 function drive(dt) {
-  const b = S.boat, H = G.HULLS[S.hull], wx = G.WEATHER[G.weatherOn(S.seed, S.day)], ws = S.own.oilskins ? (1 + wx.speed) / 2 : wx.speed, mx = H.speed * (G.perk(S, 'coffee') ? 1.05 : 1) * (S.gear.radar ? Math.max(ws, .92) : S.hour > 20 ? ws * .75 : ws) * (S.rush ? 1.1 : 1); let th = 0, st = 0;
+  const b = S.boat, H = G.HULLS[S.hull], wx = G.WEATHER[G.skyNow(S)], ws = S.own.oilskins ? (1 + wx.speed) / 2 : wx.speed, mx = H.speed * (G.perk(S, 'coffee') ? 1.05 : 1) * (S.gear.radar ? Math.max(ws, .92) : S.hour > 20 ? ws * .75 : ws) * (S.rush ? 1.1 : 1); let th = 0, st = 0;
   if (key.w || key.arrowup) th += 1; if (key.s || key.arrowdown) th -= 1; if (key.a || key.arrowleft) st += 1; if (key.d || key.arrowright) st -= 1; if (touch.on) { const m = Math.hypot(touch.x, touch.y); if (m > .15) { st = -clamp(touch.x * 1.35, -1, 1); th = touch.y > .55 ? -.6 : Math.min(1, m); } }
   if ((th || st) && auto) { auto = null; toast('You have the helm', 1400); }
   if (auto && auto.back > 0) { auto.back -= dt; th = -1; } // backing off a ledge
@@ -285,17 +311,27 @@ function drive(dt) {
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (document.hidden) return; step(window.Game.freeze ? 0 : dt);
 }
+let slap = 0; function sky(h0) { // what the weather and Rick do while you're out
+  if (S.tut !== undefined) return false; const f = G.front(S, S.day), u = G.runOn(S, S.day), hit = h => h0 < h && S.hour >= h, off = G.exposure(S.boat.x, S.boat.z) > .3;
+  if (f && hit(f.at - 1.3)) { toast(f.wx === 'gale' ? `The sky’s gone dark to the south. ${off ? 'Time to think about home.' : 'It’s coming.'}` : 'Fog on the horizon, and moving.', 6000, f.wx === 'gale' ? 'bad' : ''); Snd.play('horn'); }
+  if (f && hit(f.at)) { if (f.wx === 'gale') { banner('Gale!', off ? 'Get in behind the islands' : 'Stay inside the islands'); Snd.play('horn'); W.shake(.8); } else toast('Here’s the fog. Use the chart.', 5000); }
+  if (u && u.last && !S.rick.out && hit(u.rick)) { W.setHeat(S); toast(`Rick’s boats are all over ${u.g.name}. The run is done.`, 5000); }
+  if (G.seaTick(S, step.dt, Math.abs(speed) / G.HULLS[S.hull].speed)) { Snd.play('horn'); haul = null; queue = []; S.rush = null; night('swamp'); return true; }
+  slap -= step.dt; const k = G.strain(S); if (k > 0 && slap < 0) { slap = .8 + Math.random() * .9; W.shake(.25 + k * .2); Snd.play('splash'); } return false;
+}
 function step(dt) {
+  step.dt = mode === 'cull' ? dt * .25 : dt;
   coach(); if (S.tut !== undefined && S.hour > 11) S.hour = 11;
   if (mode === 'sail' || mode === 'haul' || mode === 'cull') {
     const h0 = S.hour; S.hour += dt / HOUR * (mode === 'cull' ? .25 : 1); if (mode === 'sail') { drive(dt); if (S.rush) raceStep(dt); } else { speed *= Math.exp(-dt * 2.4); turn *= .9; }
+    if (sky(h0)) return;
     if (h0 < 18.8 && S.hour >= 18.8) { toast('The sun’s going down. Find a wharf and tie up.', 5000); Snd.play('horn'); } if (h0 < 21 && S.hour >= 21) toast('It’s dark. The Coast Guard tows strays in at 10.', 5000, 'bad'); if (S.hour >= 22 && mode === 'sail') return night(true);
     if (haul) { if (haul.swing === undefined) { haul.t += dt / haul.dur; haul.creak = (haul.creak || 0) - dt; if (haul.creak < 0) { haul.creak = .22 + Math.random() * .2; Snd.play('creak'); } } else haul.swing += dt / .6; $('w-needle').style.left = Math.min(1, haul.t) * 100 + '%'; const t = haul.trap, b = S.boat, d = G.dist(t, b); if (d > 5) { b.x += (t.x - b.x) / d * dt * 3; b.z += (t.z - b.z) / d * dt * 3; } if (haul.swing === undefined && haul.t >= 1) land(); else if (haul.swing >= 1) finishHaul(); }
     hudT += dt; hud(); sinceSave += dt; if (sinceSave > 15) { sinceSave = 0; if (mode === 'sail') save(); }
   }
   if (mode === 'walk') { const h0 = S.hour; S.hour += dt / HOUR * .35; stroll(dt); if (h0 < 21 && S.hour >= 21) toast('It’s getting late. Your boat’s at the pier.', 4000); if (S.hour >= 22) { ashore = false; Shore.hush(); return night(false); } hudT += dt; hud(); }
   if (!drag.on) { W.cam.yaw *= Math.exp(-dt * (Math.abs(speed) > 4 ? .9 : 0)); }
-  Snd.update(Math.abs(speed), G.WEATHER[G.weatherOn(S.seed, S.day)].sea, mode === 'sail' || mode === 'haul' || mode === 'cull');
+  Snd.update(Math.abs(speed), G.WEATHER[G.skyNow(S)].sea, mode === 'sail' || mode === 'haul' || mode === 'cull');
   const m = mode === 'title' ? 'title' : ashore && Shore.inside && (mode === 'place' || mode === 'play') ? 'place' : ashore ? 'walk' : ['dock', 'report', 'event', 'season'].includes(mode) || (mode === 'chart' && openChart.from === 'dock') ? 'dock' : mode === 'haul' || mode === 'cull' ? 'haul' : 'sail';
   const late = mode === 'report' || mode === 'season', hr = S.hour; if (late) S.hour = 21; if (mode === 'title') S.hour = 19.05; W.update(dt, S, { mode: m, walk: ashore ? Shore.view() : null, speed: Math.abs(speed), turn, heat: heat && mode === 'sail' && !S.rush && (S.gear.sounder || S.day <= 2), target: mode === 'sail' ? target : null, haul: haul && { t: haul.t, top: surface(haul), swing: haul.swing, id: haul.trap.id, n: haul.list ? haul.list.length : 0, list: haul.list }, cull: mode === 'cull' ? queue : null, race: S.rush && mode !== 'title' ? S.rush.rick : null, way: mode === 'walk' ? Shore.guide || (S.tut !== undefined ? wayPt : null) : mode === 'sail' && !auto ? wayPt : null, wx: mode === 'title' ? 'clear' : null }); S.hour = hr;
 }
@@ -313,11 +349,12 @@ const up = e => { if (touch.on && e.pointerId === touch.id) { touch = { on: fals
 cv.addEventListener('wheel', e => { if (mode === 'sail' || mode === 'walk') { W.cam.zoom = clamp(W.cam.zoom * (1 + e.deltaY * .001), .6, 2.4); e.preventDefault(); } }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
 function menu() { mode = 'menu'; show('menu'); $('mn-sound').textContent = Snd.on ? 'Sound: on' : 'Sound: off'; const t = S.tut !== undefined; $('mn-tut').hidden = t || !!S.rush; $('mn-quit').textContent = t ? 'Leave the tutorial' : 'Save and quit to title'; }
 const on = (i, f) => $(i).addEventListener('click', () => { Snd.start(); f(); });
-on('t-continue', resume); on('t-new', () => begin({ mode: 'free' })); on('t-daily', () => begin({ mode: 'daily', seed: Math.abs(G.hash('daily', today())) })); on('t-rival', () => begin({ mode: 'challenge', seed: rival.seed, rival: rival.beat }));
-on('t-learn', learn); on('mn-tut', learn); on('co-skip', () => lesson()); on('ta-new', () => begin({ mode: 'free' })); on('ta-go', () => { title(); resume(); }); on('ta-home', title);
+const pick = () => { mode = 'title'; show('length'); const s = store.get(SAVE); $('l-note').hidden = !(s && s.v === 2); };
+on('t-continue', resume); on('t-new', pick); on('l-short', () => begin({ mode: 'free' })); on('l-long', () => begin({ mode: 'free', days: 30 })); on('l-back', title); on('t-daily', () => begin({ mode: 'daily', seed: Math.abs(G.hash('daily', today())) })); on('t-rival', () => begin({ mode: 'challenge', seed: rival.seed, rival: rival.beat, days: rival.days }));
+on('t-learn', learn); on('mn-tut', learn); on('co-skip', () => lesson()); on('ta-new', pick); on('ta-go', () => { title(); resume(); }); on('ta-home', title);
 on('act', action); on('act2', second); on('b-chart', openChart); on('mini', openChart); on('b-menu', menu); on('winch', pull); on('c-keep', () => decide('keep')); on('c-toss', () => decide('toss')); on('c-notch', () => decide('notch'));
 on('d-ashore', goAshore); on('d-leave', leave); on('d-chart', openChart); on('d-sleep', () => night(false)); $('d-tabs').addEventListener('click', dockClick); $('d-body').addEventListener('click', dockClick); $('d-body').addEventListener('change', e => { const c = S.crew.find(q => q.id === e.target.dataset.ground); if (c) { c.ground = e.target.value; dock(); save(); } });
-on('o-go', race); on('o-no', () => { offer = null; sail(); toast('Rick waves as he goes by.'); }); on('m-close', closeChart); on('m-go', setCourse); $('m-canvas').addEventListener('click', chartClick); on('r-go', afterReport); on('s-more', () => { if (rep && rep.event) return event(rep.event); morning(); }); on('s-new', () => begin({ mode: 'free' })); on('s-share', challenge); on('mn-back', () => sail()); on('mn-sound', () => { $('mn-sound').textContent = Snd.toggle() ? 'Sound: on' : 'Sound: off'; }); on('mn-quit', () => { mode = ashore ? 'walk' : 'sail'; save(); Snd.race = false; title(); });
+on('o-go', race); on('o-no', () => { offer = null; sail(); toast('Rick waves as he goes by.'); }); on('m-close', closeChart); on('m-go', setCourse); $('m-canvas').addEventListener('click', chartClick); on('r-go', afterReport); on('s-more', () => { if (rep && rep.event) return event(rep.event); morning(); }); on('s-new', pick); on('s-share', challenge); on('mn-back', () => sail()); on('mn-sound', () => { $('mn-sound').textContent = Snd.toggle() ? 'Sound: on' : 'Sound: off'; }); on('mn-quit', () => { mode = ashore ? 'walk' : 'sail'; save(); Snd.race = false; title(); });
 on('rk-warn', () => { const r = G.warnRick(S, rivalMenu.id); toast(r === 'moved' ? 'Two half-hitches on his spindle. He took the hint and moved the trap.' : 'You left the knot. He ignored it.', 4000); sail(); }); on('rk-cut', () => { const r = G.cutRick(S, rivalMenu.id); Snd.play('splash'); W.puff(rivalMenu.x, rivalMenu.z); toast(r === 'caught' ? 'Marine Patrol saw that. Fined $400, and people are talking.' : 'Cut loose. He’ll know it was you.', 4500, 'bad'); sail(); }); on('rk-leave', () => sail());
 addEventListener('pagehide', () => { if (mode === 'sail' || mode === 'dock') save(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && (mode === 'sail' || mode === 'dock')) save(); });
 

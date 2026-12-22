@@ -3,7 +3,7 @@
 A 3D lobster fishing and business game for the browser, set on a compressed Penobscot Bay. Vanilla JavaScript, no build step.
 
 ## What the game is
-You start a 30-day summer in Stonington with $1,500, a skiff and ten traps. Steer the boat, set and haul traps, gauge every lobster, sell in five harbors, build up the wharf, hire captains, and finish worth more than Slick Rick. The 2025 original is kept in `classic/`.
+You start a 10-day (or 30-day) summer in Stonington with $1,500, a skiff and ten traps. Steer the boat, set and haul traps, gauge every lobster, sell in five harbors, build up the wharf, hire captains, and finish worth more than Slick Rick. The 2025 original is kept in `classic/`.
 
 ## Files
 - `index.html`: all screens and HUD markup
@@ -13,6 +13,7 @@ You start a 30-day summer in Stonington with $1,500, a skiff and ten traps. Stee
 - `game/world.js`: Three.js rendering, exposes `World`. It reads the state and never changes it.
   - Buildings: `cottage`, `mansard`, `shopfront`, `chapel` and friends assemble walls, roofs, doors and windows. `k.as(n)` picks a surface (clapboard, shingle, granite, brick...) that the shader draws; `w.win` adds a window whose frame, curtains and room are also drawn by the shader
   - Night: `glow` adds a lamp. All lamps are baked once into a light map (`makeLampLight`) that every surface reads after dusk, so extra lamps cost nothing. `U.uDark` turns everything on
+  - Season length is `S.len` (`len(S)`; missing means 30). Set-piece days are in `BIG`. `weatherOn(S, day)` is the day's headline, `skyNow(S)` is the sky at this hour. Prices for upgrades go through `costOf`, never straight from the tables
 - `game/main.js`: input, driving, screens, saving, main loop. The tutorial is `LESSONS`: each step has its text, a test for when it's done, and where the guiding light stands. It runs on a practice season (`S.tut`) that is never saved
 - `game/town.js`: going ashore: walking, townsfolk, shops and the crate race, exposes `Shore`. Shop items and prices live in `sim.js` (`DAILY`, `KEEPS`, `STYLE`). To add a place, build it in `makeStonington`, call `solid` for its walls and `place` for its door, then add its screen to `draw` in `town.js`
 - `game/audio.js`: synthesized sound
@@ -21,6 +22,7 @@ You start a 30-day summer in Stonington with $1,500, a skiff and ten traps. Stee
 
 ## Testing
 - `node tests/balance.js` after changing any price, cost or catch rate
+- `node tests/storm.js` after changing weather, boats or the offshore grounds
 - `node tests/playthrough.js 1 31` and `node tests/touch.js` after changing the interface (both need Playwright)
 - `node tests/ashore.js` after changing the town, the shops or anything in `makeStonington`. It fails if a place can't be reached on foot
 - `node tests/tutorial.js` after changing controls, screens or `LESSONS`

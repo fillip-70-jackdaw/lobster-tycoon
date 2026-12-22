@@ -1,5 +1,22 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — Rough water and a 10-day summer
+
+### New Features
+- Offshore runs: every two days the lobsters crawl on one offshore ground. Traps there fill in a few hours, with bigger lobsters, until Rick arrives on the second day (`runOn` in `game/sim.js`)
+- Weather that moves in: gales and fog arrive partway through the day. The forecast gives a window; radar gives the time. The clock bar shows it
+- Taking on water: a gale offshore fills the boat. Slow down, reach the islands or dump half the catch. A swamped boat loses its catch, half the traps on deck and $250. Bigger boats and bilge pumps help, and the islands are always safe
+- A 10-day summer is the main season, with upgrades at half price and its own star levels. 30 days is still there. Each has its own best score, and the daily challenge is now 10 days
+- Big days: two storms, the lobster boat races, Fishermen's Day (Stonington pays 60% more) and a last-day bet with Rick on the biggest landing
+- A "Today" page at the wharf: forecast, where they're running, and what's coming
+
+### Improvements
+- Overnight gales now take traps mostly from open water, not from the shallows
+- Seasons saved earlier, and challenge links sent earlier, still run 30 days
+- `tests/storm.js` checks the risk and reward; `tests/balance.js` plays both lengths and has a player who chases the runs
+
+---
+
 ## 2026-12-22 — Lobster Tycoon 2: wider streets and a tutorial
 
 ### New Features
