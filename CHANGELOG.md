@@ -12,6 +12,8 @@
 - The season now ends on the Fourth of July (June 25 or June 5 to July 4) with fireworks off the town pier, lobster included
 
 ### Changes
+- The 2025 game is a button on the title screen, and stays playable at `/classic/`
+- New link preview picture
 - Prices: Stonington .9, Rockland 1.05, Bar Harbor 1.22 on ordinary days. First three star marks for a short season are now $5,000, $10,000 and $16,500
 - The last day is clear, and is called the Fourth of July. The showdown with Rick is still on
 - Petting Chowder: the fisherman kneels and strokes her back while the camera swings round to show it
