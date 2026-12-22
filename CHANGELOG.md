@@ -1,5 +1,16 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — Circles in the sky, houses in the water
+
+### Bug Fixes
+- Black circles in the sky on iPhone: the rim of each lighthouse beam raised a negative number to a power, which some graphics chips turn into "not a number". The finishing passes now also ignore such pixels
+- About two dozen Stonington houses stood in the bay at the edges of town, where the mapped land runs out. They are gone, and houses in the other harbors need dry, fairly level ground
+- Gulls no longer fill the screen when they fly past the camera
+- White dots near the boat are smaller and fade out up close
+- The skiff's name is on its sides, where the outboard doesn't hide it
+
+---
+
 ## 2026-12-22 — Grass, people, light and reflections
 
 ### Session Summary

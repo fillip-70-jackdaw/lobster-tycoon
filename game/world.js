@@ -176,7 +176,7 @@ function makeSea() {
     c+=uShal*uLight*max(0.,w.y)*.13+uSunC*uShal*max(0.,w.y+.25)*pow(max(dot(-e,uSun),0.),3.)*.35;
     float f=.03+.97*pow(1.-max(dot(N,e),0.),5.);vec3 rf=reflect(-e,N);rf.y=abs(rf.y);vec3 s=mix(uHor,uTop,.22+.78*pow(smoothstep(0.,.6,rf.y),.5));
     if(uRefOn>.01){vec4 rp=uRefM*vec4(w.x,0.,w.z,1.);vec2 ru=rp.xy/rp.w+vec2(N.x*.11,N.z*.2-.004)*(.12+.88*far);vec2 rd=vec2(.0012,.006+.012*far);vec4 rc=(texture2D(uRef,clamp(ru,.002,.998))*2.+texture2D(uRef,clamp(ru+rd,.002,.998))+texture2D(uRef,clamp(ru-rd,.002,.998)))*.25;rc.a=min(rc.a,1.);rc.rgb/=max(rc.a,.05);s=mix(s,min(rc.rgb,vec3(4.)),rc.a*uRefOn);f=mix(f,min(1.,f*1.35+.2),rc.a*uRefOn);}c=mix(c,s,f*.82);float sp=max(dot(normalize(uSun),rf),0.);c+=uSunC*(pow(sp,260.)*2.6+pow(sp,28.)*.13);
-    vec2 gc=w.xz*2.6,gi=floor(gc);float gl=hs(gi+floor(uT*3.+hs(gi)*9.));c+=uSunC*step(.965,gl)*smoothstep(.3,.02,length(fract(gc)-.5))*pow(sp,10.)*2.4*smoothstep(170.,20.,L);
+    vec2 gc=w.xz*2.6,gi=floor(gc);float gl=hs(gi+floor(uT*3.+hs(gi)*9.));c+=uSunC*step(.965,gl)*smoothstep(.16,.02,length((fract(gc)-.5)*vec2(1.,1.8)))*pow(sp,26.)*2.*smoothstep(170.,40.,L)*smoothstep(12.,34.,L);
     vec2 bd=w.xz-uBoat.xy;bd=vec2(bd.x*cos(uBoat.z)-bd.y*sin(uBoat.z),bd.x*sin(uBoat.z)+bd.y*cos(uBoat.z))/vec2(uBoat.w*.27,uBoat.w*.6);bd+=r*.5;c*=1.-.55*(1.-smoothstep(.55,1.35,length(bd)));
     float nz=fb(w.xz*.32+uT*.12),lap=sin(d*2.6-uT*1.3+nz*5.),web=1.-abs(ns(w.xz*.9+uT*.2)*2.-1.);web*=1.-abs(ns(w.xz*1.15-uT*.17+5.)*2.-1.);
     float fm=(1.-smoothstep(0.,2.7,d))*smoothstep(-.1,.75,lap*.5+nz)+(1.-smoothstep(-.2,.55,d));
@@ -406,6 +406,7 @@ function makeStonington() {
   // everything else on the map keeps its real footprint
   const PAL = ['#f7f3ea', '#f7f3ea', '#f7f3ea', '#f2ede2', '#ece6d8', '#9b9184', '#8f8a80', '#a63d33', '#d9c489', '#8fa3a8', '#6f8069'], RF = ['#54565a', '#5d5550', '#454c55', '#6b5348'];
   for (const [x, z, a, b, t, n] of HB.buildings) {
+    if ((x < -60 || x > 120) && [-4.5, 0, 4.5].some(u => [-4.5, 0, 4.5].some(v => base(x + u, z + v) < .3))) continue; // the edges of town, where the mapped land runs out into the bay
     if (z > 28 && x > -18 && x < 68 || lots.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + 1)) continue; const long = a > b, W = Math.max(3.6, Math.min(a, b) * 1.15), D = Math.max(4.6, Math.max(a, b) * 1.1), f = long ? -t + Math.PI / 2 : -t, ferry = /Ferry/.test(n), sm = ferry ? .72 : 1;
     at(x, z, Math.cos(f) < 0 ? f + Math.PI : f); const shore = z > 30 || ferry; cottage(k, w, W * sm, D * sm, ferry ? 4.4 : shore ? 3.2 : W > 6 ? 4.6 : 3.2 + (r() < .45 ? 2 : 0), ferry ? '#e8e6dd' : shore ? ['#a2978a', '#a63d33', '#8c8478'][Math.floor(r() * 3)] : PAL[Math.floor(r() * PAL.length)], RF[Math.floor(r() * 4)], { pitch: Math.min(.5, 3.6 / W), plain: shore, kind: shore && !ferry ? 2 : 0 }); r(); lot(x, z, Math.hypot(W, D) / 2 + .5);
   }
@@ -475,9 +476,9 @@ function makeStonington() {
   }
   { // Crotch Island: stepped quarry walls, waste-rock piles, a derrick and the stone wharf
     const i = G.NAMED.find(q => q.n === 'Crotch Island'), y = Math.max(2, G.height(i.x, i.z)), c = ['#d6b3a3', '#c9a594', '#dcc0b1', '#bfa092'];
-    k.box(24, 3, 20, '#cbb0a2', i.x, y - 1.3, i.z); for (let q = 0; q < 4; q++) { const H = 1.9 * (q + 1); k.box(22 - q * 2.5, H, 4, c[q], i.x - 1 - q * 1.2, y + H / 2, i.z - 1.5 - q * 2.6).box(3.4, H, 15 - q * 2, c[(q + 1) % 4], i.x - 4.5 - q * 2.6, y + H / 2, i.z + 2 - q * 1.5); }
+    k.as(8).box(24, 3, 20, '#cbb0a2', i.x, y - 1.3, i.z); for (let q = 0; q < 4; q++) { const H = 1.9 * (q + 1); k.box(22 - q * 2.5, H, 4, c[q], i.x - 1 - q * 1.2, y + H / 2, i.z - 1.5 - q * 2.6).box(3.4, H, 15 - q * 2, c[(q + 1) % 4], i.x - 4.5 - q * 2.6, y + H / 2, i.z + 2 - q * 1.5); }
     for (let q = 0; q < 70; q++) { const a = r() * 6.28, d = 5 * Math.sqrt(r()), s = .7 + r() * 1.5; k.box(s * 1.5, s, s, c[q % 4], i.x + 11 + Math.cos(a) * d, y - .4 + (5 - d) * .75 * r(), i.z + 6 + Math.sin(a) * d * .8, r() * 3, r(), r() * .6); } for (let q = 0; q < 12; q++) k.box(2.6, 1.3, 1.5, c[q % 4], i.x - 3 + (q % 4) * 3, y + .9 + Math.floor(q / 8) * 1.3, i.z + 5.5 + (Math.floor(q / 4) % 2) * 2.4, r() * .1);
-    const bar = (a, b, t, col) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), g = new T.CylinderGeometry(t, t, d.length(), 5); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize())); k.add(g, col, ...A.add(B).multiplyScalar(.5).toArray()); };
+    k.as(0); const bar = (a, b, t, col) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), g = new T.CylinderGeometry(t, t, d.length(), 5); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize())); k.add(g, col, ...A.add(B).multiplyScalar(.5).toArray()); };
     const m = [i.x + 4, y, i.z + 2], top = [m[0], y + 17, m[2]]; bar(m, top, .24, '#6d5a47'); bar([m[0], y + 1.4, m[2]], [m[0] + 11, y + 12.5, m[2] + 7], .19, '#6d5a47'); bar(top, [m[0] + 11, y + 12.5, m[2] + 7], .05, '#33383d'); bar([m[0] + 11, y + 12.5, m[2] + 7], [m[0] + 11, y + 5, m[2] + 7], .05, '#33383d'); k.box(2.4, 1.3, 1.5, c[0], m[0] + 11, y + 4.4, m[2] + 7); for (const [a, b] of [[-14, 6], [-8, -13], [9, -12], [14, 1]]) bar(top, [m[0] + a, y + .3, m[2] + b], .04, '#4a4f52');
     k.box(3.4, 2, 5, '#e0a52b', i.x + 1, y + 1.2, i.z + 10.5).box(1.8, 1.6, 1.8, '#e0a52b', i.x + 1, y + 2.8, i.z + 9.6);
   }
@@ -503,16 +504,17 @@ function swing(wind) { // boats ride to their moorings
   for (const m of moored) { m.userData.boats.forEach((b, n) => { const i = b.k, x = b.x, z = b.z, a = b.a + Math.sin(time * .11 + i) * .22; dummy.position.set(x, wave(x, z) * .8 - .05, z); dummy.rotation.set(Math.sin(time * 1.1 + i * 2) * .03, a, Math.sin(time * .9 + i) * .05); dummy.scale.setScalar(.84 + (i * 5 % 4) * .06); dummy.updateMatrix(); m.setMatrixAt(n, dummy.matrix); }); m.instanceMatrix.needsUpdate = true; }
 }
 
+const firm = (x, z, d, h) => { let lo = 99, hi = -99; for (let a = 0; a < 6.2; a += .785) { const q = G.height(x + Math.cos(a) * d, z + Math.sin(a) * d); lo = Math.min(lo, q); hi = Math.max(hi, q); } return lo > 1 && h - lo < 2.6 && hi - h < 2.4; }; // dry, and level enough for a foundation
 function makeTowns() {
   for (const p of Object.values(G.PORTS)) {
     const k = new Kit(), w = new Kit(1), r = rng(G.hash(p.id)), [dx, dz] = p.dir, spots = []; const at = (al, si) => [p.sx + dx * al - dz * si, p.sz + dz * al + dx * si], ry = Math.atan2(dx, dz);
     for (let i = 0; i < 4000 && spots.length < p.houses; i++) {
       const row = Math.floor(r() * 7), al = -16 - row * 13 - r() * 3, si = (r() - .5) * 190; const [x, z] = at(al, si), h = G.height(x, z);
-      if (h < 1.6 || h > 24 || Math.abs(si) < 5 || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 10.5)) continue;
+      if (h < 1.6 || h > 24 || Math.abs(si) < 5 || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 10.5) || !firm(x, z, 5, h)) continue;
       spots.push([x, z]); house(k, w, x, h, z, ry + (r() - .5) * .3, r, row === 0 && r() < .5);
     }
     if (p.houses) { // church
-      const [x, z] = at(-62, 14), h = Math.max(2, G.height(x, z)); k.m = new T.Matrix4().makeRotationY(ry).setPosition(x, h, z);
+      let x, z, h; [x, z] = at(-62, 14); h = Math.max(2, G.height(x, z)); { let bd = 1e9; for (let al = -30; al > -90; al -= 4) for (let si = -60; si <= 60; si += 4) { const q = at(al, si), y = G.height(...q), d = Math.hypot(al + 62, si - 14); if (d < bd && y > 1.6 && y < 13 && firm(q[0], q[1], 8, y) && !spots.some(o => Math.hypot(o[0] - q[0], o[1] - q[1]) < 12)) { bd = d; [x, z] = q; h = y; } } } k.m = new T.Matrix4().makeRotationY(ry).setPosition(x, h, z);
       w.m = k.m; chapel(k, w, 8, 13, 6, 7, '#4c5156'); k.m = w.m = null;
     }
     pier(k, p, r); if (p.houses) { for (const s of [-24, 22, 38]) { const [x, z] = at(-3, s); k.m = new T.Matrix4().makeRotationY(ry).setPosition(x, 2.2, z); w.m = k.m; const c = ['#9b9184', '#a63d33', '#8c8478'][(s + 24) % 3], q = rng(s + 99); walls(k, 9, 7, 5, c, 2); gable(k, 9, 7, 5, 3, c, 2, '#5a5550'); k.box(2.8, 3.2, .1, TRIM, 0, 1.6, 3.54).as(5).box(2.5, 3, .12, '#5d4a3a', 0, 1.5, 3.6).as(0); for (const e of [-3, 3]) sash(k, w, e, 2, 3.5, 0, .9, 1.3, q); sash(k, w, 0, 5.9, 3.5, 0, .9, 1.2, q); k.m = w.m = null; } }
@@ -615,7 +617,8 @@ function boatModel(kind, stripe, coat, mine, name) {
     k.cyl(.34, .34, .2, 10, '#8c9298', hw / 2 + .35, d + 1.5, z - .5, 0, Math.PI / 2).box(.12, 1.3, .12, '#8c9298', hw / 2 + .2, d + .9, z - .5); if (!mine && coat) crew(.35, d, z - hl / 2 + .55); { const e = z - hl / 2 - 1.1, c = ['#f05a28', '#f3ead2']; k.box(.12, 1.9 * s, .12, '#8c9298', -hw / 2 - .1, d + 1, e + .5).box(.9, .12, .12, '#8c9298', -hw / 2 - .5, d + 1.95 * s, e + .5).cyl(.4, .36, 1, 10, '#3b6fa0', hw / 2 - .1, d + .5, e).cyl(.36, .36, .06, 10, '#8a5a3c', hw / 2 - .1, d + 1.02, e).cyl(.42, .42, .14, 12, '#d9c48a', .1, d + .1, -L / 2 + 1.1); for (let i = 0; i < 5; i++) k.cyl(.17, .13, .42, 7, c[i % 2], -hw / 2 + .3 + i * hw * .2, d + hh + .36, z - hl * .25); for (const q of [-1, 1]) for (let i = 0; i < 3; i++) k.cyl(.17, .17, .6, 7, '#f3ead2', q * 1.86 * s, .55 * s, -2.6 * s + i * 1.7 * s); for (const q of [-1, 1]) w.cyl(.16, .16, .06, 8, '#fff', q * hw * .4, d + .98 * s, z + hl / 2 + 1.4 * s, 0, Math.PI / 2); } if (kind === 2) k.box(2, .5, 1, '#b08c5c', 0, d + .25, z - hl / 2 - 3.4);
     info = { L, deck: d, stern: -L / 2 + 1.3, top: d + hh + 3.2 * s, lamp: d + hh + 3.2 * s, side: 1.95 * s, rail: 1.16 * s, helm: [.35, d, z - hl / 2 + .55], work: [-hw / 2 - .05, d, z - hl / 2 - 2.1], block: [-hw / 2 - .85, d + 1.85 * s, z - hl / 2 - .6] };
   }
-  rig(k, kind, L, info); if (man_.p.length) g.add(man_.mesh()); if (name) { const s = kind === 2 ? 1.24 : 1, t = lettering(name, kind ? 2.7 * s : 1.5, kind ? .75 * s : .42); t.position.set(0, kind ? .66 * s : .47, -L / 2 - .03); t.rotation.y = Math.PI; g.add(t); if (kind) for (const e of [-1, 1]) { const q = lettering(name, 1.7 * s, .42 * s, 1); q.position.set(e * 1.62 * s, 1.02 * s, L * .3); q.rotation.set(0, e * (Math.PI / 2 - .3), 0, 'YXZ'); g.add(q); } }
+  rig(k, kind, L, info); if (man_.p.length) g.add(man_.mesh()); if (name && !kind) for (const e of [-1, 1]) { const q = lettering(name, 1.5, .3, 1); q.position.set(e * 1.255, .62, .5); q.rotation.y = e * Math.PI / 2; g.add(q); } // the outboard hides a skiff's transom
+  if (name && kind) { const s = kind === 2 ? 1.24 : 1, t = lettering(name, kind ? 2.7 * s : 1.5, kind ? .75 * s : .42); t.position.set(0, kind ? .66 * s : .47, -L / 2 - .03); t.rotation.y = Math.PI; g.add(t); if (kind) for (const e of [-1, 1]) { const q = lettering(name, 1.7 * s, .42 * s, 1); q.position.set(e * 1.62 * s, 1.02 * s, L * .3); q.rotation.set(0, e * (Math.PI / 2 - .3), 0, 'YXZ'); g.add(q); } }
   const body = k.mesh(); g.add(body); if (w.p.length) g.add(w.mesh(GLASS, false));
   const side = new T.Mesh(new T.SphereGeometry(.12, 6, 5), GLOW); side.position.set(0, info.top || 3, kind ? .35 : -3.2); if (kind) g.add(side); const man = mine && captain(coat, mine); if (man) g.add(man.g); scene.add(g); return { g, info, kind, man };
 }
@@ -662,7 +665,7 @@ function makeLights() {
     const k = new Kit(), g = new T.Group(); if (sq) k.box(3, 11, 3, '#f7f3ea', 0, 4.4, 0).box(3.6, .3, 3.6, '#22272b', 0, 9.8, 0).cyl(1.2, 1.2, .3, 8, '#22272b', 0, 11.6, 0).add(new T.ConeGeometry(1.4, 1.2, 8), '#22272b', 0, 12.3, 0).box(4, 3, 3, '#f7f3ea', 3.4, 1.2, 0).box(5.4, 5, 4.6, '#f7f3ea', 7.8, 2, 0).roof(5.4, 2.6, 6, '#3b4045', 7.8, 4.5, 0, Math.PI / 2); // Deer Island Thorofare Light: square, brick, white
     else k.cyl(1.5, 2.2, 10, 10, '#f7f3ea', 0, 4.4, 0).cyl(2.1, 2.1, .4, 10, '#33383d', 0, 9.6, 0).cyl(1.1, 1.1, .3, 10, '#33383d', 0, 11.6, 0).add(new T.ConeGeometry(1.5, 1.5, 10), '#a63d33', 0, 12.4, 0).box(5, 3.4, 4, '#f7f3ea', 4.4, 1.2, 0).roof(5.6, 2, 4.6, '#a63d33', 4.4, 2.9, 0);
     const l = new T.Mesh(new T.CylinderGeometry(.75, .75, 1.6, 8), GLOW); l.position.y = 10.6; const cone = new T.ConeGeometry(9, 130, 16, 1, true); cone.translate(0, -65, 0); cone.rotateX(-Math.PI / 2);
-    const bm = new T.Mesh(cone, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { o: { value: 0 } }, vertexShader: 'varying float d;void main(){d=length(position)/130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float d;uniform float o;void main(){gl_FragColor=vec4(1.,.88,.62,o*pow(1.-d,1.8));}' })); bm.position.y = 10.6; bm.renderOrder = 3;
+    const bm = new T.Mesh(cone, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { o: { value: 0 } }, vertexShader: 'varying float d;void main(){d=length(position)/130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float d;uniform float o;void main(){gl_FragColor=vec4(1.,.88,.62,o*pow(max(0.,1.-d),1.8));}' })); bm.position.y = 10.6; bm.renderOrder = 3;
     g.add(k.mesh(), l, bm); g.position.set(...best); scene.add(g); beams.push(bm);
   }
 }
@@ -673,7 +676,7 @@ function makeCritters() {
 }
 let pod = { t: 12, x: 0, z: 0, a: 0 };
 function critters(dt, cx, cz, hauling) {
-  gulls.forEach((g, i) => { const near = i < 9, x = near ? cx : 60, z = near ? cz : -112, r = near && hauling ? g.r * .5 : g.r; g.p += dt * g.s; const px = x + Math.cos(g.p) * r, pz = z + Math.sin(g.p) * r; const k = 1 - Math.exp(-dt * .9), P = g.g.position; if (Math.hypot(P.x - x, P.z - z) > 200) P.set(px, g.h, pz); P.x = lerp(P.x, px, k); P.z = lerp(P.z, pz, k); P.y = Math.max(G.height(P.x, P.z) + 5, (near && hauling ? g.h * .6 : g.h) + Math.sin(time * .6 + i) * 1.6); g.g.rotation.y = -g.p; g.g.rotation.z = -.25; const f = Math.sin(time * 7 + i * 2) * (Math.sin(time * .5 + i) > -.1 ? .5 : .08); g.w[0].rotation.z = -f; g.w[1].rotation.z = f; });
+  gulls.forEach((g, i) => { const near = i < 9, x = near ? cx : 60, z = near ? cz : -112, r = near && hauling ? g.r * .5 : g.r; g.p += dt * g.s; const px = x + Math.cos(g.p) * r, pz = z + Math.sin(g.p) * r; const k = 1 - Math.exp(-dt * .9), P = g.g.position; if (Math.hypot(P.x - x, P.z - z) > 200) P.set(px, g.h, pz); P.x = lerp(P.x, px, k); P.z = lerp(P.z, pz, k); P.y = Math.max(G.height(P.x, P.z) + 5, (near && hauling ? g.h * .6 : g.h) + Math.sin(time * .6 + i) * 1.6); g.g.rotation.y = -g.p; g.g.rotation.z = -.25; g.g.visible = P.distanceToSquared(cam.position) > 90; const f = Math.sin(time * 7 + i * 2) * (Math.sin(time * .5 + i) > -.1 ? .5 : .08); g.w[0].rotation.z = -f; g.w[1].rotation.z = f; });
   pod.t -= dt; if (pod.t < -14) { pod.t = 22 + Math.random() * 40; porpoises.forEach(p => p.visible = false); } if (pod.t < 0 && !pod.on) { const a = Math.random() * 6.28; pod.x = cx + Math.cos(a) * 45; pod.z = cz + Math.sin(a) * 45; pod.a = a + 2; pod.on = G.depth(pod.x, pod.z) > 9; if (!pod.on) pod.t = 4; } if (pod.t > 0) pod.on = false;
   if (pod.on) { pod.x += Math.sin(pod.a) * 9 * dt; pod.z += Math.cos(pod.a) * 9 * dt; porpoises.forEach((p, i) => { const f = time * 2.1 - i * 1.1, x = pod.x + i * 2.6, z = pod.z - i * 2.2, y = Math.sin(f) * 1.35 - .75; p.visible = true; p.position.set(x, wave(x, z) + y, z); p.rotation.set(-Math.cos(f) * .75, pod.a, 0, 'YXZ'); if (Math.abs(y) < .12) puff(x, .2, z, 2, .5, 1.2); }); }
 }
