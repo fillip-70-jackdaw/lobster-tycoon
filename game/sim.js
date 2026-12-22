@@ -34,25 +34,39 @@ function vnoise(x, z) {
 }
 function fbm(x, z, o) { let s = 0, a = .5, t = 0; for (let i = 0; i < (o || 4); i++) { s += a * vnoise(x, z); t += a; a *= .5; x = x * 2.03 + 17.1; z = z * 2.03 - 9.7; } return s / t; }
 
+const HARBOR = typeof module !== 'undefined' && typeof require === 'function' ? require('./harbor.js') : root.HARBOR;
+const HX = 35, HZ = -156; // where the real harbor's origin sits in the bay
 const ISLES = [
   // x, z, rx, rz, height
   [-850, -140, 300, 560, 24], [-150, -740, 760, 250, 22],          // the mainland
-  [60, -270, 135, 165, 20],                                        // Deer Isle
+  [62, -290, 185, 160, 13],                                       // Deer Isle
   [165, 185, 52, 92, 48],                                          // Isle au Haut
   [-265, 130, 125, 88, 20], [-285, -45, 100, 38, 14],              // Vinalhaven, North Haven
   [600, -350, 190, 185, 26],                                       // Mount Desert Island
   [395, 70, 72, 52, 18],                                           // Swan's Island
   [-120, 460, 48, 30, 14], [-62, 515, 16, 12, 8],                  // Matinicus and its rock
 ];
-{ // small spruce-topped islets, thickest in Merchant Row
-  const r = rng(90210);
-  for (let i = 0; i < 13; i++) ISLES.push([-10 + r() * 270, -45 + r() * 125, 9 + r() * 15, 7 + r() * 12, 7 + r() * 8]);
-  for (let i = 0; i < 24; i++) ISLES.push([-450 + r() * 1150, -120 + r() * 620, 6 + r() * 17, 6 + r() * 14, 5 + r() * 9]);
+{ // small spruce-topped islets out in the bay; Merchant Row has its real islands
+  const r = rng(90210); for (let i = 0; i < 65; i++) r();
+  for (let i = 0; i < 24; i++) { const q = [-450 + r() * 1150, -120 + r() * 620, 6 + r() * 17, 6 + r() * 14, 5 + r() * 9]; if (q[0] < -150 || q[0] > 300 || q[1] > 125) ISLES.push(q); }
 }
+const NAMED = HARBOR.isles.map(i => ({ ...i, x: i.x + HX, z: i.z + HZ }));
+// Signed distance to an island's real outline, positive inside.
+function outline(i, x, z) {
+  const c = Math.hypot(x - i.x, z - i.z); if (c > i.r * 2 + 45) return i.r - c;
+  const px = x - i.x, pz = z - i.z, P = i.p; let d = 1e9, inn = false;
+  for (let k = 0, j = P.length - 1; k < P.length; j = k++) {
+    const [ax, az] = P[j], [bx, bz] = P[k], ex = bx - ax, ez = bz - az, t = clamp(((px - ax) * ex + (pz - az) * ez) / (ex * ex + ez * ez || 1), 0, 1);
+    d = Math.min(d, Math.hypot(px - ax - ex * t, pz - az - ez * t)); if ((az > pz) !== (bz > pz) && px < ex * (pz - az) / ez + ax) inn = !inn;
+  }
+  return inn ? d : -d;
+}
+// Lobster boats on their moorings, either side of the channel
+const MOORED = [[-88, 66], [-76, 80], [-62, 70], [-48, 84], [-36, 68], [-92, 90], [-66, 96], [-30, 96], [-20, 80], [82, 86], [97, 80], [110, 94], [126, 74], [92, 100]].map(([x, z], i) => ({ x: x + HX, z: z + HZ, a: 2.7 + (i * 7 % 5) * .13, k: i }));
 const HILLS = [[-650, -350, 110, 75], [-690, -230, 80, 52], [585, -365, 85, 98], [500, -330, 60, 62], [690, -390, 60, 55], [165, 175, 40, 26]];
 
 const PORTS = {
-  stonington: { id: 'stonington', name: 'Stonington', x: 55, z: -140, dir: [0, 1], blurb: 'Home. The biggest lobster landing in Maine, and the lowest prices.', price: .86, cap: 260, houses: 34 },
+  stonington: { id: 'stonington', name: 'Stonington', x: 55, z: -140, sx: 55, sz: -108, dir: [0, 1], blurb: 'Home. The biggest lobster landing in Maine, and the lowest prices.', price: .86, cap: 260, houses: 0 },
   rockland: { id: 'rockland', name: 'Rockland', x: -590, z: 110, dir: [1, 0], blurb: 'A working harbor that takes volume.', price: 1.0, cap: 620, houses: 44 },
   camden: { id: 'camden', name: 'Camden', x: -590, z: -210, dir: [1, 0], blurb: 'Schooners, inns, and chefs who want Selects.', price: 1.17, cap: 260, houses: 38 },
   barharbor: { id: 'barharbor', name: 'Bar Harbor', x: 575, z: -200, dir: [0, 1], blurb: 'Cruise ships and summer money. The best prices on the coast.', price: 1.32, cap: 330, houses: 46 },
@@ -77,6 +91,7 @@ function rawHeight(x, z) {
     const sd = (1 - Math.hypot((x - cx) / rx, (z - cz) / rz)) * m + n * Math.min(70, m * 1.2) + n2 * Math.min(22, m * .8);
     if (sd > best) { best = sd; bh = h; }
   }
+  for (const i of NAMED) { const o = outline(i, x, z), sd = (o < 0 ? o * 2 : o) + n2 * 2.4; if (sd > best) { best = sd; bh = i.h; } }
   if (best > 0) {
     let h = bh * (1 - Math.exp(-best / (bh * 1.5))) * (.8 + n * 1.3);
     for (const [cx, cz, r, hh] of HILLS) h += hh * Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (r * r)) * (.85 + n * 1.2) * smooth(4, 40, best);
@@ -88,11 +103,19 @@ function rawHeight(x, z) {
   return Math.min(-.15 + best * .06, -(floor + ridge) * k);
 }
 const H = new Float32Array(NX * NZ);
+// Real terrain around Stonington: positive cells are decimeters of hill, negative are distance offshore.
+function townHeight(x, z, wild) {
+  const Q = HARBOR, lx = x - HX - Q.x0, lz = z - HZ - Q.z0, w = (Q.nx - 1) * 4, d = (Q.nz - 1) * 4; if (lx < 0 || lz < 0 || lx > w || lz > d) return wild;
+  const i = Math.min(lx / 4 | 0, Q.nx - 2), j = Math.min(lz / 4 | 0, Q.nz - 2), u = lx / 4 - i, v = lz / 4 - j, k = j * Q.nx + i, f = q => { const h = Q.h[q] / 10; return h > 0 ? h : -Math.min(9, .4 - h * .42); };
+  const t = lerp(lerp(f(k), f(k + 1), u), lerp(f(k + Q.nx), f(k + Q.nx + 1), u), v);
+  return lerp(wild, t, smooth(0, 34, Math.min(lx, w - lx, lz)) * smooth(0, 14, d - lz));
+}
 (function build() {
   const at = (i, j) => H[j * NX + i];
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) H[j * NX + i] = rawHeight(W.x0 + i * W.step, W.z0 + j * W.step);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = W.x0 + i * W.step, z = W.z0 + j * W.step; H[j * NX + i] = townHeight(x, z, rawHeight(x, z)); }
   for (const p of Object.values(PORTS)) {
     // walk from the town to the shore; that's where the wharf goes
+    if (p.sx) { p.dock = { x: p.sx, z: p.sz + 30 }; continue; }
     let x = p.x, z = p.z, n = 0;
     while (rawHeight(x, z) > .3 && n++ < 400) { x += p.dir[0]; z += p.dir[1]; }
     p.sx = x; p.sz = z;
@@ -104,9 +127,9 @@ const H = new Float32Array(NX * NZ);
     for (const p of Object.values(PORTS)) {
       const dx = x - p.sx, dz = z - p.sz;
       if (Math.abs(dx) > 130 || Math.abs(dz) > 130) continue;
-      const along = dx * p.dir[0] + dz * p.dir[1], side = Math.abs(dx * p.dir[1] - dz * p.dir[0]);
+      const along = dx * p.dir[0] + dz * p.dir[1], side = Math.abs(dx * p.dir[1] - dz * p.dir[0]) + (p.houses ? 0 : 12);
       if (along > 0) { const k = (1 - smooth(28, 60, side)) * (1 - smooth(60, 115, along)); h = lerp(h, Math.min(h, -Math.min(12, 1 + along * .7)), k); }
-      else { const k = (1 - smooth(40, 75, side)) * (1 - smooth(25, 95, -along)); h = lerp(h, 2.4 + Math.min(10, -along * .09), k); }
+      else if (p.houses) { const k = (1 - smooth(40, 75, side)) * (1 - smooth(25, 95, -along)); h = lerp(h, 2.4 + Math.min(10, -along * .09), k); }
     }
     H[j * NX + i] = h;
   }
@@ -117,6 +140,9 @@ function height(x, z) {
   return lerp(lerp(H[k], H[k + 1], u), lerp(H[k + NX], H[k + NX + 1], u), v);
 }
 const depth = (x, z) => -height(x, z);
+// The nearest named island, for the chart plotter
+const islandNear = (x, z) => { let b = null, bd = 15; for (const i of NAMED) { const d = -outline(i, x, z); if (d < bd) { bd = d; b = i; } } return b; };
+const mooredHit = (x, z, r) => MOORED.some(b => Math.hypot(b.x - x, b.z - z) < r);
 const groundAt = (x, z) => { let b = null, bd = 1e9; for (const g of GROUNDS) { const d = Math.hypot(x - g.x, z - g.z) / g.r; if (d < 1 && d < bd) { bd = d; b = g; } } return b; };
 
 // ---------- Rules and prices ----------
@@ -202,7 +228,7 @@ function newGame(opt) {
   const r = rng(hash(seed, 'start')); let n = 0;
   for (let i = 0; i < 4000 && n < 5; i++) {
     const x = 5 + r() * 130, z = PORTS.stonington.dock.z + 22 + r() * 55;
-    if (depth(x, z) > 5 && !S.traps.some(t => Math.hypot(t.x - x, t.z - z) < 20)) { S.traps.push({ id: S.nextId++, x, z, day: -1, hour: 6 }); n++; }
+    if (depth(x, z) > 5 && !mooredHit(x, z, 12) && !S.traps.some(t => Math.hypot(t.x - x, t.z - z) < 20)) { S.traps.push({ id: S.nextId++, x, z, day: -1, hour: 6 }); n++; }
   }
   for (const [g, c] of [['jericho', 7], ['frenchman', 7], ['merchant', 5], ['hurricane', 5]]) rickSet(S, g, c, r);
   S.orders = makeOrders(S);
@@ -331,7 +357,7 @@ function rushStart(S, o) {
 function rushTick(S, dt) {
   const u = S.rush, k = u.rick, b = S.boat, wx = WEATHER[weatherOn(S.seed, S.day)].speed; u.t += dt; u.fresh = Math.max(.3, u.fresh - dt * .0075);
   u.look -= dt; if (u.look <= 0) { u.look = .7; const d = PORTS[u.port].dock, pts = path(b.x, b.z, d.x, d.z); if (pts) { u.you = along(pts); u.guide = pts.slice(1).find((p, i, l) => dist(p, b) > 22 || i === l.length - 1) || d; } }
-  const lead = k.left - u.you, want = HULLS[S.hull].speed * (S.gear.radar ? Math.max(wx, .92) : wx) * (1.02 + Math.min(.05, (S.stats.races || 0) * .006) + clamp(lead / 420, -.16, .09)); k.v = lerp(k.v, u.t < 1.2 ? 0 : want, 1 - Math.exp(-dt * 1.1));
+  const lead = k.left - u.you, want = HULLS[S.hull].speed * (S.gear.radar ? Math.max(wx, .92) : wx) * (.97 + Math.min(.05, (S.stats.races || 0) * .006) + clamp(lead / 420, -.16, .09)); k.v = lerp(k.v, u.t < 1.2 ? 0 : want, 1 - Math.exp(-dt * 1.1));
   let go = k.v * dt;
   while (go > 0 && k.pts.length) { const t = k.pts[0], d = dist(k, t); if (d < .01) { k.pts.shift(); continue; } const m = Math.min(d, go), a = Math.atan2(t.x - k.x, t.z - k.z); k.x += (t.x - k.x) / d * m; k.z += (t.z - k.z) / d * m; k.left -= m; go -= m; const da = ((a - k.a + 9.42478) % 6.28319) - 3.14159; k.a += clamp(da, -2.2 * dt, 2.2 * dt); if (m === d) k.pts.shift(); }
   return k.pts.length && k.left > 20 ? '' : 'lost';
@@ -511,7 +537,7 @@ function resolveEvent(S, id, i) { const o = EVENTS.find(e => e.id === id).a[i]; 
 const PS = 10, PX = W.w / PS, PZ = W.d / PS; let NAV = null;
 function nav() {
   if (NAV) return NAV; NAV = new Float32Array(PX * PZ);
-  for (let j = 0; j < PZ; j++) for (let i = 0; i < PX; i++) { let m = 99; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) m = Math.min(m, depth(W.x0 + (i + .5 + a * .9) * PS, W.z0 + (j + .5 + b * .9) * PS)); NAV[j * PX + i] = m < 1.6 ? 0 : m < 4 ? 3 : 1; }
+  for (let j = 0; j < PZ; j++) for (let i = 0; i < PX; i++) { let m = 99; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) m = Math.min(m, depth(W.x0 + (i + .5 + a * .9) * PS, W.z0 + (j + .5 + b * .9) * PS)); for (const b of MOORED) if (Math.hypot(W.x0 + (i + .5) * PS - b.x, W.z0 + (j + .5) * PS - b.z) < 9.5) m = 0; NAV[j * PX + i] = m < 1.6 ? 0 : m < 4 ? 3 : 1; }
   return NAV;
 }
 // Only water you can actually sail to from home; tidal pockets inside the ledges are dropped.
@@ -542,6 +568,12 @@ function path(x0, z0, x1, z1) {
   return out;
 }
 
-const Sim = { rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, SEASON, DAWN, DUSK, STARS, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path };
+// Seasons saved before the harbor was redrawn may have gear on what is now land
+function settle(S) {
+  const wet = p => { for (let r = 0; r < 160; r += 4) for (let a = 0; a < 6.28; a += .5) { const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (depth(x, z) > 4 && !mooredHit(x, z, 9)) { p.x = x; p.z = z; return; } } };
+  for (const p of [S.boat, ...S.traps, ...S.rick.traps]) if (depth(p.x, p.z) < 2.5 || mooredHit(p.x, p.z, 5)) wet(p);
+  return S;
+}
+const Sim = { rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, HARBOR, HX, HZ, NAMED, MOORED, islandNear, mooredHit, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, SEASON, DAWN, DUSK, STARS, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path, settle };
 if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

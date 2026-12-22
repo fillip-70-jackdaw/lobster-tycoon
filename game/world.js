@@ -76,7 +76,7 @@ function init(canvas) {
   U = { uT: { value: 0 }, uSea: { value: .5 }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: C('#fff') }, uTop: { value: C('#37a') }, uHor: { value: C('#bde') }, uFog: { value: .001 }, uNight: { value: 0 }, uCloud: { value: .3 }, uDepth: { value: depthTexture() }, uHeat: { value: null }, uHeatOn: { value: 0 }, uLight: { value: 1 }, uMist: { value: 0 }, uBoat: { value: new T.Vector4(0, 0, 0, 6) }, uDeep: { value: C('#0b4a68') }, uShal: { value: C('#3fbfae') } };
   heatTex = new T.DataTexture(new Uint8Array(160 * 120 * 4), 160, 120); heatTex.magFilter = heatTex.minFilter = T.LinearFilter; U.uHeat.value = heatTex;
   airy(MAT); airy(GLASS);
-  makeSky(); makeSea(); makeLand(); makeTrees(); makeTowns(); makeLights(); makeCritters(); makeFx(); makeHaul();
+  makeSky(); makeSea(); makeLand(); makeStonington(); makeTowns(); makeTrees(); makeLights(); makeCritters(); makeFx(); makeHaul();
   boat = null; resize(); addEventListener('resize', resize);
 }
 function resize() {
@@ -164,17 +164,17 @@ function makeLand() {
     const m = new T.Mesh(g, mat); m.receiveShadow = true; m.castShadow = top > 4; scene.add(m);
   }
 }
-const inTown = (x, z, r) => Object.values(G.PORTS).some(p => Math.hypot(x - p.sx, z - p.sz) < r);
+const inTown = (x, z, r) => Object.values(G.PORTS).some(p => p.houses && Math.hypot(x - p.sx, z - p.sz) < r);
 function makeTrees() {
-  const pine = new Kit(); pine.cyl(.14, .24, 1.6, 5, '#5a4634', 0, .7, 0);
-  for (const [r, h, y, c] of [[1.75, 2.6, 2.1, '#2c4f33'], [1.35, 2.4, 3.5, '#335a38'], [.85, 2.2, 4.9, '#3d683f']]) pine.add(new T.ConeGeometry(r, h, 6), c, 0, y, 0, 0, y);
+  const pine = new Kit(); pine.add(new T.CylinderGeometry(.14, .24, 1.6, 5, 1, true), '#5a4634', 0, .7, 0);
+  for (const [r, h, y, c] of [[1.75, 2.6, 2.1, '#2c4f33'], [1.35, 2.4, 3.5, '#335a38'], [.85, 2.2, 4.9, '#3d683f']]) pine.add(new T.ConeGeometry(r, h, 6, 1, y > 3), c, 0, y, 0, 0, y);
   const leaf = new Kit(); leaf.cyl(.16, .24, 2.2, 5, '#6d5a47', 0, 1, 0).ball(1.7, '#ffffff', 0, 3.4, 0, 0).ball(1.15, '#ffffff', .9, 2.7, .5, 0);
   const rock = new Kit(); rock.ball(1, '#ffffff', 0, 0, 0, 0);
   const g1 = pine.geo(), g2 = leaf.geo(), g3 = rock.geo(), r = rng(5), tiles = {};
   const put = (k, x, z, h, s, tint) => { const id = k + '|' + Math.floor((x + 800) / 270) + '|' + Math.floor((z + 600) / 300); (tiles[id] = tiles[id] || []).push([x, z, h, s, tint]); };
   let n = 0; for (let i = 0; i < 90000 && n < 7000; i++) {
     const x = -640 + r() * 1440, z = -600 + r() * 1150, h = G.height(x, z); if (h < 2.6 || h > 72) continue;
-    const d = G.fbm(x * .05, z * .05, 3); if (d < .4 + (h > 45 ? .1 : 0) || inTown(x, z, 62 + d * 50) && r() < .93) continue;
+    const d = G.fbm(x * .05, z * .05, 3); if (d < .4 + (h > 45 ? .1 : 0) || inTown(x, z, 62 + d * 50) && r() < .93 || !clearOfTown(x, z)) continue;
     const near = Math.max(0, 1 - (z + 600) / 260); if (r() < near * .5) continue;
     if (r() < .13 && h < 30) put('leaf', x, z, h, .8 + r() * .6, r()); else put('pine', x, z, h, .75 + r() * .85, r()); n++;
   }
@@ -202,19 +202,131 @@ function house(k, w, x, y, z, ry, r, big) {
   for (const s of [-1, 1]) for (let f = 0; f < (H > 4.5 ? 2 : 1); f++) { for (const t of [-.27, .27]) w.box(.08, .95, .75, '#fff', s * (W / 2 + .03), 1.7 + f * 2.3, D * t); w.box(.75, .95, .08, '#fff', W * (s > 0 ? .27 : -.22) * (f ? 1 : s > 0 ? 1 : 0), 1.7 + f * 2.3, D / 2 + .03); }
   k.m = w.m = null;
 }
+// ---------- The real Stonington: footprints, streets and landmarks from game/harbor.js ----------
+const HB = G.HARBOR, wx_ = x => x + G.HX, wz_ = z => z + G.HZ; let moored;
+const nearIsle = (x, z, name, r) => { const i = G.NAMED.find(q => q.n === name); return Math.hypot(x - i.x, z - i.z) < r; };
+const clearOfTown = (x, z) => { // trees stay off the streets and roofs
+  const a = x - G.HX, b = z - G.HZ; if (nearIsle(x, z, 'Crotch Island', 15) || nearIsle(x, z, 'Mark Island', 6)) return false; if (a < -156 || a > 204 || b < -164 || b > 76) return true;
+  return !lots.some(q => Math.hypot(q[0] - a, q[1] - b) < q[2]) && !HB.roads.some(r => r.some(p => Math.abs(p[0] - a) < 4.5 && Math.abs(p[1] - b) < 4.5));
+};
+const lots = [];
+const pane = (w, x, y, z, a, h, s) => { a /= 2; h /= 2; s ? w.quad(...(s > 0 ? [[x, y - h, z + a], [x, y - h, z - a], [x, y + h, z - a], [x, y + h, z + a]] : [[x, y - h, z - a], [x, y - h, z + a], [x, y + h, z + a], [x, y + h, z - a]]), '#fff') : w.quad([x - a, y - h, z], [x + a, y - h, z], [x + a, y + h, z], [x - a, y + h, z], '#fff'); };
+function gableEnd(k, w, W, D, H, wall, roof, o) { // front faces +z, ridge along z
+  o = o || {}; const e = o.pitch || .5; k.box(W + .3, 3, D + .3, '#a59a8f', 0, -1.35, 0).box(W, H, D, wall, 0, H / 2, 0).roof(W + .8, W * e, D + .8, roof, 0, H, 0);
+  const fl = Math.max(1, Math.round(H / 2.7)); for (let f = 0; f < fl; f++) for (const s of [-1, 1]) { const y = 1.6 + f * 2.6; pane(w, s * W * .27, y, D / 2 + .04, .7, 1.1); for (let q = -1; q <= 1; q++) { if (D < 6 && !q) continue; pane(w, s * (W / 2 + .04), y, D * .3 * q, .7, 1.1, s); if (o.trim) k.box(.1, .14, .95, '#f7f3ea', s * (W / 2 + .05), y - .65, D * .3 * q); } }
+  k.box(.95, 2, .12, o.door || '#3f342c', 0, 1, D / 2 + .05); if (o.attic !== 0) w.box(.7, .8, .08, '#fff', 0, H + W * e * .32, D / 2 + .08);
+}
+function mansard(k, w, W, D, H, wall, roof, nx, nz) { // two floors, a steep curved roof and a row of dormers
+  k.box(W + .3, 3, D + .3, '#a59a8f', 0, -1.35, 0).box(W, H, D, wall, 0, H / 2, 0).box(W + .7, .3, D + .7, '#fbf8f0', 0, H + .1, 0);
+  const lay = [[W / 2 + .3, D / 2 + .3, H + .25], [W / 2 - .45, D / 2 - .45, H + 1.1], [W / 2 - .85, D / 2 - .85, H + 2.9]];
+  for (let i = 0; i < 2; i++) { const [a, b, y] = lay[i], [c, d, v] = lay[i + 1]; k.quad([-a, y, b], [a, y, b], [c, v, d], [-c, v, d], roof).quad([a, y, -b], [-a, y, -b], [-c, v, -d], [c, v, -d], roof).quad([a, y, b], [a, y, -b], [c, v, -d], [c, v, d], roof).quad([-a, y, -b], [-a, y, b], [-c, v, d], [-c, v, -d], roof); }
+  { const [a, b, y] = lay[2]; k.box(a * 2, .16, b * 2, '#4a4d50', 0, y, 0); }
+  const dorm = (x, z, ry) => { const m = k.m, n = new T.Matrix4().makeRotationY(ry).setPosition(x, H + .3, z); k.m = w.m = m.clone().multiply(n); k.box(1.05, 1.6, 1.1, wall, 0, .85, -.2).roof(1.35, .5, 1.35, roof, 0, 1.65, -.15); w.box(.66, 1, .06, '#fff', 0, .85, .38); k.m = w.m = m; };
+  for (let i = 0; i < nx; i++) { const x = (i + .5) / nx * (W - 1) - (W - 1) / 2; dorm(x, D / 2 - .4, 0); dorm(x, -D / 2 + .4, Math.PI); } for (let i = 0; i < nz; i++) { const z = (i + .5) / nz * (D - 1) - (D - 1) / 2; dorm(W / 2 - .4, z, Math.PI / 2); dorm(-W / 2 + .4, z, -Math.PI / 2); }
+  for (let f = 0; f < 2; f++) { const y = 1.6 + f * 2.6; if (y > H) break; for (let i = 0; i < nx; i++) { const x = (i + .5) / nx * (W - 1) - (W - 1) / 2; if (f || Math.abs(x) > 1) w.box(.75, 1.25, .08, '#fff', x, y, D / 2 + .03); } for (let i = 0; i < nz; i++) for (const s of [-1, 1]) w.box(.08, 1.25, .75, '#fff', s * (W / 2 + .03), y, (i + .5) / nz * (D - 1) - (D - 1) / 2); }
+  k.box(1.1, 2, .12, '#3f342c', 0, 1, D / 2 + .05);
+}
+function sign(text, w, h, x, y, z, ry, bg, fg) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.fillStyle = bg || '#f7f3ea'; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = fg || '#1d2226'; g.lineWidth = 10; g.strokeRect(12, 12, c.width - 24, c.height - 24); g.fillStyle = fg || '#1d2226'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${c.height * .68}px "Nunito Sans",Arial,sans-serif`; g.fillText(text, c.width / 2, c.height * .54, c.width * .92);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const m = new T.Mesh(new T.PlaneGeometry(w, h), airy(new T.MeshStandardMaterial({ map: t, roughness: .9 }))); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
+}
+function makeStonington() {
+  const k = new Kit(), w = new Kit(), r = rng(1912), near = new T.Group(); scene.add(near);
+  const base = (x, z) => G.height(wx_(x), wz_(z));
+  const at = (x, z, f, h) => { const y = Math.max(1.7, h === undefined ? base(x, z) : h); k.m = w.m = new T.Matrix4().makeRotationY(f).setPosition(wx_(x), y, wz_(z)); return y; };
+  const lot = (x, z, rad) => lots.push([x, z, rad]);
+  const world = (x, z, f, a, b) => [wx_(x) + Math.cos(f) * a + Math.sin(f) * b, wz_(z) - Math.sin(f) * a + Math.cos(f) * b];
+
+  { // Stonington Opera House, 1912: green shingles, a tall blank wall and a very big sign
+    const x = -84, z = -6, f = .32, y = at(x, z, f), g = '#1f5b4a', d = '#262b2c', big = 1.3; k.m = w.m = k.m.multiply(new T.Matrix4().makeScale(big, big, big));
+    k.box(9.4, 4, 7.4, '#a59a8f', 0, -1.6, 0).box(9, 11, 7, g, 0, 5.5, 0).box(9.06, 2.1, 7.06, '#f2ede2', 0, 1.05, 0).box(9.5, .3, 7.5, '#17463a', 0, 11.1, 0);
+    k.quad([-4.8, 11.25, 3.8], [4.8, 11.25, 3.8], [1.4, 12.8, 0], [-1.4, 12.8, 0], d).quad([4.8, 11.25, -3.8], [-4.8, 11.25, -3.8], [-1.4, 12.8, 0], [1.4, 12.8, 0], d).tri([[4.8, 11.25, 3.8], [4.8, 11.25, -3.8], [1.4, 12.8, 0]], d).tri([[-4.8, 11.25, -3.8], [-4.8, 11.25, 3.8], [-1.4, 12.8, 0]], d);
+    k.box(8, 5.6, 15, g, .2, 2.8, -10.5).box(8.4, 4, 15.2, '#a59a8f', .2, -1.8, -10.5).roof(8.8, 3, 15.6, d, .2, 5.6, -10.5).box(2.4, 3, 5, g, 5, 1.5, -15);
+    w.box(.9, 1.5, .1, '#fff', 0, 5.9, 3.53).box(.8, 1.2, .1, '#fff', -2.6, 1.3, 3.56).box(.8, 1.2, .1, '#fff', 2.6, 1.3, 3.56).box(.1, 1.4, .8, '#fff', 4.53, 6.6, .4); k.box(1.2, 1.8, .06, '#f2ede2', 0, 5.9, 3.51).box(.1, 5, .1, '#eee', 5.6, 3, 3.4).box(.05, .8, 1.3, '#a63d33', 5.6, 5, 4.1);
+    const p = world(x, z, f, 0, 3.58 * big); sign('OPERA HOUSE.', 8.5 * big, 2.1 * big, p[0], y + 8.6 * big, p[1], f); lot(x, z, 11); lot(x - 5, z - 14, 11);
+  }
+  { at(-78.5, 14.5, .3); gableEnd(k, w, 5.4, 3.8, 2.7, '#34566d', '#7b7770', { pitch: .3, door: '#f2ede2' }); lot(-79.5, 13.5, 5); } // the little blue gallery in front of it
+  { // Town Hall, 1885: white with a dark green mansard and a bell-capped tower
+    const x = -43, z = -21, f = .28; at(x, z, f); mansard(k, w, 7, 9.5, 5.4, '#f7f4ec', '#2a4038', 3, 3);
+    k.box(2.6, 8.4, 2.8, '#f7f4ec', -4.6, 4.2, -.6).box(3, .3, 3.2, '#fbf8f0', -4.6, 8.4, -.6).add(new T.CylinderGeometry(1, 1.9, 1.6, 4), '#2a4038', -4.6, 9.3, -.6, 0, Math.PI / 4); for (const a of [-.55, .55]) for (const b of [-.55, .55]) k.box(.2, 1.5, .2, '#f7f4ec', -4.6 + a, 10.8, -.6 + b); k.add(new T.CylinderGeometry(.5, 1.35, .7, 4), '#2a4038', -4.6, 11.8, -.6, 0, Math.PI / 4).add(new T.ConeGeometry(.5, 1.3, 4), '#2a4038', -4.6, 12.8, -.6, 0, Math.PI / 4);
+    k.box(2, .16, 1.4, '#2a4038', 0, 2.7, 5.4).add(new T.ConeGeometry(1.3, .8, 4), '#2a4038', 0, 3.1, 5.4, 0, Math.PI / 4); w.box(.7, 1.2, .08, '#fff', -4.6, 1.6, .84).box(.7, 1.2, .08, '#fff', -4.6, 5, .84); lot(x, z, 8);
+  }
+  { at(-32.4, -23, .22); mansard(k, w, 6.6, 11, 5.4, '#f7f4ec', '#6d2933', 3, 5); w.box(2, 1.7, .08, '#fff', -2, 1.5, 5.56).box(2, 1.7, .08, '#fff', 2, 1.5, 5.56); k.box(5.8, .16, .9, '#6d2933', 0, 2.7, 5.9); lot(-32.4, -23, 8); } // Central Hall
+  { // Public Library, the Thurlow Building, 1897
+    at(4.5, -23, -.1); const W = 6.4; gableEnd(k, w, W, 9, 5.2, '#f7f4ec', '#5b6167', { door: '#1f6b4c', trim: 1 }); w.box(1.9, 1.7, .08, '#fff', -2, 1.6, 4.56).box(1.9, 1.7, .08, '#fff', 2, 1.6, 4.56);
+    k.box(W + .4, .18, 2, '#5b6167', 0, 2.9, 5.4).box(W + .4, .3, 2, '#c7bfae', 0, .1, 5.4); for (const s of [-1, 1]) { k.box(.2, 2.8, .2, '#f7f4ec', s * 3, 1.5, 6.2).box(1.5, 2.2, .7, '#f7f4ec', s * 1.9, 4.2, 4.8); w.box(1, 1.4, .08, '#fff', s * 1.9, 4.2, 5.2); } lot(4.5, -23, 7);
+  }
+  { // Inn on the Harbor: gabled houses side by side, decks out over the water
+    [[-23.5, -11.6, 5, 0], [-17.4, -12.6, 5.4, 1], [-11.2, -12.2, 5, 0]].forEach(([x, z, W, q]) => { at(x, z, .12, 2); gableEnd(k, w, W, 7.4, 5, ['#8f8a80', '#a29a8c'][q], '#4b5054', { pitch: .62, door: '#f7f4ec' }); lot(x, z, 6); });
+    at(-17.4, -6.6, .12, 2); k.box(19, .3, 4.6, '#a08d74', 0, .1, 0).box(19, .1, .1, '#f7f4ec', 0, 1.2, 2.2); for (let i = 0; i <= 12; i++) k.box(.1, 1.1, .1, '#f7f4ec', -9.4 + i * 1.57, .7, 2.2); for (let i = 0; i < 6; i++) k.cyl(.2, .24, 5, 6, '#5d4f40', -9 + i * 3.6, -2.4, 1.9); for (let i = 0; i < 4; i++) k.cyl(.6, .6, .1, 8, '#f4efe2', -7 + i * 4.6, .95, .2).cyl(.06, .06, .9, 4, '#777', -7 + i * 4.6, .5, .2);
+  }
+  { at(-104, -26, .3); gableEnd(k, w, 9, 7.5, 4.2, '#8b7d70', '#4a4641', { pitch: .55 }); for (const s of [-3, 0, 3]) k.box(1.9, 1.6, 2, '#8b7d70', s, 5.2, 3).roof(2.4, 1.1, 2.4, '#4a4641', s, 6, 3); for (const s of [-3, 0, 3]) w.box(1.1, .9, .08, '#fff', s, 5.2, 4.03); k.box(10.4, .2, 2.4, '#4a4641', 0, 2.7, 4.8).box(10.4, .8, 2.4, '#a59a8f', 0, -.1, 4.8).box(1.8, 1.9, 1.8, '#8b7d70', 0, 8.6, 0).roof(2.3, 1.2, 2.3, '#4a4641', 0, 9.5, 0); for (let i = 0; i < 5; i++) k.box(.16, 2.4, .16, '#f7f4ec', -4.8 + i * 2.4, 1.4, 5.8); lot(-104, -26, 8); } // Dr. Noyes's house on its granite base
+  { at(47, -38, -.25); gableEnd(k, w, 7.6, 9, 5.6, '#f9f6ef', '#33373b', { pitch: .55, door: '#3a2a22' }); k.box(4, 5.6, 4, '#f9f6ef', 4.2, 2.8, 0).box(3, .2, 11, '#33373b', 5.4, 2.8, 1).cyl(1.3, 1.3, 2.2, 8, '#f9f6ef', 0, 10.4, 0).cyl(1.6, 1.6, .2, 8, '#33373b', 0, 11.5, 0).add(new T.ConeGeometry(1.5, .9, 8), '#33373b', 0, 12, 0).box(.7, 3, .7, '#8d4f3e', 1.8, 9.5, -2.8); w.cyl(1.34, 1.34, 1.1, 8, '#fff', 0, 10.5, 0); lot(47, -38, 8); } // Oceanview House, 1883
+  const church = (x, z, f, W, D, H, sp) => { at(x, z, f); k.box(W + .3, 3, D + .3, '#a59a8f', 0, -1.4, 0).box(W, H, D, '#f9f6ef', 0, H / 2, 0).roof(W + .8, W * .62, D + .8, '#50565b', 0, H, 0).box(2.8, H + 5, 2.8, '#f9f6ef', 0, (H + 5) / 2, D / 2 + .8).box(3.2, .3, 3.2, '#e9e4d8', 0, H + 5, D / 2 + .8).box(1.2, 2.2, .14, '#6d2933', 0, 1.1, D / 2 + 2.24).add(new T.ConeGeometry(1.9, sp, 4), '#50565b', 0, H + 5 + sp / 2, D / 2 + .8, 0, Math.PI / 4); for (let i = -1; i <= 1; i++) for (const s of [-1, 1]) w.box(.08, 2.2, .8, '#fff', s * (W / 2 + .03), 2.4, i * D * .3); w.box(1, 1.3, .08, '#fff', 0, H + 3, D / 2 + 2.23); lot(x, z, 9); };
+  church(103.9, -26.4, -.35, 7, 12, 4.6, 6); church(28, -36, -.15, 6.6, 10.5, 4.6, 7.5); // St. Mary Star of the Sea, and the Methodist church
+  { at(15, 18.4, 1.47); k.box(9.4, 4.4, 7.4, '#f1ede3', 0, 2.2, 0).box(9.8, 3, 7.6, '#a59a8f', 0, -1.4, 0).roof(10, 2.6, 7.8, '#5a5550', 0, 4.4, 0); for (const s of [-2.3, 2.3]) k.box(3.2, 3.2, .14, '#b3372a', s, 1.7, 3.74); lot(15, 18.4, 7); } // the fire station
+
+  // everything else on the map keeps its real footprint
+  const PAL = ['#f7f3ea', '#f7f3ea', '#f7f3ea', '#f2ede2', '#ece6d8', '#9b9184', '#8f8a80', '#a63d33', '#d9c489', '#8fa3a8', '#6f8069'], RF = ['#54565a', '#5d5550', '#454c55', '#6b5348'];
+  for (const [x, z, a, b, t, n] of HB.buildings) {
+    if (z > 28 && x > -18 && x < 68 || lots.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + 1)) continue; const long = a > b, W = Math.max(3.6, Math.min(a, b) * 1.15), D = Math.max(4.6, Math.max(a, b) * 1.1), f = long ? -t + Math.PI / 2 : -t, ferry = /Ferry/.test(n), sm = ferry ? .72 : 1;
+    at(x, z, Math.cos(f) < 0 ? f + Math.PI : f); const shore = z > 30 || ferry; gableEnd(k, w, W * sm, D * sm, ferry ? 4.4 : shore ? 3.2 : W > 6 ? 4.6 : 3.2 + (r() < .45 ? 2 : 0), ferry ? '#e8e6dd' : shore ? ['#a2978a', '#a63d33', '#8c8478'][Math.floor(r() * 3)] : PAL[Math.floor(r() * PAL.length)], RF[Math.floor(r() * 4)], { pitch: Math.min(.5, 3.6 / W) }); if (r() < .6) k.box(.6, 1.8, .6, '#8d5a48', W * .16, 5.6, -D * .2); lot(x, z, Math.hypot(W, D) / 2 + .5);
+  }
+  // streets, and white houses stepping up the hill beside them
+  const road = new Kit();
+  for (const R of HB.roads) for (let i = 0; i < R.length - 1; i++) {
+    const [ax, az] = R[i], [bx, bz] = R[i + 1], L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * 1.35, nz = (bx - ax) / L * 1.35, n = Math.ceil(L / 1.5);
+    for (let j = 0; j < n; j++) { const q = [[j / n, 1], [j / n, -1], [(j + 1.1) / n, -1], [(j + 1.1) / n, 1]].map(([t, s]) => { const x = ax + (bx - ax) * t + nx * s, z = az + (bz - az) * t + nz * s; return [wx_(x), Math.max(1.5, base(x, z)) + .34, wz_(z)]; }); road.quad(q[1], q[0], q[3], q[2], '#6f6d69'); }
+    if (r() < .5) for (const s of [-1, 1]) { const x = (ax + bx) / 2 + nx / 1.35 * s * 7.4 + (r() - .5), z = (az + bz) / 2 + nz / 1.35 * s * 7.4, h = base(x, z); if (h < 2.2 || r() < .25 || lots.length > 150 || z > 28 && x > -20 && x < 70 || lots.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + 3.2) || HB.roads.some(R2 => R2.some(p => Math.hypot(p[0] - x, p[1] - z) < 5))) continue;
+      const W = 4 + r() * 1.6, D = 5.4 + r() * 2.4; let f = Math.atan2(-nx * s, -nz * s); at(x, z, f + (r() < .4 ? Math.PI / 2 : 0)); gableEnd(k, w, W, D, r() < .5 ? 5 : 3.4, PAL[Math.floor(r() * PAL.length)], RF[Math.floor(r() * 4)], {}); if (r() < .5) k.box(.6, 2, .6, '#8d5a48', W * .16, 6.2, -D * .2); lot(x, z, 4.6); }
+  }
+  k.m = w.m = null;
+  // cut-granite seawall along the downtown shore
+  for (let x = -100; x < 36; x += 2) for (let z = -24; z < 40; z += 2) { const h = base(x, z); if (h < .2 || h > 1.9) continue; const gx = base(x + 2, z) - base(x - 2, z), gz = base(x, z + 2) - base(x, z - 2); if (Math.hypot(gx, gz) < .5 || r() < .35) continue; const f = Math.atan2(-gx, -gz); k.box(2.5, 1.5 + r() * .5, 1.1, ['#b9aca1', '#a99c92', '#c4aea2'][Math.floor(r() * 3)], wx_(x), .9, wz_(z), f); }
+  { // the Fish Pier
+    const P = HB.piers.find(p => /Fish/.test(p.n)).p, [a, b, c, d] = [P[0], P[2], P[3], P[5]].map(q => [wx_(q[0]), wz_(q[1])]), y = 2.7, wood = '#94846e', cx = -45, cz = 33.5, f = -.645;
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]); k.m = w.m = new T.Matrix4().makeRotationY(f).setPosition(wx_(cx), 0, wz_(cz));
+    k.box(L + 2, .5, 11, '#a39a8c', 0, y - .25, 0); for (let i = 0; i <= 9; i++) for (const s of [-5, 5]) k.cyl(.3, .36, 8, 6, '#5d4f40', -L / 2 + i * L / 9, -1.6, s);
+    k.box(15, 4, 5, '#dfe0da', -2, y + 2, -1.6).roof(5.8, 1.6, 15.8, '#4f6f7f', -2, y + 4, -1.6, Math.PI / 2); for (let i = 0; i < 4; i++) k.box(2.2, 2.6, .12, '#5f7f8c', -7.4 + i * 3.6, y + 1.4, .96); for (const x of [8, 13]) k.box(.24, 5, .24, '#d9a52e', x, y + 2.5, 4.6).box(.2, .2, 3.4, '#d9a52e', x, y + 4.9, 5.8);
+    for (let i = 0; i < 14; i++) k.box(1.2, .9, .9, ['#3b6fa0', '#8c9298', '#d06a2e'][i % 3], 7.5 + (i % 5) * 1.5, y + .5 + Math.floor(i / 5) * .95, -2.4); for (let i = 0; i < 2; i++) { const x = -11 - i * 0, z = 2.6 - i * 5; k.box(4.6, 1, 1.9, ['#a63d33', '#34566d'][i], x, y + .9, z).box(1.6, .9, 1.8, ['#a63d33', '#34566d'][i], x + .5, y + 1.8, z); } k.m = w.m = null;
+  }
+  for (const [x, z, L, f] of [[-6, 29, 17, .25], [97, 63, 14, .5]]) { k.m = new T.Matrix4().makeRotationY(f).setPosition(wx_(x), 0, wz_(z)); k.box(3, .4, L, '#9a8a74', 0, 2.3, 0); for (let i = 0; i < 4; i++) for (const s of [-1.3, 1.3]) k.cyl(.22, .26, 7, 6, '#5d4f40', s, -1.2, -L / 2 + 1 + i * (L - 2) / 3); k.box(3.4, .5, 6, '#b7a78e', 3.6, .3, L / 2 - 3); k.m = null; } // public dock, ferry landing
+  { // the Stonecutter, bronze on tiers of granite beside the landing
+    let s = null; for (let q = 0; q < 26 && !s; q += 2) for (let a = 0; a < 6.3 && !s; a += .5) { const x = -36 + Math.cos(a) * q, z = 11 + Math.sin(a) * q; if (base(x, z) > 1.9 && !lots.some(l => Math.hypot(l[0] - x, l[1] - z) < l[2] + 1.6)) s = [x, z]; }
+    if (s) { at(s[0], s[1], .5); const g = '#c4aea2', b = '#5b4a32'; k.box(4.4, 1.2, 4.4, g, 0, 0, 0).box(3.2, .8, 3.2, '#b9a398', 0, 1, 0).box(2.1, 1, 2.1, g, 0, 1.9, 0).box(.42, 1.3, .5, b, -.3, 3, 0).box(.42, 1.3, .5, b, .3, 3, 0).box(1.15, 1.4, .65, b, 0, 4.3, 0).ball(.36, b, 0, 5.35, 0, 1).box(.3, 1.2, .3, b, .72, 5.2, 0, 0, 0, -.35).box(.34, .34, .9, b, 1, 5.95, 0).box(.3, 1.1, .3, b, -.65, 4, .35, 0, -.7).box(.9, .8, .7, '#b9a398', -.5, 2.8, .9); k.m = w.m = null; lot(...s, 4); }
+  }
+  { // Crotch Island: stepped quarry walls, waste-rock piles, a derrick and the stone wharf
+    const i = G.NAMED.find(q => q.n === 'Crotch Island'), y = Math.max(2, G.height(i.x, i.z)), c = ['#d6b3a3', '#c9a594', '#dcc0b1', '#bfa092'];
+    k.box(24, 3, 20, '#cbb0a2', i.x, y - 1.3, i.z); for (let q = 0; q < 4; q++) { const H = 1.9 * (q + 1); k.box(22 - q * 2.5, H, 4, c[q], i.x - 1 - q * 1.2, y + H / 2, i.z - 1.5 - q * 2.6).box(3.4, H, 15 - q * 2, c[(q + 1) % 4], i.x - 4.5 - q * 2.6, y + H / 2, i.z + 2 - q * 1.5); }
+    for (let q = 0; q < 70; q++) { const a = r() * 6.28, d = 5 * Math.sqrt(r()), s = .7 + r() * 1.5; k.box(s * 1.5, s, s, c[q % 4], i.x + 11 + Math.cos(a) * d, y - .4 + (5 - d) * .75 * r(), i.z + 6 + Math.sin(a) * d * .8, r() * 3, r(), r() * .6); } for (let q = 0; q < 12; q++) k.box(2.6, 1.3, 1.5, c[q % 4], i.x - 3 + (q % 4) * 3, y + .9 + Math.floor(q / 8) * 1.3, i.z + 5.5 + (Math.floor(q / 4) % 2) * 2.4, r() * .1);
+    const bar = (a, b, t, col) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), g = new T.CylinderGeometry(t, t, d.length(), 5); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize())); k.add(g, col, ...A.add(B).multiplyScalar(.5).toArray()); };
+    const m = [i.x + 4, y, i.z + 2], top = [m[0], y + 17, m[2]]; bar(m, top, .24, '#6d5a47'); bar([m[0], y + 1.4, m[2]], [m[0] + 11, y + 12.5, m[2] + 7], .19, '#6d5a47'); bar(top, [m[0] + 11, y + 12.5, m[2] + 7], .05, '#33383d'); bar([m[0] + 11, y + 12.5, m[2] + 7], [m[0] + 11, y + 5, m[2] + 7], .05, '#33383d'); k.box(2.4, 1.3, 1.5, c[0], m[0] + 11, y + 4.4, m[2] + 7); for (const [a, b] of [[-14, 6], [-8, -13], [9, -12], [14, 1]]) bar(top, [m[0] + a, y + .3, m[2] + b], .04, '#4a4f52');
+    k.box(3.4, 2, 5, '#e0a52b', i.x + 1, y + 1.2, i.z + 10.5).box(1.8, 1.6, 1.8, '#e0a52b', i.x + 1, y + 2.8, i.z + 9.6);
+  }
+  const m = k.mesh(), rm = road.mesh(MAT, false); near.add(m, rm, w.mesh(GLASS, false));
+  { const b = boatModel(2, '#2f6f8a', '#e0862e', true); b.g.position.set(wx_(103), .3, wz_(63)); b.g.rotation.y = .5; scene.add(b.g); } // the Isle au Haut mail boat
+  { // lobster boats on their moorings
+    const h = new Kit(), d = hull(h, 9.6, 3.4, 1.05, '#ffffff', '#ffffff'); h.box(2.1, 1.9, 2.5, '#ffffff', 0, d + .95, .9).box(2.7, .16, 3.6, '#ffffff', 0, d + 1.98, .7).box(1.7, .7, 2, '#ffffff', 0, d + .85, 3.1).box(2.14, .7, 1.7, '#2a3a44', 0, d + 1.4, 1).cyl(.05, .06, 2.8, 5, '#dddddd', 0, d + 3.3, .3).ball(.42, '#f05a28', .8, -.1, 6.6, 1);
+    moored = new T.InstancedMesh(h.geo(), MAT, G.MOORED.length); moored.castShadow = moored.receiveShadow = true; const c = ['#ffffff', '#f4efe2', '#bcd3dc', '#ffffff', '#d9e3c8', '#f1c9b9', '#ffffff']; G.MOORED.forEach((b, i) => moored.setColorAt(i, C(c[i % 7]))); scene.add(moored); moored.frustumCulled = false;
+  }
+}
+function swing(wind) { // boats ride to their moorings
+  G.MOORED.forEach((b, i) => { const x = b.x, z = b.z, a = b.a + Math.sin(time * .11 + i) * .22; dummy.position.set(x, wave(x, z) * .8 - .05, z); dummy.rotation.set(Math.sin(time * 1.1 + i * 2) * .03, a, Math.sin(time * .9 + i) * .05); dummy.scale.setScalar(.9 + (i * 5 % 4) * .06); dummy.updateMatrix(); moored.setMatrixAt(i, dummy.matrix); }); moored.instanceMatrix.needsUpdate = true;
+}
+
 function makeTowns() {
   for (const p of Object.values(G.PORTS)) {
     const k = new Kit(), w = new Kit(), r = rng(G.hash(p.id)), [dx, dz] = p.dir, spots = []; const at = (al, si) => [p.sx + dx * al - dz * si, p.sz + dz * al + dx * si], ry = Math.atan2(dx, dz);
     for (let i = 0; i < 4000 && spots.length < p.houses; i++) {
       const row = Math.floor(r() * 7), al = -16 - row * 13 - r() * 3, si = (r() - .5) * 190; const [x, z] = at(al, si), h = G.height(x, z);
-      if (h < 1.6 || h > 24 || Math.abs(si) < 5 || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 10.5)) continue; if (p.id === 'stonington' && al > -26 && Math.abs(si) < 62) continue;
+      if (h < 1.6 || h > 24 || Math.abs(si) < 5 || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 10.5)) continue;
       spots.push([x, z]); house(k, w, x, h, z, ry + (r() - .5) * .3, r, row === 0 && r() < .5);
     }
-    { // church
+    if (p.houses) { // church
       const [x, z] = at(-62, 14), h = Math.max(2, G.height(x, z)); k.m = new T.Matrix4().makeRotationY(ry).setPosition(x, h, z);
       k.box(8, 9, 13, '#f7f3ea', 0, 3, 0).roof(8.8, 4.4, 13.6, '#4c5156', 0, 7.4, 0).box(3.4, 14, 3.4, '#f7f3ea', 0, 6.5, 7).box(4, .5, 4, '#e6e0d2', 0, 13.6, 7).add(new T.ConeGeometry(2.4, 9, 4), '#4c5156', 0, 18, 7, 0, Math.PI / 4); k.m = null;
     }
-    pier(k, p, r); if (p.id !== 'stonington') { for (const s of [-24, 22, 38]) { const [x, z] = at(-3, s); k.m = new T.Matrix4().makeRotationY(ry).setPosition(x, 2.2, z); k.box(9, 5, 7, ['#9b9184', '#a63d33', '#8c8478'][(s + 24) % 3], 0, 2.5, 0).roof(9.6, 3, 7.8, '#5a5550', 0, 5, 0).box(2.6, 3, .2, '#3f342c', 0, 1.5, 3.6); k.m = null; } }
+    pier(k, p, r); if (p.houses) { for (const s of [-24, 22, 38]) { const [x, z] = at(-3, s); k.m = new T.Matrix4().makeRotationY(ry).setPosition(x, 2.2, z); k.box(9, 5, 7, ['#9b9184', '#a63d33', '#8c8478'][(s + 24) % 3], 0, 2.5, 0).roof(9.6, 3, 7.8, '#5a5550', 0, 5, 0).box(2.6, 3, .2, '#3f342c', 0, 1.5, 3.6); k.m = null; } }
     scene.add(k.mesh(), w.mesh(GLASS, false));
   }
 }
@@ -337,10 +449,11 @@ const rickGround = (S, i) => { const m = {}; for (const t of S.rick.traps) { con
 let storm = false;
 
 function makeLights() {
-  const spots = [[-540, 65], [165, 262], [-62, 515], [215, 35], [520, -128], [-265, 205], [395, 112], [-505, -165]];
-  for (const [ax, az] of spots) {
-    let best = null; for (let r = 0; r < 60 && !best; r += 4) for (let a = 0; a < 6.3; a += .5) { const x = ax + Math.cos(a) * r, z = az + Math.sin(a) * r, h = G.height(x, z); if (h > 2.4 && h < 18) { best = [x, h, z]; break; } } if (!best) continue;
-    const k = new Kit(), g = new T.Group(); k.cyl(1.5, 2.2, 10, 10, '#f7f3ea', 0, 4.4, 0).cyl(2.1, 2.1, .4, 10, '#33383d', 0, 9.6, 0).cyl(1.1, 1.1, .3, 10, '#33383d', 0, 11.6, 0).add(new T.ConeGeometry(1.5, 1.5, 10), '#a63d33', 0, 12.4, 0).box(5, 3.4, 4, '#f7f3ea', 4.4, 1.2, 0).roof(5.6, 2, 4.6, '#a63d33', 4.4, 2.9, 0);
+  const spots = [[-540, 65], [165, 262], [-62, 515], [215, 35], [520, -128], [-265, 205], [G.NAMED.find(i => i.n === 'Mark Island').x, G.NAMED.find(i => i.n === 'Mark Island').z, 1], [395, 112], [-505, -165]];
+  for (const [ax, az, sq] of spots) {
+    let best = null; for (let r = 0; r < 60 && !best; r += 4) for (let a = 0; a < 6.3; a += .5) { const x = ax + Math.cos(a) * r, z = az + Math.sin(a) * r, h = G.height(x, z); if (h > (sq ? 1.4 : 2.4) && h < 18) { best = [x, h, z]; break; } } if (!best) continue;
+    const k = new Kit(), g = new T.Group(); if (sq) k.box(3, 11, 3, '#f7f3ea', 0, 4.4, 0).box(3.6, .3, 3.6, '#22272b', 0, 9.8, 0).cyl(1.2, 1.2, .3, 8, '#22272b', 0, 11.6, 0).add(new T.ConeGeometry(1.4, 1.2, 8), '#22272b', 0, 12.3, 0).box(4, 3, 3, '#f7f3ea', 3.4, 1.2, 0).box(5.4, 5, 4.6, '#f7f3ea', 7.8, 2, 0).roof(5.4, 2.6, 6, '#3b4045', 7.8, 4.5, 0, Math.PI / 2); // Deer Island Thorofare Light: square, brick, white
+    else k.cyl(1.5, 2.2, 10, 10, '#f7f3ea', 0, 4.4, 0).cyl(2.1, 2.1, .4, 10, '#33383d', 0, 9.6, 0).cyl(1.1, 1.1, .3, 10, '#33383d', 0, 11.6, 0).add(new T.ConeGeometry(1.5, 1.5, 10), '#a63d33', 0, 12.4, 0).box(5, 3.4, 4, '#f7f3ea', 4.4, 1.2, 0).roof(5.6, 2, 4.6, '#a63d33', 4.4, 2.9, 0);
     const l = new T.Mesh(new T.CylinderGeometry(.75, .75, 1.6, 8), GLOW); l.position.y = 10.6; const cone = new T.ConeGeometry(9, 130, 16, 1, true); cone.translate(0, -65, 0); cone.rotateX(-Math.PI / 2);
     const bm = new T.Mesh(cone, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { o: { value: 0 } }, vertexShader: 'varying float d;void main(){d=length(position)/130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float d;uniform float o;void main(){gl_FragColor=vec4(1.,.88,.62,o*pow(1.-d,1.8));}' })); bm.position.y = 10.6; bm.renderOrder = 3;
     g.add(k.mesh(), l, bm); g.position.set(...best); scene.add(g); beams.push(bm);
@@ -455,15 +568,15 @@ function light(S, wx, dt, fx, fz) {
 const camS = { yaw: 0, pitch: 0, zoom: 1, x: 0, y: 40, z: 0, tx: 0, ty: 0, tz: 0, init: false }; let shake = 0;
 let shift = 0, cullOn = false; function camera(mode, b, spd, dt) {
   let px, py, pz, tx, ty, tz, k; const L = boat.info.L;
-  if (mode === 'title') { const a = time * .035 + .75, p = G.PORTS.stonington; tx = p.sx - 6; tz = p.sz + 4; ty = 6; px = tx + Math.sin(a) * 70; pz = tz + Math.abs(Math.cos(a)) * 62 + 30; py = 17 + Math.sin(time * .1) * 3; k = 1; }
-  else if (mode === 'dock') { const p = Object.values(G.PORTS).sort((q, r) => G.dist(q.dock, b) - G.dist(r.dock, b))[0], [dx, dz] = p.dir, s = innerWidth > 900 ? 24 : 4; tx = p.sx + dx * 9 - dz * s; tz = p.sz + dz * 9 + dx * s; ty = 3; const a = Math.sin(time * .05) * .25; px = tx + dx * 52 - dz * (18 + a * 30); pz = tz + dz * 52 + dx * (18 + a * 30); py = 19; k = 1 - Math.exp(-dt * 2.2); }
+  if (mode === 'title') { const a = Math.sin(time * .05), tall = innerWidth < innerHeight; tx = tall ? -28 : -14; tz = -140; ty = 5; px = tx + 22 + a * 20; pz = tall ? -34 : -48; py = 11 + Math.sin(time * .1) * 1.5; k = 1; }
+  else if (mode === 'dock') { const p = Object.values(G.PORTS).sort((q, r) => G.dist(q.dock, b) - G.dist(r.dock, b))[0], [dx, dz] = p.dir, s = innerWidth > 900 ? 24 : 4; tx = p.sx + dx * 9 - dz * s; tz = p.sz + dz * 9 + dx * s; ty = 3; const a = Math.sin(time * .05) * .25; px = tx + dx * 52 - dz * (18 + a * 30); pz = tz + dz * 52 + dx * (18 + a * 30); py = 19; if (!p.houses) { const f = innerWidth > 900; tx = f ? 4 : 18; tz = -122; ty = 4; px = 84 + a * 20; pz = -50; py = 15; } k = 1 - Math.exp(-dt * 2.2); }
   else if (mode === 'haul') { // off the hauling side, low, looking at the rail
     const I = boat.info, f = I.block[2], tall = innerWidth < innerHeight, D = (tall ? 8.2 : 6.6) + I.side * 1.1, at = (x, z) => [b.x + Math.cos(b.a) * x + Math.sin(b.a) * z, b.z - Math.sin(b.a) * x + Math.cos(b.a) * z];
     [tx, tz] = at(-I.side * .55, f - .1); ty = boat.y * .6 + I.rail + .55; [px, pz] = at(-I.side - D * .8, f + D * .62); py = ty + 2.1 + (tall ? 1 : 0); k = 1 - Math.exp(-dt * 5); }
   else { const a = b.a + Math.PI + camS.yaw, D = (14 + L * 1.35) * camS.zoom * (mode === 'haul' ? .62 : 1) * (innerWidth < innerHeight ? 1.2 : 1), e = clamp(.4 + camS.pitch, .09, 1.35); tx = b.x + Math.sin(b.a) * (4 + spd * .12) * (mode === 'haul' ? .1 : 1); tz = b.z + Math.cos(b.a) * (4 + spd * .12) * (mode === 'haul' ? .1 : 1); ty = boat.y * .5 + 2.2; px = b.x + Math.sin(a) * Math.cos(e) * D; pz = b.z + Math.cos(a) * Math.cos(e) * D; py = ty + Math.sin(e) * D; k = 1 - Math.exp(-dt * 4.2); }
   if (!camS.init) { k = 1; camS.init = true; } py = Math.max(py, G.height(px, pz) + 3.5, wave(px, pz) + 1.4); for (const [n, v] of [['x', px], ['y', py], ['z', pz], ['tx', tx], ['ty', ty], ['tz', tz]]) camS[n] = lerp(camS[n], v, k);
   shake = Math.max(0, shake - dt * 2.4); cam.position.set(camS.x + (Math.random() - .5) * shake, camS.y + (Math.random() - .5) * shake, camS.z); cam.lookAt(camS.tx, camS.ty, camS.tz);
-  if (mode === 'title') { const f = innerWidth > 900; cam.setViewOffset(innerWidth, innerHeight, f ? -innerWidth * .16 : 0, f ? 0 : innerHeight * .12, innerWidth, innerHeight); } else { shift = lerp(shift, cullOn ? 1 : 0, 1 - Math.exp(-dt * 7)); if (shift > .01) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (innerWidth < innerHeight ? .13 : .25) * shift, innerWidth, innerHeight); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); }
+  if (mode === 'title') { const f = innerWidth > 900; cam.setViewOffset(innerWidth, innerHeight, f ? -innerWidth * .16 : 0, 0, innerWidth, innerHeight); } else { shift = lerp(shift, cullOn ? 1 : 0, 1 - Math.exp(-dt * 7)); if (shift > .01) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (innerWidth < innerHeight ? .13 : .25) * shift, innerWidth, innerHeight); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); }
 }
 
 let slow = 0, frames = 0;
@@ -473,7 +586,7 @@ function update(dt, S, v) {
   boat.turn = v.turn; float(boat, b.x, b.z, b.a, v.speed, dt); traffic(S, dt); busyTrap = v.haul ? v.haul.id : v.cull && v.cull.trap ? v.cull.trap.id : 0; buoys(S); fx(dt, b, v.speed); critters(dt, b.x, b.z, !!v.haul || !!v.cull); beams.forEach((m, i) => m.rotation.y = time * (.5 + i * .04) + i * 2);
   U.uHeatOn.value = lerp(U.uHeatOn.value, v.heat ? 1 : 0, dt * 4); ring.visible = !!v.target; if (v.target) { ring.position.set(v.target.x, wave(v.target.x, v.target.z) + .35, v.target.z); const s = 1.25 + Math.sin(time * 5) * .14; ring.scale.set(s, s, s); ring.material.color.set(v.target.bad ? '#ff5a3a' : '#fff3d8'); }
   way.visible = !!v.way; if (v.way) { way.position.set(v.way.x, 0, v.way.z); way.scale.set(1 + Math.sin(time * 3) * .15, 1, 1 + Math.sin(time * 3) * .15); }
-  haulFx(S, v, dt); raceBoat(S, v.race, dt); surf(dt, b); U.uBoat.value.set(b.x, b.z, b.a, boat.info.L);
+  haulFx(S, v, dt); raceBoat(S, v.race, dt); surf(dt, b); swing(); U.uBoat.value.set(b.x, b.z, b.a, boat.info.L);
   lamp.position.set(b.x, boat.y + (boat.info.lamp || 3) + .4, b.z); lamp.target.position.set(b.x + Math.sin(b.a) * 30, 0, b.z + Math.cos(b.a) * 30);
   cullOn = !!v.cull; camera(v.mode, b, v.speed, dt); const fv = (innerWidth < innerHeight ? 64 : 52) + (v.race ? 7 : 0) * clamp(v.speed / 25, 0, 1); if (Math.abs(cam.fov - fv) > .05) { cam.fov = lerp(cam.fov, fv, 1 - Math.exp(-dt * 2)); cam.updateProjectionMatrix(); } const s = 4; water.position.set(Math.round(cam.position.x / s) * s, 0, Math.round(cam.position.z / s) * s); sky.position.copy(cam.position); if (rain.visible) { rain.position.set(cam.position.x, cam.position.y - 17 - (time * 38) % 12, cam.position.z); }
   R.render(scene, cam);

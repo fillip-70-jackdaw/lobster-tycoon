@@ -1,5 +1,24 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — The real Stonington
+
+### Session Summary
+Rebuilt the home harbor from real map data, with its landmarks, streets and islands.
+
+### Features Built
+- **Real harbor:** shoreline, hills, streets, piers and building footprints, squeezed to the game's scale (`game/harbor.js`, made by `tools/bake-harbor.py` from OpenStreetMap and USGS heights)
+- **Landmarks:** Opera House, Town Hall, Central Hall, Public Library, Inn on the Harbor, Dr. Noyes's house, Oceanview House, churches, Fish Pier, ferry landing and mail boat, the Stonecutter (`makeStonington` in `game/world.js`)
+- **Islands:** 18 real islands with their real outlines, named on the boat's panel and the chart. Crotch Island has its quarry, Mark Island its square lighthouse
+- **Moored fleet:** 14 lobster boats to steer around
+- Trees draw with about 40% fewer triangles
+- OpenStreetMap credit in the menu
+
+### Balance
+- Rick's race speed lowered slightly to suit the twistier water (`game/sim.js`)
+- Saved seasons move any gear left on new land to the nearest water (`settle`)
+
+---
+
 ## 2026-12-22 — One perfect minute: new light, water, hauling and races
 
 ### Session Summary
