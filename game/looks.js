@@ -67,6 +67,13 @@ function stride(o, spd, dt, cheer, time) {
   [1, -1].forEach((e, i) => { o.legs[i].rotation.x = (-s * e * .52 - .06) * k; o.low[i].rotation.x = (.14 + .85 * Math.max(0, c * e) ** 1.4) * k; if (cheer) { o.arms[i].rotation.x = -2.75 + Math.sin(time * 15) * .25 * e; o.fore[i].rotation.x = -.25; } else { o.arms[i].rotation.x = s * e * .55 * k - .03 + Math.sin(id) * .02 * (1 - k); o.fore[i].rotation.x = -.22 - (.3 + .22 * Math.max(0, -s * e)) * k; } });
   o.body.position.y = HIP - .025 * k + Math.abs(c) * .045 * k + (cheer ? Math.abs(Math.sin(time * 7.5)) * .06 : 0); o.body.rotation.set(Math.min(.13, spd * .015), s * .1 * k, c * .03 * k + Math.sin(id * .6) * .014 * (1 - k)); o.head.rotation.set(Math.sin(id * .5) * .04 - .05 * k, -s * .08 * k + Math.sin(id * .37) * .38 * (1 - k), 0); o.body.scale.y = 1 + Math.sin(id * 1.2) * .004;
 }
+// Down on one knee, stroking along the dog's back. p: 0 standing, 1 all the way down. Call it after stride.
+function kneel(o, p, time) {
+  for (const l of o.legs) l.position.y = HIP - .39 * p; if (p < .001) return; const to = (v, k, x) => { v[k] += (x - v[k]) * p; }, s = Math.sin(time * 4.2);
+  to(o.body.position, 'y', HIP - .39); to(o.body.rotation, 'x', .46); to(o.body.rotation, 'y', s * .2 - .12); to(o.body.rotation, 'z', 0); to(o.head.rotation, 'x', .1); to(o.head.rotation, 'y', s * .1);
+  to(o.legs[0].rotation, 'x', -1.5); to(o.low[0].rotation, 'x', 1.5); to(o.legs[1].rotation, 'x', .12); to(o.low[1].rotation, 'x', 1.42);
+  to(o.arms[0].rotation, 'x', -.85); to(o.fore[0].rotation, 'x', -.5); to(o.arms[1].rotation, 'x', -1.62 + Math.cos(time * 4.2) * .06); to(o.fore[1].rotation, 'x', -.12);
+}
 function dog() {
   const g = new T.Group(), k = new Soft(), c = '#c99a55', p = '#e6c890', t = new Soft(), l = new Soft(); k.as(14).egg(.2, .22, .3, c, 0, .6, .2).egg(.175, .19, .32, c, 0, .6, -.2).egg(.13, .15, .16, p, 0, .55, .42).limb(.13, .15, .2, c, 0, .92, .5, 0).egg(.15, .15, .17, c, 0, .97, .58).egg(.08, .07, .14, p, 0, .92, .74); for (const s of [-1, 1]) k.egg(.035, .12, .075, '#9c7138', s * .15, .95, .54, .1, 0, s * .18);
   k.as(0).egg(.036, .028, .025, '#22272b', 0, .95, .87).egg(.02, .022, .012, '#15191b', -.065, 1.01, .715).egg(.02, .022, .012, '#15191b', .065, 1.01, .715).turn([[.15, -.03], [.162, 0], [.15, .03]], 1, 1, '#c23a33', 0, 0, 0, .8, .46); t.as(14).egg(.045, .05, .24, c, 0, .02, -.2).egg(.06, .06, .15, p, 0, .04, -.3); l.as(14).limb(.07, .042, .34, c, 0, -.02, 0).egg(.052, .035, .075, p, 0, -.39, .02);
@@ -258,5 +265,5 @@ function draw(R, scene, cam, o) { // o: ao, sun haze strength, bloom threshold a
   const bl = (src, a, b2, w, h) => { const q = px.blur.uniforms; q.tC.value = src.texture; q.uE.value.set(1 / w, 0); go(px.blur, b2); q.tC.value = b2.texture; q.uE.value.set(0, 1 / h); go(px.blur, a); }; bl(t.q1, t.q1, t.q2, t.q1.width, t.q1.height); bl(t.q1, t.s1, t.s2, t.s1.width, t.s1.height); bl(t.s1, t.s1, t.s2, t.s1.width * .6, t.s1.height * .6);
   u.tC.value = t.main.texture; u.tA.value = t.b.texture; u.tB.value = t.q1.texture; u.tW.value = t.s1.texture; u.tR.value = t.r.texture; u.uB.value = o.glow; u.uAO.value = o.ao ? 1 : 0; go(px.last, null); R.shadowMap.autoUpdate = sh;
 }
-return { YARD, Soft, SOFT, figure, pose, stride, dog, gull, land, forest, focus, near, spruceFar, broadFar, rock, turfMap, grass, mow, lawn, garden, get wild() { return wild; }, picture, size, draw, mirror };
+return { YARD, Soft, SOFT, figure, pose, stride, kneel, dog, gull, land, forest, focus, near, spruceFar, broadFar, rock, turfMap, grass, mow, lawn, garden, get wild() { return wild; }, picture, size, draw, mirror };
 };

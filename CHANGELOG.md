@@ -14,6 +14,7 @@
 ### Changes
 - Prices: Stonington .9, Rockland 1.05, Bar Harbor 1.22 on ordinary days. First three star marks for a short season are now $5,000, $10,000 and $16,500
 - The last day is clear, and is called the Fourth of July. The showdown with Rick is still on
+- Petting Chowder: the fisherman kneels and strokes her back while the camera swings round to show it
 
 ### Fixes
 - On phones the harbor screen shows the harbor again: the camera aims at the part above the panel (beside it in landscape), and the panel is shorter. Cast off is the main button in the morning, turning in after noon

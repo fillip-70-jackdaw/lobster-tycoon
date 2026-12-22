@@ -119,7 +119,8 @@ function watch(state) {
 }
 function step(dt, right, fwd, steady) {
   const m = Math.hypot(right, fwd), top = 9.4 * (G.perk(S, 'coffee') ? 1.12 : 1); let want = 0;
-  if (m > .15) { const a = Math.atan2(Math.sin(me.yaw) * fwd - Math.cos(me.yaw) * right, Math.cos(me.yaw) * fwd + Math.sin(me.yaw) * right); want = top * Math.min(1, m); me.a += wrap(a - me.a) * (1 - Math.exp(-dt * 12)); const da = wrap(a - me.yaw); if (!steady && Math.abs(da) < 2.5) me.yaw += clamp(da, -1, 1) * dt * 1.7; }
+  if (m > .15) { me.pet = 0; const a = Math.atan2(Math.sin(me.yaw) * fwd - Math.cos(me.yaw) * right, Math.cos(me.yaw) * fwd + Math.sin(me.yaw) * right); want = top * Math.min(1, m); me.a += wrap(a - me.a) * (1 - Math.exp(-dt * 12)); const da = wrap(a - me.yaw); if (!steady && Math.abs(da) < 2.5) me.yaw += clamp(da, -1, 1) * dt * 1.7; }
+  if (me.pet > 0) { me.pet -= dt; if (me.pet <= 0) trail = []; else if (!steady) me.yaw += wrap(me.a + 1.15 - me.yaw) * (1 - Math.exp(-dt * 3)); } // swing round to see it
   me.v = lerp(me.v, want, 1 - Math.exp(-dt * 9)); me.cheer = Math.max(0, me.cheer - dt);
   if (me.v > .05) {
     const nx = me.x + Math.sin(me.a) * me.v * dt, nz = me.z + Math.cos(me.a) * me.v * dt, stuck = blocked(me.x, me.z, .45), ok = (x, z) => ground(x, z, me.y) !== null && (stuck || !blocked(x, z, .45));
@@ -135,9 +136,10 @@ function step(dt, right, fwd, steady) {
   }
   { // Chowder walks where you walked, so she never cuts through a house
     const end = trail[trail.length - 1] || dog; if (Math.hypot(me.x - end.x, me.z - end.z) > .5) trail.push({ x: me.x, z: me.z }); let left = 0, q = dog; for (const t of trail) { left += Math.hypot(t.x - q.x, t.z - q.z); q = t; }
+    if (me.pet > 0) { trail = []; left = 0; const e = 1 - Math.exp(-dt * 7); dog.x = lerp(dog.x, me.sit.x, e); dog.z = lerp(dog.z, me.sit.z, e); dog.a += wrap(me.a + 1.57 - dog.a) * e; }
     dog.happy = Math.max(0, dog.happy - dt); dog.v = lerp(dog.v, left > 2.1 ? Math.min(14, 1.5 + left * 1.7) : 0, 1 - Math.exp(-dt * 8)); let go = Math.min(dog.v * dt, Math.max(0, left - 1.6));
     while (go > 0 && trail.length) { const t = trail[0], d = Math.hypot(t.x - dog.x, t.z - dog.z); if (d < .05) { trail.shift(); continue; } const m = Math.min(d, go); dog.x += (t.x - dog.x) / d * m; dog.z += (t.z - dog.z) / d * m; go -= m; dog.a += wrap(Math.atan2(t.x - dog.x, t.z - dog.z) - dog.a) * Math.min(1, dt * 10); if (m === d) trail.shift(); }
-    if (dog.v < .4) dog.a += wrap(Math.atan2(me.x - dog.x, me.z - dog.z) - dog.a) * dt * 4; const h = ground(dog.x, dog.z, dog.y); if (h !== null) dog.y = lerp(dog.y, h, Math.min(1, dt * 12));
+    if (dog.v < .4 && !(me.pet > 0)) dog.a += wrap(Math.atan2(me.x - dog.x, me.z - dog.z) - dog.a) * dt * 4; const h = ground(dog.x, dog.z, dog.y); if (h !== null) dog.y = lerp(dog.y, h, Math.min(1, dt * 12));
   }
   for (const q of lost) if (!q.got && Math.hypot(q.x - me.x, q.z - me.z) < 1.9) { q.got = true; G.findBuoy(S, q.i); me.cheer = 1.4; if (S.found.length === G.LOST) { Snd.play('big'); api.banner('All ten buoys', '“For whoever keeps the boat.” Your buoys are gold now.'); } else { Snd.play('cash'); api.toast(`One of grandfather’s buoys! $25 tucked inside. ${S.found.length} of ${G.LOST} found.`, 3800, 'good'); } }
   if (guide && Math.hypot(guide.x - me.x, guide.z - me.z) < 5) guide = null;
@@ -154,7 +156,9 @@ function act() {
   if (!here) return; const h = here;
   if (h.id === 'board') return api.board();
   if (h.id === 'talk') { const l = h.p.lines; h.p.talk = 3; Snd.play('tap'); return talk(h.p, l[h.p.n++ % l.length]()); }
-  if (h.id === 'dog') { dog.happy = 8; me.cheer = 0; Snd.play('woof'); const n = dog.n = (dog.n || 0) + 1; return talk(dog, WOOF[(n - 1) % WOOF.length]); }
+  if (h.id === 'dog') { // kneel facing her, wherever there's room for her to stand side-on
+    const a0 = Math.atan2(dog.x - me.x, dog.z - me.z); for (const t of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) { const a = a0 + t, x = me.x + Math.sin(a) * .86, z = me.z + Math.cos(a) * .86, y = ground(x, z, me.y); me.sit = { x, z }; me.a = a; if (y !== null && Math.abs(y - me.y) < .35 && !blocked(x, z, .5)) break; }
+    me.pet = 4.2; me.v = 0; dog.happy = 8; me.cheer = 0; Snd.play('woof'); const n = dog.n = (dog.n || 0) + 1; return talk(dog, WOOF[(n - 1) % WOOF.length]); }
   if (h.p.id === 'lobster') { me.cheer = 2; Snd.play('big'); if (G.claim(S, 'larry') && !S.seen.larry) { S.seen.larry = 1; S.rep = Math.min(100, S.rep + 1); api.toast('A tourist took your picture. You’re on a postcard now. +1 reputation', 3800, 'good'); } else api.toast('Big Larry remains the world’s third-largest lobster.', 3000); return; }
   open(h.p);
 }
@@ -267,7 +271,7 @@ window.Shore = {
   tap() { if (game) game.over ? $('g-again').click() : game.tap(); },
   map() { place = 'map'; $('say').hidden = true; api.mode('place'); api.show('place'); draw(); $('p-body').scrollTop = 0; }, get inside() { return place !== 'map'; }, get town() { return town; }, get start() { return START; }, get word() { return TOWNWORD[town]; }, survey, get guide() { return guide; },
   hush() { guide = null; say = null; $('say').hidden = true; },
-  view: () => me && { x: me.x, y: me.y, z: me.z, a: me.a, yaw: me.yaw, speed: me.v, cheer: me.cheer, people: watching || people, dog, lost, at },
+  view: () => me && { x: me.x, y: me.y, z: me.z, a: me.a, yaw: me.yaw, speed: me.v, cheer: me.cheer, pet: me.pet > 0, people: watching || people, dog, lost, at },
   get me() { return me; }, get people() { return people; }, get lost() { return lost; }, get game() { return game; }, turn(d) { if (me) me.yaw += d; },
 };
 })();
