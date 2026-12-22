@@ -22,9 +22,9 @@ function resume() { W.snap(); if (S.port && asking()) return bigMorning(); if (S
 function show(id) { for (const e of document.querySelectorAll('.screen')) e.hidden = e.id !== id; 
   if (id !== '') { $('stick').hidden = true; touch = { on: false, x: 0, y: 0 }; for (const k in key) key[k] = 0; } // let go of the helm
   $('hud').hidden = !(id === '' || id === 'cull'); document.body.dataset.mode = mode; }
-function goAshore() { port = 'stonington'; ashore = true; Shore.enter(S); walk(); save(); if (!S.seen.ashore) { S.seen.ashore = 1; banner('Ashore', 'Follow the gold rings. Mind the gulls.'); toast(matchMedia('(pointer:coarse)').matches ? 'Drag on the left to walk, on the right to look around.' : 'Walk with WASD or the arrows. Drag to look around.', 6000); } }
+function goAshore() { port = port || 'stonington'; ashore = true; Shore.enter(S, port); walk(); save(); const first = !S.seen['ashore_' + port]; S.seen['ashore_' + port] = 1; if (Shore.word && first) { banner(...Shore.word); if (S.seen.ashore) toast('Step into a landmark’s gold ring to stamp your passport.', 5000); } if (!S.seen.ashore) { S.seen.ashore = 1; if (!Shore.word) banner('Ashore', 'Follow the gold rings. Mind the gulls.'); toast(matchMedia('(pointer:coarse)').matches ? 'Drag on the left to walk, on the right to look around.' : 'Walk with WASD or the arrows. Drag to look around.', 6000); } }
 function walk() { mode = 'walk'; show(''); $('winch').hidden = true; hud(true); }
-function aboard() { ashore = false; Shore.hush(); openDock('stonington', true); }
+function aboard() { ashore = false; Shore.hush(); openDock(port || 'stonington', true); }
 function sail() { if (ashore) return walk(); mode = 'sail'; haul = null; show(''); hud(true); }
 
 // ---------- Messages ----------
@@ -192,7 +192,7 @@ function dock() {
     h = '<p class="lead">Captains fish the ground you send them to and land the catch in your tank. Crowded or fished-out ground pays less.</p>';
     for (const c of G.CAPTAINS) { const m = S.crew.find(q => q.id === c.id), d = `${c.trait}. ${c.line} Takes ${Math.round(c.share * 100)}% of the catch.`; h += row(`${c.name} <span class="muted">${c.boat}</span>`, m ? `Last landing: ${m.last || 0} lb. ${bar(G.groundQuality(S, m.ground) / .8)}` : d, m ? `<select data-ground="${c.id}" aria-label="Fishing ground for ${c.name}">${G.GROUNDS.map(g => `<option value="${g.id}" ${g.id === m.ground ? 'selected' : ''}>${g.name}</option>`).join('')}</select>` : buyb('crew', c.id, G.costOf(S, 'crew', c.id), `Hire ${money(G.costOf(S, 'crew', c.id))}`)); }
   }
-  $('d-body').innerHTML = h; const sel = $('d-tabs').querySelector('[aria-pressed=true]'); $('d-tabs').scrollLeft = sel.offsetLeft - $('d-tabs').offsetLeft - 60; $('d-ashore').hidden = !home || !!S.rush; $('d-sleep').hidden = S.tut !== undefined; $('d-sleep').textContent = S.hour < 12 ? 'Call it a day early' : 'Turn in for the night'; goal();
+  $('d-body').innerHTML = h; const sel = $('d-tabs').querySelector('[aria-pressed=true]'); $('d-tabs').scrollLeft = sel.offsetLeft - $('d-tabs').offsetLeft - 60; $('d-ashore').hidden = !!S.rush; $('d-ashore').textContent = home ? 'Go ashore and look around town' : `Go ashore in ${p.name}`; $('d-sleep').hidden = S.tut !== undefined; $('d-sleep').textContent = S.hour < 12 ? 'Call it a day early' : 'Turn in for the night'; goal();
 }
 function outlook(row) {
   const u = G.runOn(S, S.day), n = G.runOn(S, S.day + 1), f = G.front(S, S.day), end = G.len(S), open = S.traps.filter(t => G.exposure(t.x, t.z) > .3).length, gale = d => G.weatherOn(S, d) === 'gale'; let h = '';
@@ -286,11 +286,12 @@ function hud(force) {
 
 function walkHud(set) {
   const m = Shore.me, n = S.found.length; act = Shore.context(); $('act').hidden = !act; if (act) { set('act-t', act.t); $('act').classList.remove('off'); } $('act2').hidden = $('auto').hidden = true;
-  set('g-text', n >= G.LOST ? 'The whole town knows you now' : 'Find grandfather’s painted buoys'); set('g-sub', `${n} of ${G.LOST}`); $('g-bar').hidden = false; $('g-fill').style.width = n / G.LOST * 100 + '%';
+  if (Shore.town !== 'stonington') { const L = G.SIGHTS[Shore.town], k = L.filter(q => S.stamps.includes(q)).length; set('g-text', k >= L.length ? `You’ve seen all of ${G.PORTS[Shore.town].name}` : `See the sights of ${G.PORTS[Shore.town].name}`); set('g-sub', `${k} of ${L.length} stamped`); $('g-bar').hidden = false; $('g-fill').style.width = k / L.length * 100 + '%'; } else {
+  set('g-text', n >= G.LOST ? 'The whole town knows you now' : 'Find grandfather’s painted buoys'); set('g-sub', `${n} of ${G.LOST}`); $('g-bar').hidden = false; $('g-fill').style.width = n / G.LOST * 100 + '%'; }
   const c = $('mini'), x = c.getContext('2d'), R = 62, s = c.width / (2 * R), P = p => [(p.x - m.x + R) * s, (p.z - m.z + R) * s]; x.save(); x.beginPath(); x.arc(c.width / 2, c.width / 2, c.width / 2, 0, 7); x.clip(); x.fillStyle = '#e0f0ee'; x.fillRect(0, 0, c.width, c.width); x.drawImage(chartBase(), m.x + 800 - R, m.z + 600 - R, 2 * R, 2 * R, 0, 0, c.width, c.width);
-  x.strokeStyle = '#fffaf0'; x.lineWidth = 2 * G.HARBOR.street * s * .85; x.lineCap = x.lineJoin = 'round'; for (const r of G.HARBOR.roads) { x.beginPath(); r.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...P({ x: p[0] + G.HX, z: p[1] + G.HZ }))); x.stroke(); }
+  x.strokeStyle = '#fffaf0'; x.lineWidth = 2 * G.HARBOR.street * s * .85; x.lineCap = x.lineJoin = 'round'; for (const r of W.shore.lines || G.HARBOR.roads.map(r => r.map(p => [p[0] + G.HX, p[1] + G.HZ]))) { x.beginPath(); r.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...P({ x: p[0], z: p[1] }))); x.stroke(); }
   const dot = (p, col, r, t) => { let [a, b] = P(p); const d = Math.hypot(a - c.width / 2, b - c.width / 2), e = c.width / 2 - 20; if (d > e) { if (!t) return; a = c.width / 2 + (a - c.width / 2) / d * e; b = c.width / 2 + (b - c.width / 2) / d * e; } x.beginPath(); x.arc(a, b, r, 0, 7); x.fillStyle = col; x.fill(); if (t) { x.fillStyle = '#fff'; x.font = '900 19px "Nunito Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, a, b + 1); } };
-  for (const p of Shore.people) dot(p, '#13262c80', 5); for (const p of W.shore.places) dot(p, '#b8300f', 14, { shop: 'S', cafe: 'H', opera: 'O', library: 'L', crates: 'R', lobster: 'B' }[p.id]); dot({ x: 47, z: -84 }, '#1f7480', 14, '⚓'); x.translate(c.width / 2, c.width / 2); x.rotate(Math.PI - m.a); x.beginPath(); x.moveTo(0, -15); x.lineTo(9, 11); x.lineTo(-9, 11); x.closePath(); x.fillStyle = '#e0481a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); x.restore();
+  for (const p of Shore.people) dot(p, '#13262c80', 5); for (const p of W.shore.places) dot(p, S.stamps.includes(p.id) ? '#3f7a4c' : '#b8300f', 14, p.mark || { shop: 'S', cafe: 'H', opera: 'O', library: 'L', crates: 'R', lobster: 'B' }[p.id]); dot(Shore.start, '#1f7480', 14, '⚓'); x.translate(c.width / 2, c.width / 2); x.rotate(Math.PI - m.a); x.beginPath(); x.moveTo(0, -15); x.lineTo(9, 11); x.lineTo(-9, 11); x.closePath(); x.fillStyle = '#e0481a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); x.restore();
 }
 function stroll(dt) {
   let f = 0, r = 0; if (key.w || key.arrowup) f += 1; if (key.s || key.arrowdown) f -= 1; if (key.d || key.arrowright) r += 1; if (key.a || key.arrowleft) r -= 1; if (touch.on) { r = touch.x; f = -touch.y; } Shore.step(dt, r, f, drag.on);

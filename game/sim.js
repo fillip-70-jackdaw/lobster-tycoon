@@ -110,6 +110,12 @@ function townHeight(x, z, wild) {
   const t = lerp(lerp(f(k), f(k + 1), u), lerp(f(k + Q.nx), f(k + Q.nx + 1), u), v);
   return lerp(wild, t, smooth(0, 34, Math.min(lx, w - lx, lz)) * smooth(0, 14, d - lz));
 }
+// The other harbors: level ground for the streets, Rockland's breakwater and Camden's Curtis Island. Harbor-local: +z out to sea, x along the shore.
+const TOWN = { rockland: [62, 78], camden: [62, 76], barharbor: [64, 90], matinicus: [46, 44] };
+const inland = (p, x, z) => { const a = Math.atan2(p.dir[0], p.dir[1]), c = Math.cos(a), s = Math.sin(a), u = x - p.sx, v = z - p.sz; return [u * c - v * s, u * s + v * c]; };
+const outward = (p, a, b) => { const f = Math.atan2(p.dir[0], p.dir[1]), c = Math.cos(f), s = Math.sin(f); return [p.sx + a * c + b * s, p.sz - a * s + b * c]; };
+const townAt = (x, z) => { for (const id in TOWN) { const p = PORTS[id]; if (Math.abs(x - p.sx) > 140 || Math.abs(z - p.sz) > 140) continue; const [a, b] = inland(p, x, z), T = TOWN[id]; if (Math.abs(a) < T[0] + 6 && b < 4 && b > -T[1] - 6) return id; } return ''; };
+const BREAKWATER = [[66, -8], [58, 96]], CURTIS = [-64, 84];
 (function build() {
   const at = (i, j) => H[j * NX + i];
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = W.x0 + i * W.step, z = W.z0 + j * W.step; H[j * NX + i] = townHeight(x, z, rawHeight(x, z)); }
@@ -129,7 +135,9 @@ function townHeight(x, z, wild) {
       if (Math.abs(dx) > 130 || Math.abs(dz) > 130) continue;
       const along = dx * p.dir[0] + dz * p.dir[1], side = Math.abs(dx * p.dir[1] - dz * p.dir[0]) + (p.houses ? 0 : 12);
       if (along > 0) { const k = (1 - smooth(28, 60, side)) * (1 - smooth(60, 115, along)); h = lerp(h, Math.min(h, -Math.min(12, 1 + along * .7)), k); }
-      else if (p.houses) { const k = (1 - smooth(40, 75, side)) * (1 - smooth(25, 95, -along)); h = lerp(h, 2.4 + Math.min(10, -along * .09), k); }
+      else { const T = TOWN[p.id], w = p.houses ? 32 : 16, s2 = Math.abs(dx * p.dir[1] - dz * p.dir[0]); if (T) h = lerp(h, 2.4 - along * .05, (1 - smooth(T[0], T[0] + w, s2)) * (1 - smooth(T[1], T[1] + (p.id === 'rockland' ? 42 : p.houses ? 66 : 14), -along))); }
+      if (p.id === 'rockland') { const [a, b] = inland(p, x, z), [A, B] = BREAKWATER, t = clamp((b - A[1]) / (B[1] - A[1]), 0, 1), d = Math.hypot(a - lerp(A[0], B[0], t), b - lerp(A[1], B[1], t)), r = t === 1 ? 7 : 3.6; if (d < r) h = Math.max(h, 1.9); }
+      if (p.id === 'camden') { const [a, b] = inland(p, x, z), d = Math.hypot(a - CURTIS[0], (b - CURTIS[1]) * 1.25); if (d < 17) h = Math.max(h, 5.5 * (1 - (d / 17) ** 2) - .8); }
     }
     H[j * NX + i] = h;
   }
@@ -499,15 +507,29 @@ const KEEPS = { // yours for good
 const STYLE = {
   hat: { name: 'Hats', list: [['souwester', 'Sou’wester', 0], ['cap', 'Red ball cap', 35], ['watch', 'Knit watch cap', 40], ['skipper', 'Skipper’s cap', 120], ['lobster', 'Lobster hat', 250]] },
   coat: { name: 'Oilskins', list: [['#f3b521', 'Banana yellow', 0], ['#e0602a', 'Safety orange', 60], ['#2f5f86', 'Navy', 60], ['#3f7a4c', 'Spruce green', 60], ['#c23a5a', 'Beach-rose pink', 90]] },
-  paint: { name: 'Boat paint', list: [['#f05a28', 'Buoy orange', 0], ['#2f6f8a', 'Harbor blue', 180], ['#2f7a4c', 'Spruce green', 180], ['#b3282d', 'Barn red', 180], ['#22272b', 'Midnight black', 260], ['#e8b63a', 'Goldenrod', 260]] },
+  paint: { name: 'Boat paint', list: [['#f05a28', 'Buoy orange', 0], ['#2f6f8a', 'Harbor blue', 180], ['#2f7a4c', 'Spruce green', 180], ['#b3282d', 'Barn red', 180], ['#22272b', 'Midnight black', 260], ['#e8b63a', 'Goldenrod', 260], ['#dfe9ea', 'Lighthouse white', -2]] },
   buoy: { name: 'Buoy colors', list: [['#f05a28', 'Grandfather’s orange', 0], ['#e6569b', 'Hot pink', 75], ['#35b6a4', 'Sea glass', 75], ['#f2c230', 'Solid gold', -1]] },
 };
+// The coast passport: a stamp for every landmark in the other four harbors
+const SIGHTS = { rockland: ['strand', 'farnsworth', 'cmca', 'breakwater'], camden: ['copera', 'camlib', 'amphi', 'falls', 'camchurch'], barharbor: ['bhinn', 'green', 'criterion', 'saviour', 'jesup', 'balance'], matinicus: ['matchurch', 'school', 'matlib', 'post'] };
+const ALLSIGHTS = Object.values(SIGHTS).flat();
+function stamp(S, id) { // true when new; finishing a town pays
+  ashore(S); if (!ALLSIGHTS.includes(id) || S.stamps.includes(id)) return null; S.stamps.push(id); const t = Object.keys(SIGHTS).find(k => SIGHTS[k].includes(id)), town = SIGHTS[t].every(q => S.stamps.includes(q)), all = S.stamps.length === ALLSIGHTS.length;
+  if (town) prize(S, 150, 3); return { town: town && t, all };
+}
+// One good deal a day for people who bother to go ashore
+const STANDS = { rockland: { grade: 'chix', lb: 25, up: 1.5 }, camden: { grade: 'select', lb: 12, up: 1.5 }, barharbor: { grade: 'quarter', lb: 20, up: 1.5 }, matinicus: { traps: 5, each: 25 } };
+function stand(S, id) {
+  ashore(S); const d = STANDS[id]; if (!d || S.town['stand_' + id] === S.day) return 0;
+  if (d.traps) { const n = Math.min(d.traps, TRAP_MAX[S.hull] - trapsOwned(S), Math.floor(S.cash / d.each)); if (n < 1) return 0; claim(S, 'stand_' + id); spend(S, n * d.each); S.aboard += n; return n; }
+  const n = Math.min(d.lb, S.hold[d.grade]); if (n < 1) return 0; claim(S, 'stand_' + id); const pay = Math.round(n * price(S, id, d.grade) * d.up); S.hold[d.grade] -= n; earn(S, pay); return pay;
+}
 const LOST = 10; // grandfather's painted buoys, hidden around town
 const perk = (S, k) => !!S.perk && S.perk[k] === S.day;
-function ashore(S) { S.perk = S.perk || {}; S.own = S.own || {}; S.found = S.found || []; S.town = S.town || {}; S.style = S.style || { hat: 'souwester', coat: '#f3b521', paint: '#f05a28', buoy: '#f05a28' }; return S; }
+function ashore(S) { S.perk = S.perk || {}; S.own = S.own || {}; S.found = S.found || []; S.stamps = S.stamps || []; S.town = S.town || {}; S.style = S.style || { hat: 'souwester', coat: '#f3b521', paint: '#f05a28', buoy: '#f05a28' }; return S; }
 function treat(S, id) { ashore(S); const d = DAILY[id]; if (!d || perk(S, id) || S.cash < d.cost) return false; spend(S, d.cost); S.perk[id] = S.day; if (id === 'pie') S.rep = Math.min(100, S.rep + 1); return true; }
 function keep(S, id) { ashore(S); const k = KEEPS[id]; if (!k || S.own[id] || S.cash < k.cost) return false; spend(S, k.cost); S.own[id] = true; return true; }
-const owns = (S, kind, id) => { const i = STYLE[kind].list.find(q => q[0] === id); return !!i && (i[2] === 0 || !!S.own[kind + id] || i[2] < 0 && S.found.length >= LOST); };
+const owns = (S, kind, id) => { const i = STYLE[kind].list.find(q => q[0] === id); return !!i && (i[2] === 0 || !!S.own[kind + id] || i[2] === -1 && S.found.length >= LOST || i[2] === -2 && (S.stamps || []).length >= ALLSIGHTS.length); };
 function wear(S, kind, id) { ashore(S); const i = STYLE[kind].list.find(q => q[0] === id); if (!i) return false; if (!owns(S, kind, id)) { if (i[2] < 0 || S.cash < i[2]) return false; spend(S, i[2]); S.own[kind + id] = true; } S.style[kind] = id; return true; }
 function prize(S, n, rep) { S.cash += n; S.today.earned += n; S.rep = clamp(S.rep + (rep || 0), 0, 100); }
 // One go at each prize a day. Returns false if it's already been claimed.
@@ -669,6 +691,6 @@ function settle(S) {
   for (const p of [S.boat, ...S.traps, ...S.rick.traps]) if (depth(p.x, p.z) < 2.5 || mooredHit(p.x, p.z, 5)) wet(p);
   return ashore(S);
 }
-const Sim = { len, short, SHORT, LONG, stars, BIG, BIGNAME, bigDay, front, skyNow, forecast, oclock, exposure, runOn, inRun, runGone, strain, seaTick, dump, recent, derbyStakes, derbyStart, derbyRick, regatta, capOf, costOf, rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, HARBOR, HX, HZ, NAMED, MOORED, islandNear, mooredHit, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, DAWN, DUSK, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path, settle, DAILY, KEEPS, STYLE, LOST, perk, ashore, treat, keep, owns, wear, prize, claim, findBuoy };
+const Sim = { TOWN, inland, outward, townAt, BREAKWATER, CURTIS, SIGHTS, ALLSIGHTS, stamp, STANDS, stand, len, short, SHORT, LONG, stars, BIG, BIGNAME, bigDay, front, skyNow, forecast, oclock, exposure, runOn, inRun, runGone, strain, seaTick, dump, recent, derbyStakes, derbyStart, derbyRick, regatta, capOf, costOf, rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, HARBOR, HX, HZ, NAMED, MOORED, islandNear, mooredHit, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, DAWN, DUSK, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path, settle, DAILY, KEEPS, STYLE, LOST, perk, ashore, treat, keep, owns, wear, prize, claim, findBuoy };
 if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

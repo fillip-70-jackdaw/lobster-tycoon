@@ -44,7 +44,7 @@ else if(vMk<2.5){float q=y/.27,row=floor(q),t=fract(q),k=FADE(.24),c=u/.23+hs(ve
 else if(vMk<3.5){float sl=y/max(sqrt(max(0.,1.-nn.y*nn.y)),.25),q=sl/.25,row=floor(q),t=fract(q),k=FADE(.3),c=u/.36+hs(vec2(row,2.))*5.,e=fract(c);f=mix(.9,(.76+.36*hs(vec2(row,floor(c))))*mix(.55,1.,smoothstep(0.,.13,t))*(1.-.3*step(e,.05)),k);f*=.86+.26*fb(vec2(u*.35,sl*.22));}
 else if(vMk<4.5){float q=y/.62,row=floor(q),t=fract(q),k=FADE(.3),c=u/1.45+hs(vec2(row,5.))*4.,e=fract(c);f=(.8+.32*hs(vec2(row,floor(c))))*(.9+.2*mix(.5,ns(vWP.xz*9.+y*7.),k));f*=1.-.42*k*max(step(t,.07),step(e,.03));}
 else if(vMk<5.5){float c=(abs(nn.y)>.9?vWP.x:u)/.24,e=fract(c),k=FADE(.16);f=(.84+.28*hs(vec2(floor(c),2.)))*(1.-.45*k*step(e,.08));f*=.88+.24*ns(vec2(u*7.,(abs(nn.y)>.9?vWP.z:y)*.7));}
-else if(vMk<6.5){float q=y/.13,row=floor(q),t=fract(q),k=FADE(.13),c=u/.36+mod(row,2.)*.5,e=fract(c);f=.76+.42*hs(vec2(row,floor(c)));b=mix(b*f,vec3(.62,.58,.53),k*.8*max(step(t,.14),step(e,.06)));f=1.;}
+else if(vMk<6.5){float q=y/.13,row=floor(q),t=fract(q),k=FADE(.13),c=u/.36+mod(row,2.)*.5,e=fract(c);f=.76+.42*hs(vec2(row,floor(c)));float aw=px/.13,bw=px/.36;b=mix(b*f,mix(b,vec3(.5,.44,.39),.62),k*.85*max(1.-smoothstep(.11-aw,.13+aw,t)*smoothstep(0.,aw+.01,1.-t),1.-smoothstep(.05-bw,.06+bw,e)));f=1.;}
 else if(vMk<7.5){f=.84+.2*fb(vWP.xz*.6)+.12*FADE(.1)*(ns(vWP.xz*14.)-.5);}
 else if(vMk<9.5){f=.8+.4*fb(vec2(u*.9,y*.8+vWP.z*.5));if(vMk<8.5)f*=.9+.2*mix(.5,ns(vWP.xz*8.+y*9.),FADE(.12));else f*=.94+.06*smoothstep(0.,.04,abs(fract(y/1.2)-.5));}
 else if(vMk<10.5)f=.8+.3*fb(vLP.xy*vec2(5.,8.)+vLP.z*6.)+.05*FADE(.02)*(ns(vLP.xy*170.)-.5);
@@ -83,22 +83,22 @@ float e=.012,h0=BF(q);vec3 d=vec3(BF(q+vec3(e,0.,0.))-h0,BF(q+vec3(0.,e,0.))-h0,
 function airy(m, glass, x) { // x: extra vertex code, a different surface, a bump
   x = x || {}; const paint = m.vertexColors && !glass;
   m.fog = false; m.onBeforeCompile = q => {
-    for (const k of ['uHor', 'uTop', 'uSunC', 'uSun', 'uFog', 'uMist', 'uT', 'uLight', 'uDark', 'uLamp', 'uClip', 'uSea'].concat(x.un || [])) q.uniforms[k] = U[k];
+    for (const k of ['uHor', 'uTop', 'uSunC', 'uSun', 'uFog', 'uMist', 'uT', 'uLight', 'uDark', 'uLamp', 'uLm', 'uClip', 'uSea'].concat(x.un || [])) q.uniforms[k] = U[k];
     q.vertexShader = q.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP;varying vec3 vNW;varying vec3 vLP;varying float vMk;attribute float mk;${x.vs ? 'uniform float uT,uSea;' : ''}${glass ? 'attribute vec4 wn;attribute vec2 wz;varying vec4 wN;varying vec2 wS;' : ''}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (x.vs || '')).replace('#include <fog_vertex>', `vec4 wq=vec4(transformed,1.);vMk=mk;vLP=position;vNW=mat3(modelMatrix)*normal;${glass ? 'wN=wn;wS=wz;' : ''}
     #ifdef USE_INSTANCING
     wq=instanceMatrix*wq;
     #endif
     vWP=(modelMatrix*wq).xyz;`);
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP;varying vec3 vNW;varying vec3 vLP;varying float vMk;uniform vec3 uTop;uniform float uDark,uClip;${paint ? 'uniform mat3 normalMatrix;' : ''}${x.top || ''}uniform sampler2D uLamp;${glass ? 'varying vec4 wN;varying vec2 wS;' : ''}${NOISE_GLSL}${AIR_GLSL}`)
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP;varying vec3 vNW;varying vec3 vLP;varying float vMk;uniform vec3 uTop;uniform float uDark,uClip;${paint ? 'uniform mat3 normalMatrix;' : ''}${x.top || ''}uniform sampler2D uLamp;uniform vec4 uLm;${glass ? 'varying vec4 wN;varying vec2 wS;' : ''}${NOISE_GLSL}${AIR_GLSL}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (glass ? PANE_GLSL : x.surf !== undefined ? x.surf : paint ? SURF_GLSL : '')).replace('#include <clipping_planes_fragment>', 'if(uClip>.5&&vWP.y<-.03)discard;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (paint && x.surf === undefined ? 'if(vMk>11.5&&vMk<13.5)roughnessFactor=.42;' : '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (x.bump !== undefined ? x.bump : paint ? BUMP_GLSL : '')).replace('#include <emissivemap_fragment>', glass ? 'totalEmissiveRadiance+=gEm+gRf;' : '')
       .replace('#include <tonemapping_fragment>', `if(vWP.y<-.05){vec2 c=vWP.xz*.8;float k=1.-abs(ns(c+uT*.5)*2.-1.);k*=1.-abs(ns(c*1.3-uT*.4+7.)*2.-1.);gl_FragColor.rgb+=uSunC*pow(k,3.)*.22*uLight*smoothstep(-9.,-.6,vWP.y);gl_FragColor.rgb*=mix(vec3(1.),vec3(.34,.78,.8),smoothstep(0.,-7.,vWP.y));}
-    if(uDark>.01){vec4 lm=texture2D(uLamp,(vWP.xz-vec2(${LM.x}.,${LM.z}.))/vec2(${LM.w}.,${LM.h}.));gl_FragColor.rgb+=diffuseColor.rgb*vec3(1.,.63,.3)*lm.r*(1.-smoothstep(3.,10.,abs(vWP.y-lm.g*60.-1.)))*uDark*.44;}
+    if(uDark>.01){vec4 lm=texture2D(uLamp,(vWP.xz-uLm.xy)/uLm.zw);gl_FragColor.rgb+=diffuseColor.rgb*vec3(1.,.63,.3)*lm.r*(1.-smoothstep(3.,10.,abs(vWP.y-lm.g*60.-1.)))*uDark*.44;}
     vec3 vd=vWP-cameraPosition;float vl=length(vd);gl_FragColor.rgb=mix(gl_FragColor.rgb,airCol(vd/vl),airAmt(vWP,vl));
     #include <tonemapping_fragment>`);
   };
   m.customProgramCacheKey = () => (glass ? 'g' : 's') + (m.vertexColors ? 1 : 0) + (x.key || ''); return m;
 }
-// the patch of town that lamps can light: world x, z, width, depth, then texels
+// the patch of ground that lamps can light around each harbor: world x, z, width, depth, then texels
 const LM = { x: -135, z: -325, w: 384, h: 256, n: 512, m: 342 };
 const MAT = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .82, metalness: 0, side: T.DoubleSide });
 const GLASS = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .35 });
@@ -128,10 +128,10 @@ function init(canvas) {
   sun = new T.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 10, far: 520 }); sun.shadow.bias = -.0011; sun.shadow.normalBias = .5; sun.shadow.radius = 3;
   hemi = new T.HemisphereLight('#bfe0ff', '#50604c', 1); scene.add(sun, sun.target, hemi);
-  U = { uT: { value: 0 }, uSea: { value: .5 }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: C('#fff') }, uTop: { value: C('#37a') }, uHor: { value: C('#bde') }, uFog: { value: .001 }, uNight: { value: 0 }, uDark: { value: 0 }, uLamp: { value: null }, uCloud: { value: .3 }, uDepth: { value: depthTexture() }, uHeat: { value: null }, uHeatOn: { value: 0 }, uLight: { value: 1 }, uMist: { value: 0 }, uBoat: { value: new T.Vector4(0, 0, 0, 6) }, uRef: { value: null }, uRefM: { value: new T.Matrix4() }, uRefOn: { value: 0 }, uClip: { value: 0 }, uMe: { value: new T.Vector4() }, uDeep: { value: C('#0b4a68') }, uShal: { value: C('#3fbfae') } };
+  U = { uT: { value: 0 }, uSea: { value: .5 }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: C('#fff') }, uTop: { value: C('#37a') }, uHor: { value: C('#bde') }, uFog: { value: .001 }, uNight: { value: 0 }, uDark: { value: 0 }, uLamp: { value: null }, uLm: { value: new T.Vector4(LM.x, LM.z, LM.w, LM.h) }, uCloud: { value: .3 }, uDepth: { value: depthTexture() }, uHeat: { value: null }, uHeatOn: { value: 0 }, uLight: { value: 1 }, uMist: { value: 0 }, uBoat: { value: new T.Vector4(0, 0, 0, 6) }, uRef: { value: null }, uRefM: { value: new T.Matrix4() }, uRefOn: { value: 0 }, uClip: { value: 0 }, uMe: { value: new T.Vector4() }, uDeep: { value: C('#0b4a68') }, uShal: { value: C('#3fbfae') } };
   heatTex = new T.DataTexture(new Uint8Array(160 * 120 * 4), 160, 120); heatTex.magFilter = heatTex.minFilter = T.LinearFilter; U.uHeat.value = heatTex;
   airy(MAT); airy(GLASS, true); L = window.Looks({ T, G, Kit, C, U, airy, trapModel }); LK = L;
-  makeSky(); makeSea(); tiles = L.land(scene); makeStonington(); makeTowns(); makeLampLight(); makeTrees(); makeLights(); makeCritters(); makeFx(); makeHaul();
+  makeSky(); makeSea(); tiles = L.land(scene); makeStonington(); makeTowns(); makeHarbors(); makeLampLight(); makeTrees(); makeLights(); makeCritters(); makeFx(); makeHaul();
   boat = null; L.picture(R); setLook(startLook()); addEventListener('resize', resize);
 }
 function resize() {
@@ -166,7 +166,7 @@ function makeSea() {
     vec2 uv=(x-vec2(${G.W.x0}.,${G.W.z0}.))/vec2(${G.W.w}.,${G.W.d}.);dp=(texture2D(uDepth,clamp(uv,.002,.998)).r*255.-128.)/4.;
     ${WAVE_GLSL}
     float k=uSea*(.12+.88*smoothstep(0.,9.,dp));q.y+=h*k;n=d*k;w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,
-    fragmentShader: `uniform float uSea,uHeatOn,uNight,uDark,uRefOn;uniform sampler2D uRef;uniform mat4 uRefM;uniform sampler2D uLamp;uniform vec3 uTop,uDeep,uShal;uniform vec4 uBoat;uniform sampler2D uDepth,uHeat;varying vec3 w;varying vec2 n;varying float dp;${NOISE_GLSL}${AIR_GLSL}
+    fragmentShader: `uniform float uSea,uHeatOn,uNight,uDark,uRefOn;uniform sampler2D uRef;uniform mat4 uRefM;uniform sampler2D uLamp;uniform vec4 uLm;uniform vec3 uTop,uDeep,uShal;uniform vec4 uBoat;uniform sampler2D uDepth,uHeat;varying vec3 w;varying vec2 n;varying float dp;${NOISE_GLSL}${AIR_GLSL}
     void main(){vec2 uv=clamp((w.xz-vec2(${G.W.x0}.,${G.W.z0}.))/vec2(${G.W.w}.,${G.W.d}.),.002,.998);float d=(texture2D(uDepth,uv).r*255.-128.)/4.;
     vec3 e=cameraPosition-w;float L=length(e);e/=L;float far=1./(1.+L*.012);
     vec2 r=vec2(ns(w.xz*.55+uT*vec2(.5,.3))-ns(w.xz*.55+vec2(1.3,0.)+uT*vec2(.5,.3)),ns(w.xz*.6+31.-uT*vec2(.3,.6))-ns(w.xz*.6+vec2(31.,32.3)-uT*vec2(.3,.6)));
@@ -183,7 +183,7 @@ function makeSea() {
     fm+=smoothstep(1.05,1.9,uSea)*smoothstep(.62,.95,nz+w.y*.2+(ns(w.xz*2.3+uT)-.5)*.55)*.75;fm+=(1.-smoothstep(1.,5.5+uSea*2.5,d))*smoothstep(.62,.9,web+lap*.06)*.55;fm=clamp(fm,0.,1.);
     c=mix(c,(uHor*.42+uSunC*.24+.16)*(.22+.72*uLight),fm*.85);
     if(uHeatOn>.01){vec4 h=texture2D(uHeat,uv);float band=.8+.2*step(.5,fract(h.a*6.));c=mix(c,h.rgb*(.3+.7*uLight),h.a*uHeatOn*mix(.46,.2,uNight)*band*smoothstep(520.,90.,L));}
-    if(uDark>.01){vec2 lp=(w.xz+r*5.-e.xz*3.-vec2(-135.,-325.))/vec2(384.,256.);c+=vec3(1.,.6,.27)*texture2D(uLamp,lp).r*uDark*(.12+1.1*pow(max(0.,.5+r.x*.8+r.y*.5),4.));}
+    if(uDark>.01){vec2 lp=(w.xz+r*5.-e.xz*3.-uLm.xy)/uLm.zw;c+=vec3(1.,.6,.27)*texture2D(uLamp,lp).r*uDark*(.12+1.1*pow(max(0.,.5+r.x*.8+r.y*.5),4.));}
     float a=mix(.2,1.,smoothstep(0.,9.,d));a=max(a,fm);a=max(a,f*.9);
     float fg=airAmt(w,L);c=mix(c,airCol(-e),fg);
     gl_FragColor=vec4(c,max(a,fg));
@@ -194,16 +194,18 @@ function makeSea() {
 }
 
 const inTown = (x, z, r) => Object.values(G.PORTS).some(p => p.houses && Math.hypot(x - p.sx, z - p.sz) < r);
+const onBreakwater = (x, z) => { const [a, b] = G.inland(G.PORTS.rockland, x, z); return a > 46 && a < 78 && b > -12 && b < 108; };
 function makeTrees() {
   const g1 = L.spruceFar(), g2 = L.broadFar(), g3 = L.rock(), r = rng(5), tiles = {};
   const put = (k, x, z, h, s, tint) => { const id = k + '|' + Math.floor((x + 800) / 170) + '|' + Math.floor((z + 600) / 170); (tiles[id] = tiles[id] || []).push([x, z, h, s, tint]); };
   let n = 0; for (let i = 0; i < 90000 && n < 7000; i++) {
     const x = -640 + r() * 1440, z = -600 + r() * 1150, h = G.height(x, z); if (h < 2.6 || h > 72) continue;
-    const d = G.fbm(x * .05, z * .05, 3); if (d < .4 + (h > 45 ? .1 : 0) || inTown(x, z, 62 + d * 50) && r() < .93 || !clearOfTown(x, z)) continue;
+    const d = G.fbm(x * .05, z * .05, 3); if (d < .4 + (h > 45 ? .1 : 0) || inTown(x, z, 62 + d * 50) && r() < .93 || !clearOfTown(x, z) || G.townAt(x, z) || Math.hypot(x + 62, z - 515) < 30) continue;
     const near = Math.max(0, 1 - (z + 600) / 260); if (r() < near * .5) continue;
     if (r() < .13 && h < 30) put('leaf', x, z, h, .8 + r() * .6, r()); else put('pine', x, z, h, .75 + r() * .85, r()); n++;
   }
-  for (let i = 0, k = 0; i < 60000 && k < 1300; i++) { const x = -640 + r() * 1400, z = -420 + r() * 960, h = G.height(x, z); if (h < -.9 || h > 1.6 || inTown(x, z, 40)) continue; put('rock', x, z, h - .2, .5 + r() * r() * 2.6, r()); k++; }
+  for (let i = 0, k = 0; i < 60000 && k < 1300; i++) { const x = -640 + r() * 1400, z = -420 + r() * 960, h = G.height(x, z); if (h < -.9 || h > 1.6 || inTown(x, z, 40) || onBreakwater(x, z)) continue; put('rock', x, z, h - .2, .5 + r() * r() * 2.6, r()); k++; }
+  for (const id in towns) for (const [x, z, s] of towns[id].trees) put('leaf', x, z, G.height(x, z), s, r());
   const kelp = new Kit(); for (let i = 0; i < 5; i++) { const a = i * 1.26, x = Math.cos(a) * .5, z = Math.sin(a) * .5, w = .28; kelp.quad([x - w, 0, z], [x + w, 0, z], [x + w * .8 + .3, 1.5, z + .2], [x - w * .8 + .3, 1.5, z + .2], '#7d6a24').tri([[x - w * .8 + .3, 1.5, z + .2], [x + w * .8 + .3, 1.5, z + .2], [x + .1, 2.7, z + .5]], '#a08a30'); } const g4 = kelp.geo();
   for (let i = 0, k = 0; i < 90000 && k < 2600; i++) { const x = -640 + r() * 1420, z = -420 + r() * 980, h = G.height(x, z); if (h > -1.2 || h < -8) continue; if (r() < .62) { if (G.fbm(x * .06 + 3, z * .06, 2) < .48) continue; put('kelp', x, z, h, Math.min(1.4, (-h - .5) / 3.4) * (.75 + r() * .25), r()); } else put('rock', x, z, h - .3, .7 + r() * r() * 2.4, r()); k++; }
   for (const id in tiles) {
@@ -214,7 +216,7 @@ function makeTrees() {
   }
   L.forest(scene); L.grass(scene);
   const paths = []; for (const R of HB.roads) for (let i = 0; i < R.length - 1; i++) { const n = Math.ceil(Math.hypot(R[i + 1][0] - R[i][0], R[i + 1][1] - R[i][1]) / .7); for (let j = 0; j <= n; j++) paths.push([wx_(lerp(R[i][0], R[i + 1][0], j / n)), wz_(lerp(R[i][1], R[i + 1][1], j / n)), HW + .2]); } for (const p of shore.places) paths.push([p.x, p.z, 1.3]); for (const [x, z, q] of worn) paths.push([x, z, q]);
-  L.turfMap(shore.solids.concat(shore.decks), paths); L.garden(scene, (x, z, q) => clearOfTown(x, z) || !lots.some(l => Math.hypot(l[0] + G.HX - x, l[1] + G.HZ - z) < l[2] * .6 + q) && !shore.places.some(p => Math.hypot(p.x - x, p.z - z) < 5));
+  HOME.map = [shore.solids.concat(shore.decks), paths]; L.turfMap(...HOME.map); HOME.turf = 1; L.garden(scene, (x, z, q) => clearOfTown(x, z) || !lots.some(l => Math.hypot(l[0] + G.HX - x, l[1] + G.HZ - z) < l[2] * .6 + q) && !shore.places.some(p => Math.hypot(p.x - x, p.z - z) < 5));
 }
 let foliage = ''; function setFoliage(s) {
   if (s === foliage) return; foliage = s; const c = new T.Color(), P = { Summer: ['#6d8f45', '#7da04e'], Fall: ['#c9502a', '#e0a035'], Winter: ['#a59a8e', '#8f867c'], Spring: ['#9dbb5e', '#b5cc77'] }[s];
@@ -228,8 +230,9 @@ function house(k, w, x, y, z, ry, r, big) {
   k.m = w.m = new T.Matrix4().makeRotationY(ry).setPosition(x, y, z); far_ = true; cottage(k, w, W, D, H, wall, roof, { free: 1 }); far_ = false; k.m = w.m = null;
 }
 // ---------- On foot ----------
-let crateLine, walker, folk = [], pup, lost, doors, bubble = 0;
-const shore = { solids: [], wharf: [], decks: [], places: [] };
+const crowds = new Map(); let crateLine, walker, folk = [], pup, lost, doors, bubble = 0;
+const HOME = { id: 'stonington', solids: [], wharf: [], decks: [], places: [] }, towns = {}; let shore = HOME, stage = null; // shore: the town you're in. stage: where signs go while a town is being built
+function goTown(id) { const t = towns[id] || HOME; if (t === shore && t.turf) return; shore = t; t.turf = 1; if (t !== HOME) { const p = G.PORTS[id], [x, z] = G.outward(p, 0, -20); L.turfMap(t.solids.concat(t.decks), t.lines.flatMap(R => R.map(([a, b]) => [a, b, HW + 1.7])).concat(t.places.map(q => [q.x, q.z, 1.3])), [x - 150, z - 150, 300, 300]); } else L.turfMap(...HOME.map); }
 const deck = (x, z, f, w, d, y) => shore.decks.push({ x, z, s: Math.sin(f), c: Math.cos(f), w: w / 2, d: d / 2, y });
 let kitNow = null; function solid(W, D, ox, oz) { // remembers the walls of whatever is being built
   const e = kitNow.m.elements, s = Math.hypot(e[0], e[2]), p = new T.Vector3(ox || 0, 0, oz || 0).applyMatrix4(kitNow.m); shore.solids.push({ x: p.x, z: p.z, s: e[8] / s, c: e[10] / s, w: W * s / 2, d: D * s / 2, r: Math.hypot(W, D) * s / 2 + 1, y: p.y + 8.5 });
@@ -242,11 +245,12 @@ let styleKey = '';
 function shoreFx(S, v, dt) {
   const w = v.walk, st = S.style || {}, sk = [st.hat, st.coat].join(); boat.man.g.visible = !(w && v.mode !== 'dock');
   if (crateLine) { for (let i = 0; i < 16; i++) { const x = wx_(46) + Math.sin(i * .9) * .4, z = wz_(50) + i * 1.9; dummy.position.set(x, wave(x, z) + .1, z); dummy.rotation.set(Math.sin(time * 1.3 + i) * .06, Math.sin(i) * .2, Math.cos(time * 1.1 + i) * .06); dummy.scale.setScalar(1); dummy.updateMatrix(); crateLine.setMatrixAt(i, dummy.matrix); } crateLine.instanceMatrix.needsUpdate = true; }
-  if (!w) { if (walker) { walker.g.visible = false; pup.g.visible = false; for (const f of folk) f.g.visible = false; lost.visible = doors.visible = false; } return; }
+  if (!w) { if (walker) { walker.g.visible = false; pup.g.visible = false; for (const L of crowds.values()) for (const f of L) f.g.visible = false; lost.visible = doors.visible = false; } return; }
   if (!walker || styleKey !== sk) { if (walker) scene.remove(walker.g); styleKey = sk; walker = person({ coat: st.coat || '#f3b521', hat: st.hat || 'souwester', legs: st.coat || '#f3b521', bib: '#e09a18', oil: true, beard: true, hair: '#c9c1b4' }); }
-  if (!pup) { pup = dogModel(); folk = w.people.map(person);
+  if (!pup) { pup = dogModel();
     lost = new T.InstancedMesh(buoyGeo('#ff5a1f', '#fff3d8'), MAT, 12); lost.frustumCulled = false; lost.castShadow = true; scene.add(lost); const d = new T.CylinderGeometry(1.15, 1.15, .12, 24, 1, true); doors = new T.InstancedMesh(d, new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .85, side: T.DoubleSide }), 12); doors.frustumCulled = false; scene.add(doors); }
-  walker.g.visible = pup.g.visible = lost.visible = doors.visible = true; walker.g.position.set(w.x, w.y, w.z); walker.g.rotation.y = w.a; stride(walker, w.speed, dt, w.cheer > 0);
+  if (!crowds.has(w.people)) crowds.set(w.people, w.people.map(person)); folk = crowds.get(w.people); for (const L of crowds.values()) if (L !== folk) for (const f of L) f.g.visible = false;
+  walker.g.visible = lost.visible = doors.visible = true; pup.g.visible = w.dog.on || shore === HOME; walker.g.position.set(w.x, w.y, w.z); walker.g.rotation.y = w.a; stride(walker, w.speed, dt, w.cheer > 0);
   w.people.forEach((p, i) => { const o = folk[i]; o.g.visible = Math.hypot(p.x - w.x, p.z - w.z) < 130; o.g.position.set(p.x, p.y, p.z); o.g.rotation.y = p.a; stride(o, p.v, dt, p.cheer > 0); if (!p.v && p.talk > 0) { o.arms[1].rotation.x = -.7 + Math.sin(time * 5) * .2; o.fore[1].rotation.x = -.9 + Math.sin(time * 7) * .3; } });
   { const d = w.dog; pup.t += dt * d.v * 1.6; pup.g.position.set(d.x, d.y, d.z); pup.g.rotation.y = d.a; pup.tail.rotation.set(.7, Math.sin(time * (d.happy ? 17 : 7)) * .7, 0); pup.legs.forEach((l, i) => l.rotation.x = Math.sin(pup.t + (i === 0 || i === 3 ? 0 : 3.14)) * .7 * Math.min(1, d.v / 3)); }
   let n = 0; for (const q of w.lost) { if (q.got) continue; dummy.position.set(q.x, q.y + .75 + Math.sin(time * 2.4 + n) * .14, q.z); dummy.rotation.set(.25, time * 1.6 + n, 0); dummy.scale.setScalar(1.15); dummy.updateMatrix(); lost.setMatrixAt(n++, dummy.matrix); } lost.count = n; lost.instanceMatrix.needsUpdate = true;
@@ -326,13 +330,24 @@ function chapel(k, w, W, D, H, sp, roof) {
 }
 function sign(text, w, h, x, y, z, ry, bg, fg, font) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.fillStyle = bg || '#f7f3ea'; g.fillRect(0, 0, c.width, c.height); const v = rng(text.length * 7 + 1); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${v() < .5 ? '0,0,0' : '255,255,255'},.035)`; g.fillRect(0, v() * c.height, c.width, 1 + v() * 5); } g.strokeStyle = fg || '#1d2226'; g.lineWidth = 5; if (font !== 'bare') g.strokeRect(14, 14, c.width - 28, c.height - 28); g.fillStyle = fg || '#1d2226'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = font === 'block' ? `900 ${c.height * .98}px Arial,Helvetica,sans-serif` : `700 ${c.height * .6}px Georgia,"Times New Roman",serif`; g.fillText(text, c.width / 2, c.height * (font === 'block' ? .55 : .53), c.width * .92);
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const m = new T.Mesh(new T.PlaneGeometry(w, h), airy(new T.MeshStandardMaterial({ map: t, roughness: .8 }))); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const m = new T.Mesh(new T.PlaneGeometry(w, h), airy(new T.MeshStandardMaterial({ map: t, roughness: .8 }))); m.position.set(x, y, z); m.rotation.y = ry; (stage || scene).add(m);
+}
+function disc(ch, r, x, y, z, ry) { // one round, lit letter of a rooftop sign
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#101416'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#fff'; g.font = '900 190px Arial,Helvetica,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 128, 138); g.strokeStyle = '#d8d4c8'; g.lineWidth = 8; g.beginPath(); g.arc(128, 128, 120, 0, 7); g.stroke();
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.CircleGeometry(r, 24), new T.MeshBasicMaterial({ map: t })); m.position.set(x, y, z); m.rotation.y = ry; (stage || scene).add(m);
 }
 // Light from lamps and shop windows, baked once into a map that every surface in town reads after dusk.
-function makeLampLight() {
+function lampMap(LM) { // baked the first time you come near
   const { n, m } = LM, px = new Uint8Array(n * m * 4), sum = new Float32Array(n * m); for (const l of lamps) { const a = (l.x - LM.x) / LM.w * n, b = (l.z - LM.z) / LM.h * m, R = l.r / LM.w * n; for (let j = Math.max(0, Math.floor(b - R)); j < Math.min(m, b + R); j++) for (let i = Math.max(0, Math.floor(a - R)); i < Math.min(n, a + R); i++) { const d = Math.hypot(i - a, j - b) / R; if (d < 1) sum[j * n + i] += l.i * (1 - d) * (1 - d) * (1 + d); } }
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const q = j * n + i; px[q * 4] = Math.min(255, sum[q] * 150); px[q * 4 + 1] = clamp(G.height(LM.x + (i + .5) / n * LM.w, LM.z + (j + .5) / m * LM.h), 0, 60) * 4.25; px[q * 4 + 3] = 255; }
-  const t = new T.DataTexture(px, n, m); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; U.uLamp.value = t;
+  const t = new T.DataTexture(px, n, m); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t;
+}
+const lampMaps = {}; let lampAt = '';
+function lampLight(x, z) {
+  const id = Object.keys(G.PORTS).sort((a, b) => Math.hypot(G.PORTS[a].sx - x, G.PORTS[a].sz - z) - Math.hypot(G.PORTS[b].sx - x, G.PORTS[b].sz - z))[0]; if (id === lampAt) return; lampAt = id; let q = lampMaps[id];
+  if (!q) { let r = LM; if (id !== 'stonington') { const [a, b] = G.outward(G.PORTS[id], 0, 5); r = { x: a - 128, z: b - 128, w: 256, h: 256, n: 384, m: 384 }; } q = lampMaps[id] = { t: lampMap(r), r }; } U.uLamp.value = q.t; U.uLm.value.set(q.r.x, q.r.z, q.r.w, q.r.h);
+}
+function makeLampLight() {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(lamps.flatMap(l => [l.x, l.y, l.z]), 3)); g.setAttribute('s', new T.Float32BufferAttribute(lamps.map(l => l.spill ? 0 : l.i * (l.r > 9 ? 2 : 1)), 1));
   const p = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, premultipliedAlpha: true, uniforms: U, vertexShader: 'attribute float s;varying float o;uniform float uFog;void main(){vec4 m=modelViewMatrix*vec4(position,1.);float L=length(m.xyz);o=exp(-uFog*uFog*L*L);gl_Position=projectionMatrix*m;gl_PointSize=min(160.,s*620./max(1.,L));}', fragmentShader: 'varying float o;uniform float uDark;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d),2.6)*.75+smoothstep(.16,.05,d);gl_FragColor=vec4(vec3(1.,.74,.4)*a*o*uDark,0.);}' })); p.renderOrder = 4; p.frustumCulled = false; scene.add(p);
 }
@@ -507,21 +522,21 @@ function swing(wind) { // boats ride to their moorings
 const firm = (x, z, d, h) => { let lo = 99, hi = -99; for (let a = 0; a < 6.2; a += .785) { const q = G.height(x + Math.cos(a) * d, z + Math.sin(a) * d); lo = Math.min(lo, q); hi = Math.max(hi, q); } return lo > 1 && h - lo < 2.6 && hi - h < 2.4; }; // dry, and level enough for a foundation
 function makeTowns() {
   for (const p of Object.values(G.PORTS)) {
-    const k = new Kit(), w = new Kit(1), r = rng(G.hash(p.id)), [dx, dz] = p.dir, spots = []; const at = (al, si) => [p.sx + dx * al - dz * si, p.sz + dz * al + dx * si], ry = Math.atan2(dx, dz);
-    for (let i = 0; i < 4000 && spots.length < p.houses; i++) {
+    if (p.id === 'matinicus') continue; const k = new Kit(), w = new Kit(1), r = rng(G.hash(p.id)), [dx, dz] = p.dir, spots = []; const at = (al, si) => [p.sx + dx * al - dz * si, p.sz + dz * al + dx * si], ry = Math.atan2(dx, dz);
+    for (let i = 0; i < 2000 && spots.length < p.houses / 3; i++) {
       const row = Math.floor(r() * 7), al = -16 - row * 13 - r() * 3, si = (r() - .5) * 190; const [x, z] = at(al, si), h = G.height(x, z);
-      if (h < 1.6 || h > 24 || Math.abs(si) < 5 || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 10.5) || !firm(x, z, 5, h)) continue;
+      if (h < 1.6 || h > 24 || Math.abs(si) < 5 || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 10.5) || !firm(x, z, 5, h) || G.townAt(x, z) || G.townAt(x + 5, z) || G.townAt(x - 5, z) || G.townAt(x, z + 5) || G.townAt(x, z - 5)) continue;
       spots.push([x, z]); house(k, w, x, h, z, ry + (r() - .5) * .3, r, row === 0 && r() < .5);
     }
-    if (p.houses) { // church
-      let x, z, h; [x, z] = at(-62, 14); h = Math.max(2, G.height(x, z)); { let bd = 1e9; for (let al = -30; al > -90; al -= 4) for (let si = -60; si <= 60; si += 4) { const q = at(al, si), y = G.height(...q), d = Math.hypot(al + 62, si - 14); if (d < bd && y > 1.6 && y < 13 && firm(q[0], q[1], 8, y) && !spots.some(o => Math.hypot(o[0] - q[0], o[1] - q[1]) < 12)) { bd = d; [x, z] = q; h = y; } } } k.m = new T.Matrix4().makeRotationY(ry).setPosition(x, h, z);
-      w.m = k.m; chapel(k, w, 8, 13, 6, 7, '#4c5156'); k.m = w.m = null;
-    }
-    pier(k, p, r); if (p.houses) { for (const s of [-24, 22, 38]) { const [x, z] = at(-3, s); k.m = new T.Matrix4().makeRotationY(ry).setPosition(x, 2.2, z); w.m = k.m; const c = ['#9b9184', '#a63d33', '#8c8478'][(s + 24) % 3], q = rng(s + 99); walls(k, 9, 7, 5, c, 2); gable(k, 9, 7, 5, 3, c, 2, '#5a5550'); k.box(2.8, 3.2, .1, TRIM, 0, 1.6, 3.54).as(5).box(2.5, 3, .12, '#5d4a3a', 0, 1.5, 3.6).as(0); for (const e of [-3, 3]) sash(k, w, e, 2, 3.5, 0, .9, 1.3, q); sash(k, w, 0, 5.9, 3.5, 0, .9, 1.2, q); k.m = w.m = null; } }
+    if (p.id === 'stonington') pier(k, p);
     scene.add(k.mesh(), w.mesh(GLASS, false));
   }
 }
-function pier(k, p, r) {
+function makeHarbors() { // game/harbors.js builds the other four towns with these tools
+  let g; Object.assign(towns, window.Harbors({ Kit, MAT, GLASS, L, TRIM, STONE, walls, gable, sash, door, porch, stack, cottage, shopfront, chapel, sign, disc, glow, solid, deck, blocks, pier, beacon, scene: { add: (...m) => scene.add(...m) },
+    use(site, k) { if (stage) stage.userData.id = site.id; shore = site; kitNow = k; stage = g = new T.Group(); scene.add(g); site.signs = g; }, far(v) { far_ = v; } })); shore = HOME; stage = null;
+}
+function pier(k, p) {
   const ry = Math.atan2(p.dir[0], p.dir[1]); k.m = new T.Matrix4().makeRotationY(ry).setPosition(p.sx, 0, p.sz);
   k.as(5).box(5, .5, 46, '#a39684', -8, 2.6, 8); for (let z = -12; z < 31; z += 1.6) k.box(5.1, .12, .12, '#7b6c58', -8, 2.9, z);
   for (let z = 0; z <= 30; z += 6) for (const x of [-10.2, -5.8]) k.cyl(.28, .34, 16, 6, '#5d4f40', x, -4.6, z);
@@ -552,7 +567,7 @@ function trapModel(k, x, y, z, wire, fine) {
 // ---------- Your wharf grows as you build ----------
 function setWharf(S) {
   const key = JSON.stringify(S.build) + S.crew.length; if (wharf && wharf.key === key) return; if (wharf) scene.remove(wharf.g);
-  const p = G.PORTS.stonington, k = new Kit(), w = new Kit(1), g = new T.Group(), B = S.build; g.position.set(p.sx, 2.65, p.sz);
+  const shore = HOME, p = G.PORTS.stonington, k = new Kit(), w = new Kit(1), g = new T.Group(), B = S.build; g.position.set(p.sx, 2.65, p.sz);
   shore.wharf.length = 0; const shed = (x, z, W, H, D, wall, roof, trim) => { shore.wharf.push({ x: p.sx + x, z: p.sz + z, s: 0, c: 1, w: W / 2, d: D / 2, r: Math.hypot(W, D) / 2 + 1, y: 8 }); const q = rng(Math.round(x * 7 + z) + 500); k.as(2).box(W, H, D, wall, x, H / 2, z).as(0); for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(.2, H, .2, TRIM, x + a * (W / 2 - .05), H / 2, z + b * (D / 2 - .05)); gable(k, W, D, H, W * .36, wall, 2, roof, x, z); k.box(1.9, 2.5, .1, TRIM, x, 1.25, z + D / 2 + .03).as(5).box(1.6, 2.3, .12, trim || '#5d4a3a', x, 1.15, z + D / 2 + .07).as(0); for (const s of [-1, 1]) { sash(k, w, x + s * W * .33, H * .58, z + D / 2, 0, .8, 1.1, q); sash(k, w, x + s * W / 2, H * .58, z, s * Math.PI / 2, .8, 1.1, q); } };
   shed(-17, -8.5, 6.5, 3.6, 6, '#a2978a', '#5b5249'); // the old family shed
   for (let i = 0; i < 6; i++) k.ball(.34, ['#f05a28', '#f7f0df'][i % 2], -19.6 + i * 1.02, 2.5, -5.35, 1);
@@ -659,15 +674,19 @@ const rickGround = (S, i) => { const m = {}; for (const t of S.rick.traps) { con
 let storm = false;
 
 function makeLights() {
-  const spots = [[-540, 65], [165, 262], [-62, 515], [215, 35], [520, -128], [-265, 205], [G.NAMED.find(i => i.n === 'Mark Island').x, G.NAMED.find(i => i.n === 'Mark Island').z, 1], [395, 112], [-505, -165]];
+  const spots = [[165, 262], [-62, 515, 2], [215, 35], [520, -128], [-265, 205], [G.NAMED.find(i => i.n === 'Mark Island').x, G.NAMED.find(i => i.n === 'Mark Island').z, 1], [395, 112]];
   for (const [ax, az, sq] of spots) {
     let best = null; for (let r = 0; r < 60 && !best; r += 4) for (let a = 0; a < 6.3; a += .5) { const x = ax + Math.cos(a) * r, z = az + Math.sin(a) * r, h = G.height(x, z); if (h > (sq ? 1.4 : 2.4) && h < 18) { best = [x, h, z]; break; } } if (!best) continue;
-    const k = new Kit(), g = new T.Group(); if (sq) k.box(3, 11, 3, '#f7f3ea', 0, 4.4, 0).box(3.6, .3, 3.6, '#22272b', 0, 9.8, 0).cyl(1.2, 1.2, .3, 8, '#22272b', 0, 11.6, 0).add(new T.ConeGeometry(1.4, 1.2, 8), '#22272b', 0, 12.3, 0).box(4, 3, 3, '#f7f3ea', 3.4, 1.2, 0).box(5.4, 5, 4.6, '#f7f3ea', 7.8, 2, 0).roof(5.4, 2.6, 6, '#3b4045', 7.8, 4.5, 0, Math.PI / 2); // Deer Island Thorofare Light: square, brick, white
+    const k = new Kit(), g = new T.Group(); if (sq === 2) { for (const e of [0, 9]) k.as(4).cyl(1.6, 2, 10, 12, '#a49a90', e, 4.4, 0).as(0).cyl(2.1, 2.1, .4, 12, '#33383d', e, 9.6, 0).cyl(1.1, 1.1, .3, 10, '#33383d', e, 11.6, 0).add(new T.ConeGeometry(1.4, 1.2, 10), '#33383d', e, 12.3, 0); k.cyl(.8, .8, 1.7, 10, '#3b4d56', 9, 10.6, 0).as(4).box(5, 4, 4, '#a49a90', 4.5, 1.2, 0); gable(k, 5, 4, 3.2, 1.8, '#a49a90', 4, '#50565b', 4.5, 0); } // Matinicus Rock: two granite towers, one still lit
+    else if (sq) k.box(3, 11, 3, '#f7f3ea', 0, 4.4, 0).box(3.6, .3, 3.6, '#22272b', 0, 9.8, 0).cyl(1.2, 1.2, .3, 8, '#22272b', 0, 11.6, 0).add(new T.ConeGeometry(1.4, 1.2, 8), '#22272b', 0, 12.3, 0).box(4, 3, 3, '#f7f3ea', 3.4, 1.2, 0).box(5.4, 5, 4.6, '#f7f3ea', 7.8, 2, 0).roof(5.4, 2.6, 6, '#3b4045', 7.8, 4.5, 0, Math.PI / 2); // Deer Island Thorofare Light: square, brick, white
     else k.cyl(1.5, 2.2, 10, 10, '#f7f3ea', 0, 4.4, 0).cyl(2.1, 2.1, .4, 10, '#33383d', 0, 9.6, 0).cyl(1.1, 1.1, .3, 10, '#33383d', 0, 11.6, 0).add(new T.ConeGeometry(1.5, 1.5, 10), '#a63d33', 0, 12.4, 0).box(5, 3.4, 4, '#f7f3ea', 4.4, 1.2, 0).roof(5.6, 2, 4.6, '#a63d33', 4.4, 2.9, 0);
-    const l = new T.Mesh(new T.CylinderGeometry(.75, .75, 1.6, 8), GLOW); l.position.y = 10.6; const cone = new T.ConeGeometry(9, 130, 16, 1, true); cone.translate(0, -65, 0); cone.rotateX(-Math.PI / 2);
-    const bm = new T.Mesh(cone, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { o: { value: 0 } }, vertexShader: 'varying float d;void main(){d=length(position)/130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float d;uniform float o;void main(){gl_FragColor=vec4(1.,.88,.62,o*pow(max(0.,1.-d),1.8));}' })); bm.position.y = 10.6; bm.renderOrder = 3;
-    g.add(k.mesh(), l, bm); g.position.set(...best); scene.add(g); beams.push(bm);
+    g.add(k.mesh()); g.position.set(...best); scene.add(g); beacon(best[0], best[1] + 10.6, best[2]);
   }
+}
+function beacon(x, y, z) {
+    const g = new T.Group(), l = new T.Mesh(new T.CylinderGeometry(.75, .75, 1.6, 8), GLOW), cone = new T.ConeGeometry(9, 130, 16, 1, true); cone.translate(0, -65, 0); cone.rotateX(-Math.PI / 2);
+    const bm = new T.Mesh(cone, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { o: { value: 0 } }, vertexShader: 'varying float d;void main(){d=length(position)/130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float d;uniform float o;void main(){gl_FragColor=vec4(1.,.88,.62,o*pow(max(0.,1.-d),1.8));}' })); bm.renderOrder = 3;
+    g.add(l, bm); g.position.set(x, y, z); scene.add(g); beams.push(bm);
 }
 function makeCritters() {
   gulls = []; const mk = () => { const g = new T.Group(), b = new Kit(); b.add(new T.ConeGeometry(.2, 1.1, 5), '#f7f7f2', 0, 0, .2, Math.PI / 2).ball(.17, '#fff', 0, .05, .62, 0).box(.05, .05, .2, '#e8a02f', 0, .03, .82); g.add(b.mesh(MAT, false)); const w = []; for (const s of [-1, 1]) { const k = new Kit(); k.quad([0, 0, .25], [s * .9, .08, .15], [s * .9, .08, -.2], [0, 0, -.22], '#e9ecec').tri([[s * .9, .08, .15], [s * 1.7, 0, -.35], [s * .9, .08, -.2]], '#59626a'); const m = k.mesh(MAT, false); g.add(m); w.push(m); } scene.add(g); return { g, w, r: 9 + Math.random() * 22, h: 7 + Math.random() * 12, p: Math.random() * 6.3, s: .25 + Math.random() * .3 }; };
@@ -819,6 +838,7 @@ function update(dt, S, v) {
   lamp.position.set(b.x, boat.y + (boat.info.lamp || 3) + .4, b.z); lamp.target.position.set(b.x + Math.sin(b.a) * 30, 0, b.z + Math.cos(b.a) * 30);
   cullOn = !!v.cull; camera(v.mode, b, v.speed, dt, v.walk); const fv = (innerWidth < innerHeight ? 64 : 52) + (v.race ? 7 : 0) * clamp(v.speed / 25, 0, 1); if (Math.abs(cam.fov - fv) > .05) { cam.fov = lerp(cam.fov, fv, 1 - Math.exp(-dt * 2)); cam.updateProjectionMatrix(); } const s = 4; water.position.set(Math.round(cam.position.x / s) * s, 0, Math.round(cam.position.z / s) * s); sky.position.copy(cam.position); if (rain.visible) { rain.position.set(cam.position.x, cam.position.y - 17 - (time * 38) % 12, cam.position.z); }
   const town = v.mode === 'walk' || v.mode === 'place' || !!camS.fix, ex = v.walk && !camS.fix ? v.walk.x : camS.fix ? camS.fix[0] + (camS.fix[3] - camS.fix[0]) * .45 : cam.position.x, ez = v.walk && !camS.fix ? v.walk.z : camS.fix ? camS.fix[2] + (camS.fix[5] - camS.fix[2]) * .45 : cam.position.z;
+  lampLight(ex, ez); if (v.mode === 'title') goTown('stonington'); for (const id in towns) { const t = towns[id], p = G.PORTS[id]; t.signs.visible = Math.hypot(cam.position.x - p.sx, cam.position.z - p.sz) < 260; }
   L.focus(ex, ez); L.mow(ex, ez, town); if (L.wild) { L.wild.visible = Math.hypot(cam.position.x - wx_(0), cam.position.z - wz_(-20)) < 200; for (const m of L.wild.children) m.visible = !m.userData.off && (town || m.userData.id === 'rose' || m.userData.id === 'bay'); }
   if (v.walk && v.mode === 'walk' && !camS.fix) U.uMe.value.set(v.walk.x, v.walk.y + 1.3, v.walk.z, 1); else U.uMe.value.w = 0;
   R.info.reset(); paint(S, v);
@@ -828,5 +848,5 @@ function update(dt, S, v) {
 }
 const project = (x, y, z) => { const p = new T.Vector3(x, y, z).project(cam); return p.z > 1 ? null : { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; };
 { const p = G.PORTS.stonington; deck(p.sx - 8, p.sz + 8, 0, 5, 46, 2.97); deck(p.sx + 4, p.sz - 7, 0, 62, 11, 2.67); }
-window.World = { shore, left, burst, fling, init, update, setHeat, project, wave, puff: (x, z, n) => puff(x, .4, z, n || 16, .8, 1.6), shake: n => shake = Math.max(shake, n), cam: camS, info: () => R.info.render, look: setLook, get step() { return step; }, snap: () => camS.init = false, eye: () => cam.position };
+window.World = { get shore() { return shore; }, towns, goTown, left, burst, fling, init, update, setHeat, project, wave, puff: (x, z, n) => puff(x, .4, z, n || 16, .8, 1.6), shake: n => shake = Math.max(shake, n), cam: camS, info: () => R.info.render, look: setLook, get step() { return step; }, snap: () => camS.init = false, eye: () => cam.position };
 })();

@@ -1,5 +1,24 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — Go ashore in every harbor
+
+### New Features
+- Rockland, Camden, Bar Harbor and Matinicus are real towns now, modelled on their landmarks and open to walk around (`game/harbors.js`)
+- Rockland: the Strand Theatre, the Farnsworth with its EAT sign, the CMCA, brick Main Street, and the granite breakwater, which you can walk to the lighthouse
+- Camden: the Opera House, the library and its amphitheatre, Megunticook Falls, the Congregational church, windjammers, Curtis Island Light and the Mount Battie tower
+- Bar Harbor: the Criterion, St. Saviour's, the Jesup library, the Village Green, Agamont Park, the Bar Harbor Inn, the Shore Path and Balance Rock
+- Matinicus: the church, the one-room school, the tiny library, the post office, fish houses, and the twin towers on Matinicus Rock
+- A coast passport: 19 landmarks to stamp. Finishing a town pays $150 and 3 reputation; finishing all four unlocks Lighthouse white boat paint
+- One good deal a day in each town: Rockland's cooker, Camden's schooner cook and Bar Harbor's lobster roll cart pay half again for one grade; Matinicus sells five used traps at $25
+- Sixteen new locals, places to eat in every town, and exact storm times in the breakwater keeper's logbook
+
+### Improvements
+- Street lamps and shop windows light the ground in every harbor, not only Stonington
+- Brick looks finer up close and no longer shimmers from across the street
+- `tests/towns.js` walks each new town and opens every door
+
+---
+
 ## 2026-12-22 — Rough water and a 10-day summer
 
 ### New Features

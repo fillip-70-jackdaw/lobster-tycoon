@@ -95,7 +95,7 @@ const YARD = {
 
 // ---------- The land ----------
 const pal = { grass: C('#7f9a45'), dry: C('#9c9550'), forest: C('#3a5730'), bald: C('#c0a08e') };
-const lineAt = (x, z) => { const a = x - G.HX, b = z - G.HZ, t = smooth(150, 115, Math.abs(a)) * smooth(52, 24, b) * smooth(-150, -115, b), n = G.fbm(x * .07, z * .07, 3); return lerp(2.1 + n * 2.2, 1.55 + n * .75, t); }; // height where ledge gives way to turf
+const lineAt = (x, z) => { const a = x - G.HX, b = z - G.HZ, t = smooth(150, 115, Math.abs(a)) * smooth(52, 24, b) * smooth(-150, -115, b), n = G.fbm(x * .07, z * .07, 3); return lerp(2.1 + n * 2.2, 1.55 + n * .75, G.townAt(x, z) ? 1 : t); }; // height where ledge gives way to turf
 function turf(x, z, h, v) { const n = G.fbm(x * .07, z * .07, 3); v.copy(pal.grass).lerp(pal.dry, smooth(.5, .72, G.fbm(x * .035 + 50, z * .035, 2)) * .7).lerp(pal.forest, smooth(.42, .66, n + h * .006)); if (h > 58) v.lerp(pal.bald, smooth(58, 80, h + n * 22 - 8)); return v; }
 const GROUND = `{vec3 nn=normalize(vNW);vec2 q=vWP.xz;float y=vWP.y,px=length(fwidth(q)),fine=1.-smoothstep(.06,.7,px),sl=1.-nn.y,a=fb(q*.31),b=fb(q*1.6+9.);
 vec3 tf=diffuseColor.rgb*(.66+.42*b+.26*a);tf=mix(tf,tf*vec3(1.16,1.05,.72),smoothstep(.45,.7,fb(q*.85+40.))*.7);tf*=1.-.22*fine*ns(q*vec2(9.,6.));
@@ -185,8 +185,8 @@ function focus(x, z, force) {
 
 // ---------- Grass and wildflowers, only around someone on foot ----------
 const lawn = { N: 72, S: .62, cells: null }; let busy = null; // busy: ground taken by streets, walls and decks
-function turfMap(solids, roads) { // 1 where nothing may grow
-  const x0 = G.HX - 160, z0 = G.HZ - 170, w = 380, h = 260, S = .5, W = w / S, H = h / S, a = new Uint8Array(W * H); const mark = (x, z, r) => { for (let j = Math.floor((z - r - z0) / S); j <= (z + r - z0) / S; j++) for (let i = Math.floor((x - r - x0) / S); i <= (x + r - x0) / S; i++) if (i >= 0 && j >= 0 && i < W && j < H && Math.hypot(x0 + i * S - x, z0 + j * S - z) <= r) a[j * W + i] = 1; };
+function turfMap(solids, roads, box) { // 1 where nothing may grow
+  const [x0, z0, w, h] = box || [G.HX - 160, G.HZ - 170, 380, 260], S = .5, W = w / S, H = h / S, a = new Uint8Array(W * H); const mark = (x, z, r) => { for (let j = Math.floor((z - r - z0) / S); j <= (z + r - z0) / S; j++) for (let i = Math.floor((x - r - x0) / S); i <= (x + r - x0) / S; i++) if (i >= 0 && j >= 0 && i < W && j < H && Math.hypot(x0 + i * S - x, z0 + j * S - z) <= r) a[j * W + i] = 1; };
   for (const [x, z, r] of roads) mark(x, z, r); for (const q of solids) for (let u = -q.w - .1; u <= q.w + .1; u += .5) for (let v = -q.d - .1; v <= q.d + .1; v += .5) mark(q.x + u * q.c + v * q.s, q.z - u * q.s + v * q.c, .45);
   busy = (x, z) => { const i = Math.round((x - x0) / S), j = Math.round((z - z0) / S); return i < 0 || j < 0 || i >= W || j >= H ? 0 : a[j * W + i]; };
 }
