@@ -1,29 +1,28 @@
-# Maine Lobster Dealer Tycoon
+# Lobster Tycoon
 
-Browser-based tycoon game built with vanilla JavaScript, HTML5, and CSS. No frameworks, no build system.
+A 3D lobster fishing and business game for the browser, set on a compressed Penobscot Bay. Vanilla JavaScript, no build step.
 
 ## What the game is
-A 30-day summer challenge where you start with $5,000 on the Stonington fish pier and try to build a lobster dealing empire. Buy from boats, sell to buyers, travel between Maine coastal towns, manage freshness/spoilage risk, build reputation.
+You start a 30-day summer in Stonington with $1,500, a skiff and ten traps. Steer the boat, set and haul traps, gauge every lobster, sell in five harbors, build up the wharf, hire captains, and finish worth more than Slick Rick. The 2025 original is kept in `classic/`.
 
-## Tech stack
-- Single-page app: `index.html`, `css/style.css`, `js/main.js`
-- No dependencies, no bundler — just open index.html
-- Google Analytics (G-T964PW0X9P) for tracking
-- Hosted at lobstertycoon.com
+## Files
+- `index.html`: all screens and HUD markup
+- `game/sim.js`: the rules. No DOM and no drawing, runs in Node, exposes `Sim`. The state is plain JSON and all randomness comes from the season's seed, so a seed always gives the same weather, prices and orders. Never use `Math.random()` here.
+- `game/world.js`: Three.js rendering, exposes `World`. It reads the state and never changes it.
+- `game/main.js`: input, driving, screens, saving, main loop
+- `game/audio.js`: synthesized sound
+- `game/vendor/three.min.js`: Three.js 0.188.0 bundled as one plain script, so the game also works from `file://`
+- World units: x runs east from -800 to 800, z runs south from -600 to 600
 
-## Key game mechanics
-- **Buying:** Lobster boats arrive at dock with timed offers (dory, lobster boat, trawler)
-- **Grades:** Selects (2+ lb), Quarters (1.25-2 lb), Chix (1-1.25 lb), Run (ungraded)
-- **Selling:** Restaurants, tourists, wholesalers with different preferences
-- **Travel:** 6 Maine ports (Stonington, Rockland, Camden, Belfast, Bar Harbor, Portland) — buy low in fishing villages, sell high in tourist towns
-- **Weather:** Sunny, cloudy, rainy, stormy, foggy — affects boat arrivals and prices
-- **Freshness:** Lobsters degrade over time, spoilage risk increases with inventory size
-- **Reputation:** 5 tiers from "Dock Nobody" to "Lobster Legend" — unlocks ports and buyers
-- **Equipment:** Shop items (delivery van, tank upgrades, grading table, ice machine, etc.)
-- **Bank:** Loans with weekly interest
+## Testing
+- `node tests/balance.js` after changing any price, cost or catch rate
+- `node tests/playthrough.js 1 31` and `node tests/touch.js` after changing the interface (both need Playwright)
+
+## Hosting
+lobstertycoon.com, served from `master`. Google Analytics is G-T964PW0X9P.
 
 ## Running locally
-Open `index.html` in a browser. That's it.
+Open `index.html` in a browser.
 
 ## Development log
 All work is tracked in `CHANGELOG.md` at the project root. When completing a session or significant milestone, add an entry with:

@@ -1,5 +1,33 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-22 — Lobster Tycoon, rebuilt as a new 3D game
+
+### Session Summary
+A completely new game that takes only its theme, places and characters from the original. You steer a boat around a 3D Penobscot Bay, haul and set your own traps, and build a business over a 30-day summer. The original moved to `classic/`.
+
+### Features Built
+- **3D world:** moving sea with depth color and foam, day and night, fog, rain and gales, five harbor towns, lighthouses, gulls, porpoises, traffic (`game/world.js`)
+- **Fishing:** set traps by depth, bottom and season; timed winch haul; measure each lobster on the gauge and keep, release or notch it (`game/main.js`, `game/sim.js`)
+- **Business:** prices that fall as you sell, chefs' orders, three boats, gear, six wharf upgrades that appear on the pier, captains you assign to fishing grounds, loans (`game/sim.js`)
+- **Rival:** Slick Rick sets traps, takes over grounds, retaliates, and can be bought out (`game/sim.js`)
+- **Chart:** harbors, prices, grounds, autopilot (`game/main.js`)
+- **Seasons:** star ranking, a daily shared challenge, challenge links (`?seed=…&beat=…`), autosave, play on after day 30
+- **Sound:** all synthesized, no audio files (`game/audio.js`)
+- **Controls:** keyboard and mouse, or touch with a joystick
+
+### Bug Fixes
+- The original crashed on day 4 to 6 in 20 of 20 simulated seasons, because captain traits were looked up as seller types. Fixed in `classic/js/main.js`; 20 of 20 now finish.
+
+### Tests
+- `node tests/balance.js`: simulated seasons at three skill levels
+- `node tests/playthrough.js <seed> <days>`: plays a season through the real interface
+- `node tests/touch.js`: phone controls with real touches
+
+### Stats
+About 1,250 lines of game code in 6 files, plus bundled Three.js 0.188.0 and two fonts.
+
+---
+
 ## 2026-02-10 — Coastal Map Visual Overhaul (Farmville/Pokemon-Inspired)
 
 ### Session Summary

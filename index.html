@@ -1,979 +1,112 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Maine Lobster Dealer Tycoon</title>
-    <link rel="icon" href="favicon.svg" type="image/svg+xml">
-
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-T964PW0X9P"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-T964PW0X9P');
-    </script>
-
-    <!-- Open Graph / Social sharing -->
-    <meta property="og:title" content="Maine Lobster Dealer Tycoon">
-    <meta property="og:description" content="Build your empire on the Maine coast. Buy low, sell high, survive 30 days.">
-    <meta property="og:image" content="https://lobstertycoon.com/assets/og-image.png">
-    <meta property="og:url" content="https://lobstertycoon.com">
-    <meta property="og:type" content="website">
-
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Maine Lobster Dealer Tycoon">
-    <meta name="twitter:description" content="Build your empire on the Maine coast. Buy low, sell high, survive 30 days.">
-    <meta name="twitter:image" content="https://lobstertycoon.com/assets/og-image.png">
-
-    <link rel="stylesheet" href="css/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lobster Tycoon</title>
+<meta name="claude:search" content="Lobster Tycoon is a 3D fishing and business game set on a compressed Penobscot Bay in Maine. You steer a boat, set and haul traps, gauge each lobster, sell in five harbors, build up a wharf and hire captains over a 30-day summer. It looks like a sunlit low-poly coast with a moving sea. Also: boat game, management sim, open-world tycoon.">
+<meta name="description" content="Steer the boat, haul the traps, build the wharf. A 3D lobster fishing tycoon on the coast of Maine.">
+<meta property="og:title" content="Lobster Tycoon">
+<meta property="og:description" content="Steer the boat, haul the traps, build the wharf. 30 days of summer on the coast of Maine.">
+<meta property="og:image" content="https://lobstertycoon.com/assets/og-image.png">
+<meta property="og:url" content="https://lobstertycoon.com">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#17333c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="game/style.css">
+<!--analytics-->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-T964PW0X9P"></script>
+<script>window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); } gtag('js', new Date()); gtag('config', 'G-T964PW0X9P');</script>
+<!--/analytics-->
 </head>
 <body>
-    <!-- Welcome Screen - Atmospheric Dawn Scene -->
-    <div id="welcome-screen" class="welcome-screen">
-        <!-- Atmospheric Hero Background -->
-        <div class="welcome-hero">
-            <div class="hero-sky"></div>
-            <div class="hero-sun"></div>
-            <div class="hero-ocean"></div>
-            <div class="hero-dock-silhouette"></div>
-            <div class="hero-lighthouse"></div>
-            <div class="hero-lobster-silhouette">🦞</div>
-        </div>
-        <!-- Content Overlay -->
-        <div class="welcome-content">
-            <h1 class="welcome-title">Maine Lobster<br>Dealer Tycoon</h1>
-            <button id="start-game-btn" class="btn-ceremony">Begin Your Run</button>
-        </div>
-    </div>
+<canvas id="sea" aria-label="The bay"></canvas>
+<div id="load"><h1>Lobster Tycoon</h1><p>Rowing out to the mooring…</p></div>
+<div id="fail" hidden><h1>No 3D here</h1><p>This game needs WebGL, and this browser has it turned off.</p></div>
 
-    <!-- Opening Story Screen -->
-    <div id="story-screen" class="story-screen" style="display: none;">
-        <div class="story-content">
-            <div class="story-icon">🦞</div>
-            <p class="story-text">
-                You've put <strong>$5,000</strong> of your own savings on the line,
-                secured a spot on the <strong>Stonington fish pier</strong>,
-                and bet everything on making it as a lobster dealer.
-            </p>
-            <p class="story-subtext">Every day is a risk. Make it count.</p>
-            <label class="daily-challenge-toggle">
-                <input type="checkbox" id="daily-challenge-toggle">
-                <span>Daily Challenge (same seed for everyone today)</span>
-            </label>
-            <div id="daily-challenge-streak" class="daily-challenge-streak">Daily Challenge Streak: 0 days</div>
-            <div id="weekly-event-banner" class="weekly-event-banner" style="display: none;"></div>
-            <div id="daily-challenge-badge" class="daily-challenge-badge" style="display: none;">
-                Daily Challenge Active
-            </div>
-            <button id="story-continue-btn" class="btn-ceremony">Start Day 1</button>
-            <button id="story-how-to-play-btn" class="btn-secondary-ceremony" onclick="openHowToPlay()">How to Play</button>
-        </div>
-    </div>
+<section id="title" class="screen" hidden>
+  <h1>Lobster<br>Tycoon</h1>
+  <p>One skiff, five old traps and thirty days of summer. Take the coast of Maine.</p>
+  <nav>
+    <button class="btn primary" id="t-rival" hidden></button>
+    <button class="btn primary" id="t-continue" hidden></button>
+    <button class="btn primary" id="t-new">New season</button>
+    <button class="btn" id="t-daily">Today’s shared challenge</button>
+  </nav>
+  <small id="t-best"></small>
+  <!--classic--><small><a href="classic/index.html">Play the 2025 original</a></small><!--/classic-->
+</section>
 
-    <!-- Tutorial Overlay -->
-    <div id="tutorial-overlay" class="tutorial-overlay" style="display: none;">
-        <div class="tutorial-backdrop"></div>
-        <div class="tutorial-box" id="tutorial-box">
-            <div class="tutorial-header">
-                <span class="tutorial-step" id="tutorial-step">1/8</span>
-                <h3 id="tutorial-title">Welcome!</h3>
-            </div>
-            <p class="tutorial-message" id="tutorial-message">Tutorial message here</p>
-            <div class="tutorial-buttons">
-                <button id="tutorial-skip" class="btn btn-small">Skip Tutorial</button>
-                <button id="tutorial-next" class="btn btn-primary">Next</button>
-            </div>
-        </div>
-        <div class="tutorial-highlight" id="tutorial-highlight"></div>
-    </div>
+<div id="hud" hidden>
+  <div id="h-time" class="card"><div><span id="h-day"></span><span id="h-clock"></span><span id="h-wx"></span></div><span id="h-arc"><i id="h-sun"></i></span></div>
+  <div id="goal" class="card"><b id="g-text"></b><span id="g-sub"></span><i class="bar" id="g-bar"><b id="g-fill"></b></i></div>
+  <div id="h-money" class="card"><div id="h-cash"></div><div id="h-rep"></div></div>
+  <div id="h-btns"><button class="btn" id="b-chart"><kbd>M</kbd>Chart</button><button class="btn" id="b-menu">Menu</button></div>
+  <div id="inst" class="card">
+    <span id="i-ground"></span>
+    <span>Hold</span><span id="i-hold"></span><i class="bar"><b id="i-hold-b"></b></i>
+    <span>Lobster sign</span><span id="i-sign"></span><i class="bar"><b id="i-sign-b"></b></i>
+    <span class="x">Traps</span><span class="x" id="i-traps"></span>
+    <span>Depth</span><span id="i-depth"></span>
+    <span class="x">Bottom</span><span class="x" id="i-bottom"></span>
+  </div>
+  <canvas id="mini" width="336" height="336" role="button" aria-label="Open the chart"></canvas>
+  <div id="acts">
+    <span id="auto" hidden>Autopilot</span>
+    <button id="winch" hidden>Tap in the green for a clean haul<span id="w-track"><i id="w-zone"></i><i id="w-needle"></i></span></button>
+    <button class="btn" id="act2" hidden><kbd>Q</kbd><span id="act2-t"></span></button>
+    <button class="btn" id="act" hidden><kbd>E</kbd><span id="act-t"></span></button>
+  </div>
+</div>
+<div id="stick" hidden><div id="knob"></div></div>
+<div id="toasts" aria-live="polite"></div><div id="pops"></div>
+<div id="banner"><div id="ban-a"></div><div id="ban-b"></div></div>
 
-    <div class="game-container">
-        <!-- ═══════════════════════════════════════════════════════════
-             STATUS STRIP - Always visible at top
-             ═══════════════════════════════════════════════════════════ -->
-        <header class="status-strip">
-            <!-- Left: Identity + Badge -->
-            <div class="strip-identity">
-                <button class="badge-btn" id="badge-icon" title="View License">
-                    <span class="badge-visual" id="badge-visual">📋</span>
-                </button>
-                <div class="identity-text">
-                    <span class="strip-title">Lobster Tycoon</span>
-                    <span class="strip-reputation" id="strip-reputation">Dock Nobody</span>
-                </div>
-            </div>
+<section id="cull" class="screen panel" hidden>
+  <header><span id="c-n"></span><span id="c-streak"></span></header>
+  <div id="c-art"></div><p id="c-tip"></p><p id="c-msg"></p>
+  <div class="trio"><button class="btn" id="c-toss"><kbd>←</kbd>Release</button><button class="btn" id="c-notch"><kbd>↑</kbd>Notch</button><button class="btn" id="c-keep"><kbd>→</kbd>Keep</button></div>
+</section>
 
-            <!-- Center: Survival State -->
-            <div class="strip-survival">
-                <div class="strip-stat strip-cash">
-                    <span class="stat-value" id="cash">$5,000</span>
-                </div>
-                <div class="strip-stat">
-                    <span class="stat-label">Stock</span>
-                    <span class="stat-value"><span id="inventory-total">0</span>/<span id="capacity">500</span></span>
-                </div>
-                <div class="strip-stat">
-                    <span class="stat-label">Fresh</span>
-                    <span class="stat-value" id="avg-freshness">100%</span>
-                </div>
-            </div>
+<section id="dock" class="screen panel" hidden>
+  <header><h2 id="d-name"></h2><span id="d-cash"></span><p id="d-blurb"></p><span id="d-time"></span></header>
+  <div id="d-tabs"></div><div id="d-body"></div>
+  <footer><button class="btn" id="d-leave">Cast off</button><button class="btn" id="d-chart">Chart</button><button class="btn primary" id="d-sleep"></button></footer>
+</section>
 
-            <!-- Right: Pressure -->
-            <div class="strip-pressure">
-                <div class="strip-stat strip-day">
-                    <span class="stat-label">Day</span>
-                    <span class="stat-value"><span id="day">1</span>/30</span>
-                </div>
-                <div class="strip-stat strip-weather">
-                    <span id="weather-icon">☀️</span>
-                    <span class="weather-next">→<span id="tomorrow-weather">☀️</span></span>
-                </div>
-                <div class="strip-stat strip-market">
-                    <span id="market-trend" class="trend-stable">Stable</span>
-                </div>
-            </div>
+<section id="chart" class="screen panel" hidden>
+  <div id="m-box"><canvas id="m-canvas" width="1600" height="1200"></canvas></div>
+  <aside><div id="m-info"></div><button class="btn primary" id="m-go" disabled>Set course</button><button class="btn" id="m-close">Close the chart</button></aside>
+</section>
 
-            <!-- Quick Actions - Desktop shows all, mobile shows overflow menu -->
-            <div class="strip-actions strip-actions-desktop">
-                <button id="shop-btn" class="strip-btn" title="Shop">🛒</button>
-                <button id="bank-btn" class="strip-btn" title="Bank">🏦</button>
-                <button id="stats-btn" class="strip-btn" title="Stats">📊</button>
-                <button id="help-btn" class="strip-btn" title="How to Play">❓</button>
-            </div>
-            <!-- Mobile overflow menu -->
-            <div class="strip-actions-mobile">
-                <button id="more-menu-btn" class="strip-btn more-btn" title="More">⋯</button>
-                <div class="more-menu" id="more-menu">
-                    <button id="shop-btn-mobile" class="more-menu-item">🛒 Shop</button>
-                    <button id="bank-btn-mobile" class="more-menu-item">🏦 Bank</button>
-                    <button id="stats-btn-mobile" class="more-menu-item">📊 Stats</button>
-                    <button id="help-btn-mobile" class="more-menu-item">❓ How to Play</button>
-                </div>
-            </div>
-        </header>
+<section id="report" class="screen panel mid" hidden>
+  <header><h2 id="r-title"></h2><span id="r-net"></span></header><p id="r-sub"></p>
+  <ul id="r-lines"></ul><div id="r-chart"></div><p id="r-next"></p>
+  <button class="btn primary" id="r-go"></button>
+</section>
 
-        <!-- ═══════════════════════════════════════════════════════════
-             WORKSPACE NAVIGATION - Tab bar
-             ═══════════════════════════════════════════════════════════ -->
-        <nav class="workspace-nav">
-            <button id="tab-dock" class="nav-tab active" data-view="dock">
-                <span class="tab-icon">⚓</span>
-                <span class="tab-label">Dock</span>
-            </button>
-            <button id="tab-tanks" class="nav-tab" data-view="tanks">
-                <span class="tab-icon">🦞</span>
-                <span class="tab-label">Tanks</span>
-            </button>
-            <button id="tab-buyers" class="nav-tab" data-view="buyers">
-                <span class="tab-icon">💰</span>
-                <span class="tab-label">Buyers</span>
-            </button>
-            <button id="tab-travel" class="nav-tab" data-view="travel">
-                <span class="tab-icon">🗺️</span>
-                <span class="tab-label">Travel</span>
-            </button>
-        </nav>
+<section id="event" class="screen panel mid" hidden><h2 id="e-who"></h2><p id="e-text"></p><p id="e-out"></p><div id="e-choices" class="stack"></div></section>
 
-        <!-- ═══════════════════════════════════════════════════════════
-             MAIN WORKSPACE - Single focused panel at a time
-             ═══════════════════════════════════════════════════════════ -->
-        <main class="workspace">
-            <!-- Animated Scene Overlay -->
-            <div class="scene-overlay" id="scene-overlay">
-                <div class="weather-effects" id="weather-effects"></div>
-                <div class="boat-arrival" id="boat-arrival">
-                    <div class="arrival-boat">🚤</div>
-                    <div class="arrival-wake"></div>
-                </div>
-                <div class="truck-travel" id="truck-travel">
-                    <div class="travel-truck">🚚</div>
-                    <div class="travel-road"></div>
-                </div>
-            </div>
+<section id="rick" class="screen panel mid" hidden>
+  <h2>Rick’s trap, in your way</h2><p id="e-rick">On this coast you settle it with a knot or a knife.</p>
+  <div class="stack"><button class="btn primary" id="rk-warn">Leave a half-hitch warning. He might move it.</button><button class="btn" id="rk-cut">Cut it loose. Illegal, and he’ll hit back.</button><button class="btn" id="rk-leave">Leave it alone</button></div>
+</section>
 
-            <!-- ═══════════════════════════════════════════════════════
-                 DOCK VIEW - Buying from boats
-                 ═══════════════════════════════════════════════════════ -->
-            <section class="workspace-panel" id="dock-view">
-                <div class="panel-header">
-                    <h2><span id="location-emoji">🎣</span> <span id="location-name">Stonington</span> Dock</h2>
-                    <div class="location-prices">
-                        <span class="price-tag buy">Buy <span id="buy-mod">-20%</span></span>
-                        <span class="price-tag sell">Sell <span id="sell-mod">-15%</span></span>
-                    </div>
-                </div>
+<section id="season" class="screen panel mid" hidden>
+  <h2 id="s-rank"></h2><div id="s-stars"></div><div id="s-worth"></div><p id="s-line"></p><div id="s-stats"></div>
+  <button class="btn primary" id="s-share">Copy a challenge for a friend</button><button class="btn" id="s-more">Keep fishing into the fall</button><button class="btn" id="s-new">Start a new season</button>
+</section>
 
-                <div id="boats-container" class="boats-container">
-                    <!-- Empty state -->
-                    <div class="empty-state" id="dock-empty">
-                        <p class="empty-message">No boats at the dock yet...</p>
-                        <p class="empty-context" id="dock-empty-context">The morning fog is still lifting...</p>
-                        <div class="empty-actions" id="dock-primary-actions">
-                            <button class="btn btn-secondary" data-action="switch-buyers">Check Buyers</button>
-                            <button class="btn btn-secondary" data-action="switch-travel">Travel to Another Port</button>
-                        </div>
-                    </div>
-                    <!-- Boats populated by JS -->
-                </div>
+<section id="menu" class="screen panel mid" hidden>
+  <h2>Hove to</h2>
+  <dl><dt>Steer</dt><dd>WASD or arrows. On a phone, drag on the left.</dd><dt>Act</dt><dd>E or space, or tap the button</dd><dt>Bring a trap aboard</dt><dd>Q</dd><dt>Chart and autopilot</dt><dd>M, or tap the round map</dd><dt>Look around</dt><dd>Drag, and scroll to zoom</dd><dt>Sounder colors</dt><dd>H</dd></dl>
+  <div class="stack"><button class="btn primary" id="mn-back">Back to the boat</button><button class="btn" id="mn-sound"></button><button class="btn" id="mn-quit">Save and quit to title</button></div>
+</section>
 
-                <!-- Ambient pressure indicator -->
-                <div class="dock-ambient" id="dock-ambient">
-                    <span class="ambient-time" id="dock-time-of-day">Morning</span>
-                    <span class="ambient-pressure" id="dock-pressure-hint">Freshness is holding... for now.</span>
-                </div>
-            </section>
-
-            <!-- ═══════════════════════════════════════════════════════
-                 TANKS VIEW - Inventory risk management
-                 ═══════════════════════════════════════════════════════ -->
-            <section class="workspace-panel hidden" id="tanks-view">
-                <div class="tanks-container">
-
-                    <!-- TankHero - Visual tank display -->
-                    <div class="tank-hero" id="tank-hero">
-                        <div class="tank-vessel">
-                            <div class="tank-glass">
-                                <div class="tank-water" id="tank-water">
-                                    <div class="water-surface"></div>
-                                    <div class="tank-lobsters" id="tank-lobsters">
-                                        <!-- Lobster icons populated by JS -->
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="tank-frame"></div>
-                            <div class="tank-base"></div>
-                        </div>
-                        <div class="tank-gauge">
-                            <div class="gauge-marks">
-                                <span class="mark" style="bottom: 100%">Full</span>
-                                <span class="mark" style="bottom: 50%">50%</span>
-                                <span class="mark" style="bottom: 0%">Empty</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- TankSummaryRow -->
-                    <div class="tank-summary-row">
-                        <div class="summary-stat">
-                            <span class="stat-value"><span id="tank-current">0</span>/<span id="tank-max">500</span></span>
-                            <span class="stat-label">lbs</span>
-                        </div>
-                        <div class="summary-stat">
-                            <span class="stat-value" id="tank-freshness">100%</span>
-                            <span class="stat-label">Fresh</span>
-                        </div>
-                        <div class="summary-stat">
-                            <span class="stat-value capacity-label" id="tank-capacity-label">Empty</span>
-                            <span class="stat-label">Status</span>
-                        </div>
-                    </div>
-
-                    <!-- RiskForecastCard -->
-                    <div class="risk-forecast-card" id="risk-card">
-                        <div class="risk-header">
-                            <span class="risk-icon">⚠️</span>
-                            <h3>Tomorrow's Risk</h3>
-                            <span class="risk-trend" id="risk-trend">Stable</span>
-                        </div>
-                        <div class="risk-stats">
-                            <div class="risk-stat">
-                                <span class="risk-label">Expected Loss</span>
-                                <span class="risk-value" id="tank-loss-estimate">0-2 lbs</span>
-                            </div>
-                            <div class="risk-stat risk-dollars">
-                                <span class="risk-label">Dollar Impact</span>
-                                <span class="risk-value danger" id="tank-loss-dollars">~$0</span>
-                            </div>
-                        </div>
-                        <!-- Do Nothing Preview -->
-                        <div class="do-nothing-preview">
-                            <p class="preview-title">If you end the day without selling:</p>
-                            <div class="preview-stats">
-                                <span>Tomorrow's freshness: <strong id="projected-freshness">95%</strong></span>
-                                <span>Spoilage risk: <strong id="projected-risk">Low</strong></span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Inventory Breakdown (collapsible) -->
-                    <details class="inventory-details">
-                        <summary>Inventory Breakdown</summary>
-                        <div class="inventory-grid" id="inventory-breakdown">
-                            <div class="inventory-card grade-select">
-                                <span class="grade-name">Select (2+ lb)</span>
-                                <span class="grade-amount" id="inventory-a">0 lbs</span>
-                            </div>
-                            <div class="inventory-card grade-quarter">
-                                <span class="grade-name">Quarter (1.25-2 lb)</span>
-                                <span class="grade-amount" id="inventory-b">0 lbs</span>
-                            </div>
-                            <div class="inventory-card grade-chix">
-                                <span class="grade-name">Chix (1-1.25 lb)</span>
-                                <span class="grade-amount" id="inventory-c">0 lbs</span>
-                            </div>
-                            <div class="inventory-card grade-run" id="run-card">
-                                <span class="grade-name">Run (Ungraded)</span>
-                                <span class="grade-amount" id="inventory-run">0 lbs</span>
-                            </div>
-                        </div>
-                    </details>
-
-                    <!-- DecisionPanel -->
-                    <div class="decision-panel">
-                        <p class="decision-prompt">Hold for better prices and risk spoilage, or sell now and lock in today's margin.</p>
-
-                        <div class="decision-options">
-                            <div class="decision-option decision-sell">
-                                <button class="btn btn-primary btn-large" data-action="switch-buyers">Sell Now</button>
-                                <p class="decision-consequence" id="sell-consequence">Est. revenue: <strong>$0</strong></p>
-                            </div>
-
-                            <div class="decision-option decision-hunt">
-                                <button class="btn btn-secondary btn-large" data-action="switch-travel">Find Better Prices</button>
-                                <p class="decision-consequence">Travel costs + spoilage risk</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Tank Warning (hidden by default) -->
-                    <div class="tank-warning hidden" id="tank-warning">
-                        <span class="warning-icon">🚨</span>
-                        <span class="warning-text">Tank over 80% - sell soon to avoid spoilage!</span>
-                    </div>
-
-                </div>
-            </section>
-
-            <!-- ═══════════════════════════════════════════════════════
-                 BUYERS VIEW - Selling decisions
-                 ═══════════════════════════════════════════════════════ -->
-            <section class="workspace-panel hidden" id="buyers-view">
-                <div class="panel-header">
-                    <h2>Buyers at <span id="buyers-location">Stonington</span></h2>
-                </div>
-
-                <div id="buyers-list" class="buyers-container">
-                    <!-- Empty state -->
-                    <div class="empty-state" id="buyers-empty">
-                        <p class="empty-message">No buyers available right now...</p>
-                        <div class="empty-actions">
-                            <button class="btn btn-secondary" data-action="switch-dock">Check the Dock</button>
-                            <button class="btn btn-secondary" data-action="switch-travel">Travel to Find Buyers</button>
-                        </div>
-                    </div>
-                    <!-- Buyers populated by JS -->
-                </div>
-            </section>
-
-            <!-- ═══════════════════════════════════════════════════════
-                 TRAVEL VIEW - Coastal Map + Port selection
-                 ═══════════════════════════════════════════════════════ -->
-            <section class="workspace-panel hidden" id="travel-view">
-                <div class="panel-header">
-                    <h2>Maine Coast</h2>
-                    <div class="current-port-badge">
-                        <span class="port-label">📍</span>
-                        <span class="port-name" id="current-port-name">Stonington</span>
-                    </div>
-                </div>
-
-                <div class="travel-container">
-                    <!-- Coastal Map -->
-                    <div class="coastal-map" id="travel-map">
-                        <div class="map-background">
-                            <div class="map-ocean"></div>
-                            <div class="map-compass"></div>
-                            <!-- Maine outline from Natural Earth GeoJSON (public domain) -->
-                            <svg class="map-land-svg" viewBox="0 0 100 107" preserveAspectRatio="xMidYMid meet">
-                                <defs>
-                                    <!-- Drop shadow for depth -->
-                                    <filter id="land-shadow" x="-20%" y="-20%" width="140%" height="140%">
-                                        <feDropShadow dx="-2" dy="2" stdDeviation="1" flood-color="#000" flood-opacity="0.4"/>
-                                    </filter>
-
-                                    <!-- Topographic texture pattern -->
-                                    <pattern id="land-texture" patternUnits="userSpaceOnUse" width="20" height="20">
-                                        <rect width="20" height="20" fill="transparent"/>
-                                        <circle cx="10" cy="10" r="0.5" fill="rgba(255,255,255,0.05)"/>
-                                        <circle cx="5" cy="5" r="0.3" fill="rgba(0,0,0,0.04)"/>
-                                        <circle cx="15" cy="3" r="0.4" fill="rgba(255,255,255,0.04)"/>
-                                        <circle cx="3" cy="15" r="0.3" fill="rgba(0,0,0,0.05)"/>
-                                    </pattern>
-
-                                    <!-- Composite texture fill -->
-                                    <linearGradient id="land-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                                        <stop offset="0%" stop-color="#4a8a5a"/>
-                                        <stop offset="50%" stop-color="#3a7048"/>
-                                        <stop offset="100%" stop-color="#2d5a3a"/>
-                                    </linearGradient>
-                                </defs>
-                                <!-- Base land with gradient -->
-                                <path class="maine-land" filter="url(#land-shadow)" d="
-                                    M 9.2,107 L 6.3,105.3 L 6.7,102.9 L 2.8,100 L 1.2,68.2 L 0,52.5
-                                    L 10.5,49.2 L 8.8,47.5 L 12.8,43.7 L 17,41.9 L 16.2,40.5 L 20,38.2
-                                    L 18.8,34 L 21.2,27.5 L 25,25.4 L 26.4,18.6 L 45.3,0 L 49.7,0.8
-                                    L 50,5.3 L 53.2,6.9 L 61,4.3 L 66,4.3 L 69.5,2.5 L 76.3,6.4
-                                    L 80.3,9.6 L 80.5,36.9 L 80,43.5 L 88.4,45.2 L 87.2,48 L 89.4,50.7
-                                    L 87.6,53.1 L 91.7,56.5 L 95.6,56.3 L 100,64.6 L 94.9,68.4 L 92,67
-                                    L 89.6,69.6 L 86.1,69 L 85.7,71.2 L 81.2,71 L 74,76.1 L 72.2,72.5
-                                    L 69.7,72.3 L 70.9,76.1 L 65.3,77 L 64,74 L 61.3,75.5 L 55,75.5
-                                    L 54.9,72 L 51.1,72.8 L 51.8,75.3 L 48.3,80.6 L 49,82.1 L 44.5,85
-                                    L 39.9,84 L 37.2,87 L 33.5,87.4 L 30.4,90 L 26.7,89.4 L 25.6,86.8
-                                    L 20.2,91 L 21.6,93.7 L 17.6,94.6 L 17.4,96.9 L 12.8,99.4 Z"/>
-                                <!-- Texture overlay -->
-                                <path class="maine-land-texture" d="
-                                    M 9.2,107 L 6.3,105.3 L 6.7,102.9 L 2.8,100 L 1.2,68.2 L 0,52.5
-                                    L 10.5,49.2 L 8.8,47.5 L 12.8,43.7 L 17,41.9 L 16.2,40.5 L 20,38.2
-                                    L 18.8,34 L 21.2,27.5 L 25,25.4 L 26.4,18.6 L 45.3,0 L 49.7,0.8
-                                    L 50,5.3 L 53.2,6.9 L 61,4.3 L 66,4.3 L 69.5,2.5 L 76.3,6.4
-                                    L 80.3,9.6 L 80.5,36.9 L 80,43.5 L 88.4,45.2 L 87.2,48 L 89.4,50.7
-                                    L 87.6,53.1 L 91.7,56.5 L 95.6,56.3 L 100,64.6 L 94.9,68.4 L 92,67
-                                    L 89.6,69.6 L 86.1,69 L 85.7,71.2 L 81.2,71 L 74,76.1 L 72.2,72.5
-                                    L 69.7,72.3 L 70.9,76.1 L 65.3,77 L 64,74 L 61.3,75.5 L 55,75.5
-                                    L 54.9,72 L 51.1,72.8 L 51.8,75.3 L 48.3,80.6 L 49,82.1 L 44.5,85
-                                    L 39.9,84 L 37.2,87 L 33.5,87.4 L 30.4,90 L 26.7,89.4 L 25.6,86.8
-                                    L 20.2,91 L 21.6,93.7 L 17.6,94.6 L 17.4,96.9 L 12.8,99.4 Z"/>
-                            </svg>
-                        </div>
-                        <!-- Route lines between ports -->
-                        <svg class="map-routes" id="map-routes"></svg>
-                        <div class="map-ports" id="map-ports">
-                            <!-- Port nodes populated by JS -->
-                        </div>
-                    </div>
-
-                    <!-- Port Details Panel -->
-                    <div class="port-details" id="travel-details">
-                        <div class="details-placeholder">
-                            <p>Select a port on the map to see details</p>
-                        </div>
-                        <div class="details-content" id="details-content" style="display: none;">
-                            <div class="details-header">
-                                <span class="details-emoji" id="details-emoji">🎣</span>
-                                <span class="details-name" id="details-name">Stonington</span>
-                            </div>
-                            <div class="details-mods">
-                                <div class="details-mod">
-                                    <span class="mod-label">Buy:</span>
-                                    <span class="mod-value" id="details-buy">Very Cheap</span>
-                                </div>
-                                <div class="details-mod">
-                                    <span class="mod-label">Sell:</span>
-                                    <span class="mod-value" id="details-sell">Below Avg</span>
-                                </div>
-                            </div>
-                            <p class="details-desc" id="details-desc">Remote fishing village - cheapest lobster</p>
-                            <div class="details-lock" id="details-lock" style="display: none;">
-                                <span class="lock-tier" id="details-lock-tier">🔒 Local Regular</span>
-                                <span class="lock-reason" id="details-lock-reason">They don't deal with strangers.</span>
-                            </div>
-                            <button class="btn btn-primary btn-large" id="travel-confirm-button" disabled>
-                                Travel - $<span id="details-cost">0</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Fallback Port List (collapsible) -->
-                    <details class="port-list-fallback">
-                        <summary>Port List</summary>
-                        <div class="ports-list" id="travel-port-list">
-                            <!-- Ports populated by JS -->
-                        </div>
-                    </details>
-
-                    <!-- Travel Requirement (shown when no van) -->
-                    <div class="travel-requirement" id="travel-requirement">
-                        <span class="lock-icon">🚚</span>
-                        <span class="requirement-text">Buy a Delivery Van from the Shop to travel between ports</span>
-                    </div>
-                </div>
-            </section>
-        </main>
-
-        <!-- ═══════════════════════════════════════════════════════════
-             ACTION BAR - End Day button (SINGLE SOURCE OF TRUTH)
-             ═══════════════════════════════════════════════════════════ -->
-        <div class="action-bar" id="action-bar">
-            <button id="end-day-button" class="btn btn-large btn-ceremony">End Day</button>
-        </div>
-
-        <!-- ═══════════════════════════════════════════════════════════
-             GAME LOG - Collapsible
-             ═══════════════════════════════════════════════════════════ -->
-        <details class="log-panel">
-            <summary>Activity Log</summary>
-            <div id="game-log">
-                <p>Welcome to Maine! Build your lobster empire!</p>
-            </div>
-        </details>
-
-        <!-- Shop Modal -->
-        <div id="shop-modal" class="modal" style="display: none;">
-            <div class="modal-content modal-large">
-                <div class="modal-header">
-                    <h2>Equipment Shop</h2>
-                    <button id="close-shop-btn" class="btn btn-small">X</button>
-                </div>
-                <div id="equipment-list" class="equipment-list">
-                    <!-- Equipment items populated by JS -->
-                </div>
-            </div>
-        </div>
-
-        <!-- Bank Modal -->
-        <div id="bank-modal" class="modal" style="display: none;">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h2>First Maine Bank</h2>
-                    <button id="close-bank-btn" class="btn btn-small">X</button>
-                </div>
-                <div class="bank-info">
-                    <p>Cash: $<span id="bank-cash">0</span></p>
-                    <p>Current Debt: $<span id="bank-debt">0</span></p>
-                    <p>Max Loan: $<span id="max-loan">0</span></p>
-                    <p>Interest: <span id="interest-rate">5</span>% per week</p>
-                </div>
-                <div class="bank-actions">
-                    <div class="bank-row">
-                        <input type="number" id="loan-amount" placeholder="Amount" value="5000" min="1" step="1">
-                        <button id="loan-btn" class="btn btn-primary">Take Loan</button>
-                    </div>
-                    <div class="bank-row">
-                        <input type="number" id="pay-amount" placeholder="Amount">
-                        <button id="pay-btn" class="btn btn-primary">Pay Debt</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Stats Modal -->
-        <div id="stats-modal" class="modal" style="display: none;">
-            <div class="modal-content modal-large">
-                <div class="modal-header">
-                    <h2>Business Statistics</h2>
-                    <button id="close-stats-btn" class="btn btn-small">X</button>
-                </div>
-                <div class="stats-content">
-                    <div class="stats-section">
-                        <h3>Trading</h3>
-                        <div class="stats-grid">
-                            <div class="stat-item">
-                                <span class="stat-label">Lobsters Bought</span>
-                                <span class="stat-value" id="stat-bought">0 lbs</span>
-                            </div>
-                            <div class="stat-item">
-                                <span class="stat-label">Lobsters Sold</span>
-                                <span class="stat-value" id="stat-sold">0 lbs</span>
-                            </div>
-                            <div class="stat-item">
-                                <span class="stat-label">Money Earned</span>
-                                <span class="stat-value" id="stat-earned">$0</span>
-                            </div>
-                            <div class="stat-item">
-                                <span class="stat-label">Money Spent</span>
-                                <span class="stat-value" id="stat-spent">$0</span>
-                            </div>
-                            <div class="stat-item">
-                                <span class="stat-label">Total Profit</span>
-                                <span class="stat-value positive" id="stat-profit">$0</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="stats-section">
-                        <h3>Records</h3>
-                        <div class="stats-grid">
-                            <div class="stat-item">
-                                <span class="stat-label">Best Day Profit</span>
-                                <span class="stat-value positive" id="stat-best-day">$0</span>
-                            </div>
-                            <div class="stat-item">
-                                <span class="stat-label">Worst Day Loss</span>
-                                <span class="stat-value negative" id="stat-worst-day">$0</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="stats-section">
-                        <h3>Relationships</h3>
-                        <div class="stats-grid">
-                            <div class="stat-item">
-                                <span class="stat-label">Favorite Captain</span>
-                                <span class="stat-value" id="stat-fav-captain">None yet</span>
-                            </div>
-                            <div class="stat-item">
-                                <span class="stat-label">Best Buyer</span>
-                                <span class="stat-value" id="stat-best-buyer">None yet</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="stats-section">
-                        <h3>Competition</h3>
-                        <div class="stats-grid">
-                            <div class="stat-item">
-                                <span class="stat-label">Rivals Outbid</span>
-                                <span class="stat-value positive" id="stat-rivals-beat">0</span>
-                            </div>
-                            <div class="stat-item">
-                                <span class="stat-label">Lost to Rivals</span>
-                                <span class="stat-value negative" id="stat-rivals-lost">0</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="stats-section retirement-section" id="retirement-section" style="display: none;">
-                        <h3>Retirement Options</h3>
-                        <p class="retirement-intro">Cash out and start a new game with prestige bonuses!</p>
-                        <div class="retirement-options" id="retirement-options">
-                            <!-- Populated by JS -->
-                        </div>
-                    </div>
-                    <div class="stats-footer">
-                        <button id="replay-tutorial-btn" class="btn btn-small">Replay Tutorial</button>
-                        <button id="how-to-play-btn" class="btn btn-small">How to Play</button>
-                    </div>
-                    <div class="stats-credit">
-                        <p>A tycoon game by Derek</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Map Modal -->
-        <div id="map-modal" class="modal" style="display: none;">
-            <div class="modal-content modal-large">
-                <div class="modal-header">
-                    <h2>Maine Coast Map</h2>
-                    <button id="close-map-btn" class="btn btn-small">X</button>
-                </div>
-                <div class="map-container">
-                    <div class="map-visual" id="map-visual">
-                        <!-- Map background and town markers rendered by JS -->
-                        <div class="map-coastline"></div>
-                    </div>
-                    <div class="map-legend">
-                        <h3>Towns</h3>
-                        <div id="town-list" class="town-list">
-                            <!-- Town list populated by JS -->
-                        </div>
-                        <div class="travel-info" id="travel-info">
-                            <p class="travel-requirement">Requires: Delivery Van</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Badge/License Modal -->
-        <div id="badge-modal" class="modal" style="display: none;">
-            <div class="modal-content badge-content">
-                <button id="close-badge-btn" class="modal-close-btn">✕</button>
-                <div class="badge-display">
-                    <div class="badge-artwork" id="badge-artwork">
-                        <div class="badge-frame badge-paper">
-                            <span class="badge-emblem">📋</span>
-                        </div>
-                    </div>
-                    <h2 class="badge-tier-title" id="badge-tier-title">Dock Nobody</h2>
-                    <p class="badge-flavor" id="badge-flavor">Temporary license. Nobody knows your name.</p>
-                </div>
-                <div class="badge-progress">
-                    <h3>Reputation Progress</h3>
-                    <div class="rep-bar">
-                        <div class="rep-fill" id="badge-rep-fill" style="width: 0%"></div>
-                    </div>
-                    <p class="rep-next" id="badge-rep-next">Next: Local Regular</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Game Over Modal -->
-        <div id="game-over-modal" class="modal" style="display: none;">
-            <div class="modal-content modal-large">
-                <h2 id="game-over-title">Game Over</h2>
-
-                <!-- Game Over Message (for bankruptcy only) -->
-                <p id="game-over-message"></p>
-
-                <!-- Share Card Section (shown on season end) -->
-                <div id="share-card-section" class="share-card-section" style="display: none;">
-                    <div class="share-card">
-                        <div class="share-card-header">
-                            <div class="share-card-emoji">🦞</div>
-                            <div class="share-card-title">
-                                <span class="share-card-season">30-Day Challenge</span>
-                                <span class="share-card-location">Maine Coast</span>
-                            </div>
-                        </div>
-
-                        <div class="share-card-body">
-                            <div class="share-stat share-stat-cash">
-                                <span class="share-stat-label">Final Cash</span>
-                                <span class="share-stat-value" id="share-cash">$0</span>
-                            </div>
-
-                            <div class="share-card-stars" id="share-stars">⭐⭐⭐</div>
-
-                            <div class="share-card-rank">
-                                <span class="share-rank-title" id="share-rank">Lobster Legend</span>
-                                <span class="share-rank-nickname" id="share-nickname">"The Coastal King"</span>
-                            </div>
-
-                            <div class="share-stats-grid">
-                                <div class="share-stat-small">
-                                    <span class="share-stat-icon">💰</span>
-                                    <span class="share-stat-small-label">Best Day</span>
-                                    <span class="share-stat-small-value" id="share-best-day">$0</span>
-                                </div>
-                                <div class="share-stat-small">
-                                    <span class="share-stat-icon">📦</span>
-                                    <span class="share-stat-small-label">Bought</span>
-                                    <span class="share-stat-small-value" id="share-bought">0 lbs</span>
-                                </div>
-                                <div class="share-stat-small">
-                                    <span class="share-stat-icon">🚢</span>
-                                    <span class="share-stat-small-label">Sold</span>
-                                    <span class="share-stat-small-value" id="share-sold">0 lbs</span>
-                                </div>
-                                <div class="share-stat-small">
-                                    <span class="share-stat-icon">🏅</span>
-                                    <span class="share-stat-small-label">Reputation</span>
-                                    <span class="share-stat-small-value" id="share-reputation">Legend</span>
-                                </div>
-                            </div>
-
-                            <div class="share-rival-stats" id="share-rival-section">
-                                <div class="share-rival-stat">
-                                    <span class="share-rival-icon">😎</span>
-                                    <span class="share-rival-label">Rivals Beaten</span>
-                                    <span class="share-rival-value positive" id="share-rivals-beat">0</span>
-                                </div>
-                                <div class="share-rival-stat">
-                                    <span class="share-rival-icon">😈</span>
-                                    <span class="share-rival-label">Lost to Rivals</span>
-                                    <span class="share-rival-value negative" id="share-rivals-lost">0</span>
-                                </div>
-                            </div>
-
-                            <div class="share-tagline" id="share-tagline">
-                                Built a lobster empire on the Maine coast!
-                            </div>
-                        </div>
-
-                        <div class="share-card-footer">
-                            <span class="share-card-branding">lobstertycoon.com</span>
-                        </div>
-                    </div>
-
-                    <div class="share-actions">
-                        <button id="share-btn" class="btn btn-primary btn-large">
-                            <span id="share-btn-icon">📤</span> Share Result
-                        </button>
-                        <button id="copy-score-btn" class="btn btn-secondary">📋 Copy Score</button>
-                    </div>
-                </div>
-
-                <!-- Play Again button (always shown) -->
-                <button id="restart-btn" class="btn btn-primary">Play Again</button>
-            </div>
-        </div>
-
-        <!-- Day Summary Modal -->
-        <div id="day-summary-modal" class="modal modal-fullscreen" style="display: none;">
-            <div class="modal-content day-summary">
-                <h2>Day <span id="summary-day">1</span> Complete</h2>
-                <div class="summary-verdict" id="summary-verdict"></div>
-
-                <!-- What You Achieved -->
-                <div class="summary-section summary-achieved">
-                    <h3>What You Achieved</h3>
-                    <div class="summary-stats">
-                        <div class="summary-row">
-                            <span class="summary-label">Spent Today</span>
-                            <span class="summary-value negative" id="summary-spent">$0</span>
-                        </div>
-                        <div class="summary-row">
-                            <span class="summary-label">Earned Today</span>
-                            <span class="summary-value positive" id="summary-earned">$0</span>
-                        </div>
-                        <div class="summary-row summary-total">
-                            <span class="summary-label">Net Profit</span>
-                            <span class="summary-value" id="summary-net">$0</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="summary-section summary-share-preview" id="share-preview-section" style="display: none;">
-                    <h3>Share Highlight</h3>
-                    <div class="share-preview-card">
-                        <div class="share-preview-title" id="share-preview-title">Dockside Highlight</div>
-                        <div class="share-preview-subtitle" id="share-preview-subtitle">Big moment</div>
-                        <div class="share-preview-text" id="share-preview-text"></div>
-                        <div class="share-preview-footer">
-                            <span class="share-preview-seed" id="share-preview-seed"></span>
-                            <button id="share-preview-btn" class="btn btn-primary btn-small">Share Moment</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- What You Missed -->
-                <div class="summary-section summary-missed" id="summary-missed-section" style="display: none;">
-                    <h3>What You Missed</h3>
-                    <div class="summary-missed-content">
-                        <div class="missed-boats" id="summary-missed-boats"></div>
-                        <div class="missed-rival" id="summary-rival-losses" style="display: none;">
-                            <span class="rival-icon">😈</span>
-                            <span class="rival-text">Slick Rick stole <span id="summary-rival-count">0</span> boat(s)!</span>
-                        </div>
-                        <div class="missed-total">
-                            <span class="summary-label">Potential Lost</span>
-                            <span class="summary-value warning" id="summary-missed-value">$0</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Inventory Status -->
-                <div class="summary-section summary-inventory" id="summary-inventory-section">
-                    <h3>Inventory Status</h3>
-                    <div class="summary-inventory-content">
-                        <div class="summary-row">
-                            <span class="summary-label">Stock</span>
-                            <span class="summary-value" id="summary-stock">0 lbs</span>
-                        </div>
-                        <div class="summary-row">
-                            <span class="summary-label">Freshness</span>
-                            <span class="summary-value" id="summary-stock-freshness">100%</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Rank Up Section (shown when tier increases) -->
-                <div class="summary-section summary-rankup" id="summary-rankup-section" style="display: none;">
-                    <div class="rankup-content">
-                        <span class="rankup-icon" id="rankup-icon">🎖️</span>
-                        <h3>New License Issued!</h3>
-                        <p class="rankup-tier" id="rankup-tier">Local Regular</p>
-                        <p class="rankup-flavor" id="rankup-flavor">The captains are starting to remember you.</p>
-                    </div>
-                </div>
-
-                <!-- Tomorrow's Forecast -->
-                <div class="summary-section summary-forecast">
-                    <h3>Tomorrow's Forecast</h3>
-                    <div class="summary-forecast-content">
-                        <div class="summary-row">
-                            <span class="summary-label">Weather</span>
-                            <span class="summary-value" id="summary-weather">Sunny</span>
-                        </div>
-                        <div class="summary-row">
-                            <span class="summary-label">Market</span>
-                            <span class="summary-value" id="summary-market">Stable</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="summary-section summary-weekly-event" id="summary-weekly-event" style="display: none;">
-                    <h3>Weekly Event</h3>
-                    <div class="summary-row">
-                        <span class="summary-label" id="summary-event-name">Event</span>
-                        <span class="summary-value" id="summary-event-bonus">Bonus</span>
-                    </div>
-                    <div class="summary-event-desc" id="summary-event-desc"></div>
-                </div>
-
-                <div class="summary-section summary-daily-challenge" id="summary-daily-challenge" style="display: none;">
-                    <h3>Daily Challenge</h3>
-                    <div class="summary-row">
-                        <span class="summary-label">Seed</span>
-                        <span class="summary-value" id="summary-daily-seed">YYYY-MM-DD</span>
-                    </div>
-                </div>
-
-                <!-- Total Cash -->
-                <div class="summary-row summary-cash">
-                    <span class="summary-label">Total Cash</span>
-                    <span class="summary-value" id="summary-total-cash">$5,000</span>
-                </div>
-
-                <button class="btn btn-large btn-ceremony" id="summary-continue">Start Day <span id="summary-next-day">2</span></button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Dramatic Banner Container (for achievement-style overlays) -->
-    <div id="dramatic-banner-container" class="dramatic-banner-container"></div>
-
-    <!-- How to Play Modal - Outside game-container for proper z-index stacking -->
-    <div id="how-to-play-modal" class="modal" style="display: none;">
-        <div class="modal-content modal-large">
-            <div class="modal-header">
-                <h2>How to Play</h2>
-                <button id="close-how-to-play-btn" class="btn btn-small">X</button>
-            </div>
-            <div class="how-to-play-content">
-                <div class="guide-section">
-                    <h3>🎯 What You're Trying to Do</h3>
-                    <p>You start with $5,000, a spot on the Stonington pier, and no reputation.</p>
-                    <ul class="guide-list">
-                        <li>Grow your cash over 30 summer days</li>
-                        <li>Buy smart, manage risk, earn trust</li>
-                    </ul>
-                    <p class="guide-tiers-compact">
-                        ⭐ $10K · ⭐⭐ $25K · ⭐⭐⭐ $50K · ⭐⭐⭐⭐ $100K
-                    </p>
-                </div>
-                <div class="guide-section">
-                    <h3>🦞 How You Make Money</h3>
-                    <ul class="guide-list">
-                        <li><strong>Buy</strong> lobsters from boats at the dock</li>
-                        <li><strong>Sell</strong> to restaurants, tourists, wholesalers</li>
-                        <li><strong>End Day</strong> to advance — new boats and buyers arrive</li>
-                    </ul>
-                    <p>Sell before freshness drops. Don't hold too long!</p>
-                </div>
-                <div class="guide-section">
-                    <h3>💡 The Real Secret</h3>
-                    <ul class="guide-list">
-                        <li><strong>Fishing villages</strong> (Stonington) → cheap lobster</li>
-                        <li><strong>Tourist towns</strong> (Bar Harbor) → premium prices</li>
-                    </ul>
-                    <p>Buy low, travel, sell high. That's the game.</p>
-                </div>
-                <div class="guide-section">
-                    <h3>🚚 Travel</h3>
-                    <p>Get a <strong>Delivery Van</strong> ($2,000 from Shop) to travel. It's your first big investment.</p>
-                </div>
-                <div class="guide-section">
-                    <h3>📊 Lobster Grades</h3>
-                    <ul class="guide-list">
-                        <li><strong>Selects</strong> — 2+ lbs, highest price, slower to sell</li>
-                        <li><strong>Quarters</strong> — 1.25-2 lbs, reliable value</li>
-                        <li><strong>Chix</strong> — 1-1.25 lbs, cheaper, easier to move</li>
-                        <li><strong>Run</strong> — Mixed sizes, lowest price, fast turnover</li>
-                    </ul>
-                </div>
-                <div class="guide-section">
-                    <h3>⭐ Reputation</h3>
-                    <p>Trade fairly to build trust. Higher rep unlocks:</p>
-                    <ul class="guide-list">
-                        <li>Better prices from loyal captains</li>
-                        <li>Access to premium ports</li>
-                        <li>Special buyers</li>
-                    </ul>
-                </div>
-                <div class="guide-section">
-                    <h3>⚠️ Watch Out For</h3>
-                    <ul class="guide-list">
-                        <li>Lobsters lose value over time</li>
-                        <li>Tanks have limited capacity</li>
-                        <li>Bad weather reduces supply</li>
-                        <li>Rivals take boats if you wait too long</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script src="js/main.js"></script>
+<script src="game/vendor/three.min.js"></script>
+<script src="game/sim.js"></script>
+<script src="game/world.js"></script>
+<script src="game/audio.js"></script>
+<script src="game/main.js"></script>
 </body>
 </html>

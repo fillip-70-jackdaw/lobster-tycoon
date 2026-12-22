@@ -1919,6 +1919,8 @@ function generateNPCId(type, name) {
 
 // Create a new seller NPC
 function createSellerNPC(name, archetype = null) {
+    // Captain traits such as "steady" are not archetypes; without this check the game crashed on day 4
+    if (!SELLER_ARCHETYPES[archetype]) archetype = null;
     const archetypeKey = archetype || randomChoice(Object.keys(SELLER_ARCHETYPES));
     const archetypeData = SELLER_ARCHETYPES[archetypeKey];
     const id = generateNPCId('seller', name);
