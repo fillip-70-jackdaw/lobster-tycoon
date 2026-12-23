@@ -67,6 +67,15 @@ function stride(o, spd, dt, cheer, time) {
   [1, -1].forEach((e, i) => { o.legs[i].rotation.x = (-s * e * .52 - .06) * k; o.low[i].rotation.x = (.14 + .85 * Math.max(0, c * e) ** 1.4) * k; if (cheer) { o.arms[i].rotation.x = -2.75 + Math.sin(time * 15) * .25 * e; o.fore[i].rotation.x = -.25; } else { o.arms[i].rotation.x = s * e * .55 * k - .03 + Math.sin(id) * .02 * (1 - k); o.fore[i].rotation.x = -.22 - (.3 + .22 * Math.max(0, -s * e)) * k; } });
   o.body.position.y = HIP - .025 * k + Math.abs(c) * .045 * k + (cheer ? Math.abs(Math.sin(time * 7.5)) * .06 : 0); o.body.rotation.set(Math.min(.13, spd * .015), s * .1 * k, c * .03 * k + Math.sin(id * .6) * .014 * (1 - k)); o.head.rotation.set(Math.sin(id * .5) * .04 - .05 * k, -s * .08 * k + Math.sin(id * .37) * .38 * (1 - k), 0); o.body.scale.y = 1 + Math.sin(id * 1.2) * .004;
 }
+// Put a hand on a point in the world: shoulder and elbow work out the rest. i: 0 or 1, w: how much (0 leaves the arm as it was)
+const UP = .34, FO = .37, rq = new T.Quaternion(), rA = new T.Vector3(), rB = new T.Vector3(), rC = new T.Vector3(), rM = new T.Matrix4(), rN = new T.Matrix4();
+function reach(o, i, p, w) {
+  if (w < .002) return; const a = o.arms[i], f = o.fore[i], d = o.body.worldToLocal(rA.copy(p)).sub(a.position), D = clamp(d.length(), .2, UP + FO - .012); if (d.lengthSq() < 1e-6) return; d.normalize();
+  const c = clamp((D * D - UP * UP - FO * FO) / (2 * UP * FO), -1, 1), b = Math.acos(c), hy = -(UP + FO * c) / D, hz = FO * Math.sin(b) / D; // where the hand sits before the shoulder turns
+  const e = rB.set(i ? .55 : -.55, -1, -.35); e.addScaledVector(d, -e.dot(d)); if (e.lengthSq() < 1e-4) e.set(0, 0, -1).addScaledVector(d, d.z); e.normalize(); // elbows hang down and a little out
+  rM.makeBasis(rC.crossVectors(d, e), d, e); rN.set(1, 0, 0, 0, 0, hy, hz, 0, 0, -hz, hy, 0, 0, 0, 0, 1); // rows: the same frame before turning
+  rq.setFromRotationMatrix(rM.multiply(rN)); a.quaternion.slerp(rq, w); f.rotation.x += (-b - f.rotation.x) * w;
+}
 // Down on one knee, stroking along the dog's back. p: 0 standing, 1 all the way down. Call it after stride.
 function kneel(o, p, time) {
   for (const l of o.legs) l.position.y = HIP - .39 * p; if (p < .001) return; const to = (v, k, x) => { v[k] += (x - v[k]) * p; }, s = Math.sin(time * 4.2);
@@ -279,5 +288,5 @@ function draw(R, scene, cam, o) { // o: ao, sun haze strength, bloom threshold a
   const bl = (src, a, b2, w, h) => { const q = px.blur.uniforms; q.tC.value = src.texture; q.uE.value.set(1 / w, 0); go(px.blur, b2); q.tC.value = b2.texture; q.uE.value.set(0, 1 / h); go(px.blur, a); }; bl(t.q1, t.q1, t.q2, t.q1.width, t.q1.height); bl(t.q1, t.s1, t.s2, t.s1.width, t.s1.height); bl(t.s1, t.s1, t.s2, t.s1.width * .6, t.s1.height * .6);
   u.tC.value = t.main.texture; u.tA.value = t.b.texture; u.tB.value = t.q1.texture; u.tW.value = t.s1.texture; u.tR.value = t.r.texture; u.uB.value = o.glow; u.uAO.value = o.ao ? 1 : 0; go(px.last, null); R.shadowMap.autoUpdate = sh;
 }
-return { YARD, Soft, SOFT, figure, pose, stride, kneel, dog, gait, gull, land, forest, focus, near, spruceFar, broadFar, rock, turfMap, grass, mow, lawn, garden, get wild() { return wild; }, picture, size, draw, mirror };
+return { YARD, Soft, SOFT, figure, pose, stride, kneel, reach, dog, gait, gull, land, forest, focus, near, spruceFar, broadFar, rock, turfMap, grass, mow, lawn, garden, get wild() { return wild; }, picture, size, draw, mirror };
 };

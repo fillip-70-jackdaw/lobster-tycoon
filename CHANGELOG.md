@@ -1,5 +1,15 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-23 — Hauling by hand
+
+### Changes
+- Hauling a trap looks like work: he pulls the line in hand over hand from the block, slower as the weight comes on, then takes the trap in both hands and sets it on the rail. While you sort, one hand steadies the trap and the other picks, tosses and keeps. Elbows bend, and hands stay on what they hold (`reach` in `looks.js`, `work` in `world.js`)
+- The line runs through the block to his hands and the deck, and it's thinner. The trap swings in lower
+- He stands clear of the skiff's seat, and the skiff's crates sit to starboard so they aren't under his feet
+
+### Fixes
+- Sailboats keep farther off, so a boom no longer swings across the view while you haul
+
 ## 2026-12-22 — A faster start, surprises in the traps, and a safety net
 
 ### New Features

@@ -632,7 +632,7 @@ function rig(k, kind, L, I) { // the working clutter that makes a boat somebody'
 }
 function boatModel(kind, stripe, coat, mine, name) {
   const k = new Kit(), w = new Kit(1), man_ = new LK.Soft(), g = new T.Group(); let L, info; const wh = '#f6f1e6', crew = (x, y, z) => LK.pose(man_, { coat, hat: ['cap', 'watch', 'souwester'][coat.charCodeAt(2) % 3], legs: '#c8801a', bib: '#c8801a', oil: true, beard: coat.charCodeAt(3) % 2, hair: '#5d4a38' }, x, y, z, 0);
-  if (kind === 0) { L = 6.4; const d = hull(k, L, 2.5, .8, stripe, wh); for (const z of [-.9, 1.1]) k.box(1.9, .12, .5, '#b08c5c', 0, d + .38, z); k.box(.5, .95, .6, '#2f353b', 0, .95, -3.4).box(.18, 1.2, .2, '#2f353b', 0, 0, -3.5).cyl(.05, .05, 1, 5, '#555', 0, 1.1, -2.85, 1.3); if (!mine && coat) crew(0, d, -1.9); k.cyl(.3, .26, .5, 8, '#3b6fa0', .7, d + .25, .1).cyl(.32, .32, .08, 10, '#d9c48a', -.55, d + .08, 1.9); info = { L, deck: d, stern: -.1, top: 3, side: 1.25, rail: .84, helm: [0, d, -1.9], work: [-.5, d, -1.35], block: [-1.15, 2, -.25] }; k.box(.1, 1.3, .1, '#8c9298', -1.02, 1.35, -.42); }
+  if (kind === 0) { L = 6.4; const d = hull(k, L, 2.5, .8, stripe, wh); for (const z of [-.9, 1.1]) k.box(1.9, .12, .5, '#b08c5c', 0, d + .38, z); k.box(.5, .95, .6, '#2f353b', 0, .95, -3.4).box(.18, 1.2, .2, '#2f353b', 0, 0, -3.5).cyl(.05, .05, 1, 5, '#555', 0, 1.1, -2.85, 1.3); if (!mine && coat) crew(0, d, -1.9); k.cyl(.3, .26, .5, 8, '#3b6fa0', .7, d + .25, .1).cyl(.32, .32, .08, 10, '#d9c48a', -.55, d + .08, 1.9); info = { L, deck: d, stern: -.1, top: 3, side: 1.25, rail: .84, helm: [0, d, -1.9], work: [-.42, d, -.42], block: [-1.15, 2, -.25] }; k.box(.1, 1.3, .1, '#8c9298', -1.02, 1.35, -.42); }
   else {
     const s = kind === 1 ? 1 : 1.24; L = 10.6 * s; const d = hull(k, L, 3.7 * s, 1.12 * s, stripe, wh), z = 1.05 * s, hw = 2.25 * s, hl = 2.7 * s, hh = 2.15 * s;
     k.box(.14, hh, hl, wh, -hw / 2, d + hh / 2, z).box(hw, hh * .42, .14, wh, 0, d + hh * .21 + .45, z + hl / 2).box(.14, hh * .5, hl, wh, hw / 2, d + hh * .25, z).box(.14, hh, .2, wh, hw / 2, d + hh / 2, z - hl / 2).box(.14, hh, .2, wh, hw / 2, d + hh / 2, z + hl / 2);
@@ -640,7 +640,7 @@ function boatModel(kind, stripe, coat, mine, name) {
     w.box(hw * .92, hh * .36, .08, '#fff', 0, d + hh * .76, z + hl / 2 + .02).box(.06, hh * .34, hl * .7, '#fff', -hw / 2 - .06, d + hh * .7, z);
     k.cyl(.05, .07, 3.2 * s, 5, '#ddd6c6', 0, d + hh + 1.6 * s, z - .7).cyl(.025, .025, 3 * s, 4, '#eee', -.7, d + hh + 1.5 * s, z).cyl(.42 * s, .42 * s, .16, 10, wh, 0, d + hh + .5, z + .4).cyl(.09, .09, 1.5 * s, 6, '#4a4a4a', .5, d + hh + .5, z - .9);
     k.cyl(.34, .34, .2, 10, '#8c9298', hw / 2 + .35, d + 1.5, z - .5, 0, Math.PI / 2).box(.12, 1.3, .12, '#8c9298', hw / 2 + .2, d + .9, z - .5); if (!mine && coat) crew(.35, d, z - hl / 2 + .55); { const e = z - hl / 2 - 1.1, c = ['#f05a28', '#f3ead2']; k.box(.12, 1.9 * s, .12, '#8c9298', -hw / 2 - .1, d + 1, e + .5).box(.9, .12, .12, '#8c9298', -hw / 2 - .5, d + 1.95 * s, e + .5).cyl(.4, .36, 1, 10, '#3b6fa0', hw / 2 - .1, d + .5, e).cyl(.36, .36, .06, 10, '#8a5a3c', hw / 2 - .1, d + 1.02, e).cyl(.42, .42, .14, 12, '#d9c48a', .1, d + .1, -L / 2 + 1.1); for (let i = 0; i < 5; i++) k.cyl(.17, .13, .42, 7, c[i % 2], -hw / 2 + .3 + i * hw * .2, d + hh + .36, z - hl * .25); for (const q of [-1, 1]) for (let i = 0; i < 3; i++) k.cyl(.17, .17, .6, 7, '#f3ead2', q * 1.86 * s, .55 * s, -2.6 * s + i * 1.7 * s); for (const q of [-1, 1]) w.cyl(.16, .16, .06, 8, '#fff', q * hw * .4, d + .98 * s, z + hl / 2 + 1.4 * s, 0, Math.PI / 2); } if (kind === 2) k.box(2, .5, 1, '#b08c5c', 0, d + .25, z - hl / 2 - 3.4);
-    info = { L, deck: d, stern: -L / 2 + 1.3, top: d + hh + 3.2 * s, lamp: d + hh + 3.2 * s, side: 1.95 * s, rail: 1.16 * s, helm: [.35, d, z - hl / 2 + .55], work: [-hw / 2 - .05, d, z - hl / 2 - 2.1], block: [-hw / 2 - .85, d + 1.85 * s, z - hl / 2 - .6] };
+    info = { L, deck: d, stern: -L / 2 + 1.3, top: d + hh + 3.2 * s, lamp: d + hh + 3.2 * s, side: 1.95 * s, rail: 1.16 * s, helm: [.35, d, z - hl / 2 + .55], work: [-hw / 2 - .85 + .66, d, z - hl / 2 - 1.12], block: [-hw / 2 - .85, d + 1.85 * s, z - hl / 2 - .6] };
   }
   rig(k, kind, L, info); if (man_.p.length) g.add(man_.mesh()); if (name && !kind) for (const e of [-1, 1]) { const q = lettering(name, 1.5, .3, 1); q.position.set(e * 1.255, .62, .5); q.rotation.y = e * Math.PI / 2; g.add(q); } // the outboard hides a skiff's transom
   if (name && kind) { const s = kind === 2 ? 1.24 : 1, t = lettering(name, kind ? 2.7 * s : 1.5, kind ? .75 * s : .42); t.position.set(0, kind ? .66 * s : .47, -L / 2 - .03); t.rotation.y = Math.PI; g.add(t); if (kind) for (const e of [-1, 1]) { const q = lettering(name, 1.7 * s, .42 * s, 1); q.position.set(e * 1.62 * s, 1.02 * s, L * .3); q.rotation.set(0, e * (Math.PI / 2 - .3), 0, 'YXZ'); g.add(q); } }
@@ -653,7 +653,7 @@ function setBoat(S) {
   const f = Math.ceil(G.lbs(S.hold) / G.HULLS[S.hull].hold * 8), key = S.aboard + '|' + f; if (key === boat.key) return; boat.key = key;
   deckTraps.count = Math.min(S.hull ? 14 : 5, S.aboard); const I = boat.info;
   for (let i = 0; i < deckTraps.count; i++) { if (S.hull) { const a = i % 4; dummy.position.set((a % 2 - .5) * 1.06, I.deck + Math.floor(i / 4) * .72, I.stern + 1 + (a >> 1) * 2.12); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); } else { dummy.position.set(i > 2 ? .38 : -.38 + 0, I.deck + (i % 3) * .6, .6); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(.8); } dummy.updateMatrix(); deckTraps.setMatrixAt(i, dummy.matrix); }
-  crates.count = f; for (let i = 0; i < f; i++) { dummy.position.set(-(S.hull ? 1 : .55), I.deck + Math.floor(i / 4) * .55, (S.hull ? -.7 : -.6) - (i % 4) * .62 * (S.hull ? 1 : .8)); dummy.rotation.set(0, Math.PI / 2 * 0, 0); dummy.scale.setScalar(S.hull ? 1 : .75); dummy.updateMatrix(); crates.setMatrixAt(i, dummy.matrix); }
+  crates.count = f; for (let i = 0; i < f; i++) { dummy.position.set(S.hull ? -1 : .55, I.deck + Math.floor(i / 4) * .55, (S.hull ? -.7 : -.6) - (i % 4) * .62 * (S.hull ? 1 : .8)); dummy.rotation.set(0, Math.PI / 2 * 0, 0); dummy.scale.setScalar(S.hull ? 1 : .75); dummy.updateMatrix(); crates.setMatrixAt(i, dummy.matrix); }
   deckTraps.instanceMatrix.needsUpdate = crates.instanceMatrix.needsUpdate = true; deckTraps.computeBoundingSphere(); crates.computeBoundingSphere();
 }
 function float(o, x, z, a, spd, dt) {
@@ -745,9 +745,9 @@ function setHeat(S) {
 }
 
 // ---------- The haul: rope, burst, swing, and lobsters on the rail ----------
-let rope, bugs, flung = [], trapAt = new T.Vector3(), hot = 0; const vA = new T.Vector3(), vB = new T.Vector3();
+let rope, bugs, flung = [], trapAt = new T.Vector3(), hot = 0, grip = 0, toss = null; const vA = new T.Vector3(), vB = new T.Vector3();
 function makeHaul() {
-  rope = new T.InstancedMesh(new T.CylinderGeometry(.045, .045, 1, 5), airy(new T.MeshStandardMaterial({ color: '#e8c04a', roughness: .8 })), 8); rope.frustumCulled = false; rope.visible = false; scene.add(rope);
+  rope = new T.InstancedMesh(new T.CylinderGeometry(.03, .03, 1, 5), airy(new T.MeshStandardMaterial({ color: '#e8c04a', roughness: .8 })), 11); rope.frustumCulled = false; rope.visible = false; scene.add(rope);
   const k = new Kit(), w = '#ffffff', q = '#d8d2bc'; // lies flat, head toward +z; tinted per lobster
   k.add(new T.SphereGeometry(.17, 8, 6).scale(1, .8, 1.9), w, 0, 0, .12); for (let i = 0; i < 5; i++) k.box(.27 - i * .03, .16 - i * .015, .13, i % 2 ? w : q, 0, 0, -.24 - i * .12); k.tri([[-.24, 0, -1], [.24, 0, -1], [0, .02, -.76]], q);
   for (const s of [-1, 1]) { k.box(.07, .07, .4, w, s * .2, 0, .5, s * .5).add(new T.SphereGeometry(.13, 7, 5).scale(.75, .55, 1.7), w, s * .3, 0, .84); for (let i = 0; i < 3; i++) k.box(.3, .035, .035, q, s * .27, -.03, .02 + i * .13, s * .3); k.box(.02, .02, .7, '#e0692a', s * .1, .08, .75, s * .55, -.35); }
@@ -755,31 +755,51 @@ function makeHaul() {
 }
 const deckPoint = (o, x, y, z) => o.set(x, y, z).applyMatrix4(boat.g.matrixWorld);
 const SHELL = { blue: '#2f7bff', red: '#e0301c', yellow: '#f2c330', calico: '#d9862c', albino: '#f4f1ea' }, shell = l => l && SHELL[l.color] || '#8f6a34';
+// The hauling line between the block and his belt: u 0 at the highest place he can reach, 1 at his waist
+function tail(u, o) { const I = boat.info, P = boat.man.g.position, B = I.block, q = [P.x - .36, I.deck + 1.02, P.z + (B[2] - P.z) * .35], y = I.deck + 1.86, k = clamp((B[1] - y) / (B[1] - q[1]), 0, .6), t = k + (1 - k) * u; return deckPoint(o, lerp(B[0], q[0], t), lerp(B[1], q[1], t), lerp(B[2], q[2], t)); }
+const trapPoint = (o, x, y, z) => o.set(x, y, z).applyMatrix4(trapMesh.matrixWorld), hdA = new T.Vector3(), hdB = new T.Vector3();
+// What his body does: hand over hand on the line, then both hands on the trap, then one steadies it while the other sorts
+function work(M, v, h, sw, dt) {
+  const hauling = h && sw === undefined, near = hauling ? clamp(h.t / h.top, 0, 1) : 0; if (hauling) grip += dt * lerp(1.15, .85, near); // pulls slow down as the weight comes on
+  const a = grip * Math.PI * 2, sorting = !!v.cull, T0 = toss && toss.t < 1 ? toss : null; if (toss) toss.t += dt * 2.4; const fl = T0 ? Math.sin(Math.min(1, T0.t) * Math.PI) : 0, dip = sorting ? .5 - .5 * Math.cos(time * 2.6) : 0;
+  const lean = hauling ? .2 + Math.sin(a * 2) * .07 - near * .1 : sw !== undefined ? .16 + dip * .1 : 0, twist = hauling ? Math.sin(a) * .16 : sorting ? -.08 + fl * (T0 && T0.keep ? .5 : .12) : 0;
+  M.body.rotation.set(lerp(v.speed * .004, lean, hot), twist * hot, -v.turn * .16 * (1 - hot) + Math.sin(time * 1.7) * .02); M.body.position.y = .84 - (hauling ? .03 + Math.sin(a * 2) * .02 : 0) * hot; M.head.rotation.set((hauling ? .12 : sw !== undefined ? .34 : 0) * hot, 0, 0);
+  M.legs[0].rotation.x = -.2 * hot; M.legs[1].rotation.x = .17 * hot; M.low[0].rotation.x = .22 * hot; M.low[1].rotation.x = .06 * hot;
+  M.arms.forEach((m, i) => { m.rotation.set(-1 + (i ? -1 : 1) * v.turn * .45, 0, (i ? 1 : -1) * .13); M.fore[i].rotation.x = -.3; }); if (hot < .01) return; M.body.updateWorldMatrix(true, true);
+  const over = sw === undefined ? 0 : smooth(.05, .5, sw); // letting go of the line, taking hold of the trap
+  for (let i = 0; i < 2; i++) {
+    if (over < 1) { const q = (grip + i * .5) % 1, down = q < .58, s = down ? q / .58 : (q - .58) / .42, e = s * s * (3 - 2 * s); tail(down ? e : 1 - e, hdA); if (!down) { const k = Math.sin(s * Math.PI); hdA.y += k * .09; M.body.localToWorld(hdB.set((i ? 1 : -1) * .1 * k, 0, 0)).sub(M.body.getWorldPosition(vB)); hdA.add(hdB); } } // pull down, let go, reach up again
+    if (over > 0) {
+      if (i && sorting) { trapPoint(hdB, lerp(.2, .42, dip), lerp(.12, .62, dip), .16); if (T0) { trapPoint(vB, T0.keep ? 1.05 : -.35, T0.keep ? .55 : .95, T0.keep ? .5 : .3); hdB.lerp(vB, fl); } } else trapPoint(hdB, .4, .3, i ? .24 : -.3);
+      over < 1 ? hdA.lerp(hdB, over) : hdA.copy(hdB);
+    }
+    L.reach(M, i, hdA, hot);
+  }
+}
 function haulFx(S, v, dt) {
   const I = boat.info, b = S.boat, h = v.haul, list = h ? h.list : v.cull, sw = h ? h.swing : v.cull ? 1 : undefined; boat.g.updateMatrixWorld(); hot = lerp(hot, h || v.cull ? 1 : 0, 1 - Math.exp(-dt * 5));
-  const M = boat.man, W = I.work, H = I.helm, P = M.g.position; P.set(lerp(H[0], W[0], hot), lerp(H[1], W[1], hot), lerp(H[2], W[2], hot)); M.g.rotation.y = -Math.PI / 2 * hot; M.cheer = Math.max(0, M.cheer - dt);
-  const pull = h && sw === undefined ? Math.sin(time * 9) : 0, lean = h && sw === undefined ? -.18 + pull * .14 : 0;
-  M.body.rotation.set(lean + v.speed * .004 * (1 - hot), 0, -v.turn * .16 * (1 - hot) + Math.sin(time * 1.7) * .02);
-  const A = M.arms, c = M.cheer > 0 ? 1 : 0; A[0].rotation.x = c ? -2.7 + Math.sin(time * 16) * .3 : h ? -1.35 + pull * .55 : v.cull ? -1.1 + Math.sin(time * 5) * .12 : -1 + v.turn * .45; A[1].rotation.x = c ? -2.7 - Math.sin(time * 16) * .3 : h ? -1.35 - pull * .55 : v.cull ? -1.1 - Math.sin(time * 5) * .12 : -1 - v.turn * .45;
+  const M = boat.man, W = I.work, H = I.helm, P = M.g.position; P.set(lerp(H[0], W[0], hot), lerp(H[1], W[1], hot), lerp(H[2], W[2], hot)); M.g.rotation.y = -Math.PI / 2 * hot;
   const on = !!(h || v.cull); trapMesh.visible = on; rope.visible = !!h;
   if (on) {
     deckPoint(vA, -I.side - 1.5, 0, I.block[2]); const y0 = wave(vA.x, vA.z); vA.y = y0;
     if (sw === undefined) { const u = h.t / h.top; vA.y = u < 1 ? lerp(-10, y0 - .5, 1 - Math.pow(1 - u, 1.5)) : y0 + .55 + Math.sin(time * 11) * .12; trapMesh.rotation.set(Math.sin(time * 5) * .16, b.a + Math.sin(time * 2) * .3, Math.sin(time * 4.2) * .2);
       if (Math.random() < dt * (u < 1 ? 14 : 60)) puff(vA.x, y0 + .15, vA.z, u < 1 ? 1 : 2, .35, u < 1 ? .3 : 1.1); }
-    else { deckPoint(vB, -I.side + .15, I.rail + .5, I.block[2]); const u = Math.min(1, sw), k = u * u * (3 - 2 * u), bounce = v.cull ? 0 : Math.sin(u * Math.PI); vA.y += .5; vA.lerp(vB, k); vA.y += bounce * 1.7; trapMesh.rotation.set(boat.g.rotation.x + bounce * .3, b.a, boat.g.rotation.z + bounce * .45, 'YXZ'); if (Math.random() < dt * 70 * (1 - u)) puff(vA.x, vA.y - .5, vA.z, 1, .15, .1); }
+    else { deckPoint(vB, -I.side + .15, I.rail + .5, I.block[2]); const u = Math.min(1, sw), k = u * u * (3 - 2 * u), bounce = v.cull ? 0 : Math.sin(u * Math.PI); vA.y += .5; vA.lerp(vB, k); vA.y += bounce * .6; trapMesh.rotation.set(boat.g.rotation.x + bounce * .3, b.a, boat.g.rotation.z + bounce * .45, 'YXZ'); if (Math.random() < dt * 70 * (1 - u)) puff(vA.x, vA.y - .5, vA.z, 1, .15, .1); }
     trapMesh.position.copy(vA); trapMesh.updateMatrixWorld(); trapAt.copy(vA);
   }
   if (h) { // the line runs from the block to the trap, shivering harder as the weight comes on
     deckPoint(vB, ...I.block); const amp = sw === undefined ? .05 + .12 * Math.min(1, h.t / h.top) : 0, top = vA.clone(); top.y += .45; const at = u => { const p = vB.clone().lerp(top, u); const j = Math.sin(u * Math.PI) * amp * Math.sin(time * 55 + u * 7); p.x += j * Math.cos(b.a); p.z -= j * Math.sin(b.a); return p; };
-    for (let i = 0; i < 8; i++) { const p = at(i / 8), q = at((i + 1) / 8), d = q.clone().sub(p), L = d.length(); dummy.position.copy(p).add(q).multiplyScalar(.5); dummy.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.divideScalar(L || 1)); dummy.scale.set(1, L, 1); dummy.updateMatrix(); rope.setMatrixAt(i, dummy.matrix); } rope.instanceMatrix.needsUpdate = true;
+    const link = (i, p, q) => { const d = q.clone().sub(p), L = d.length(); dummy.position.copy(p).add(q).multiplyScalar(.5); dummy.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.divideScalar(L || 1)); dummy.scale.set(1, L, 1); dummy.updateMatrix(); rope.setMatrixAt(i, dummy.matrix); };
+    for (let i = 0; i < 8; i++) link(i, at(i / 8), at((i + 1) / 8)); const low = tail(1, new T.Vector3()), end = deckPoint(new T.Vector3(), P.x + .12, I.deck + .06, P.z + .3), sag = low.clone().lerp(end, .5); sag.x += (low.x - end.x) * .25; sag.z += (low.z - end.z) * .25; link(8, vB, low); link(9, low, sag); link(10, sag, end); rope.instanceMatrix.needsUpdate = true; // then through the block, through his hands, and down to the deck
   }
+  work(M, v, h, sw, dt);
   let n = 0; const put = (x, y, z, rx, ry, rz, sc, l) => { dummy.position.set(x, y, z); dummy.rotation.set(rx, ry, rz, 'YXZ'); dummy.scale.setScalar(sc); dummy.updateMatrix(); bugs.setMatrixAt(n, dummy.matrix); bugs.setColorAt(n++, C(shell(l))); };
   if (list && sw !== undefined) for (let i = 0; i < Math.min(9, list.length); i++) { const l = list[i], f = Math.max(0, Math.sin(time * (6 + i % 3) + i * 2.1)) ** 3, a = i * 2.4, lx = Math.cos(a) * .17, lz = -.62 + (i * .47) % 1.35, ly = -.24 + Math.floor(i / 3) * .13 + f * .16; vB.set(lx, ly, lz).applyMatrix4(trapMesh.matrixWorld); put(vB.x, vB.y, vB.z, -f * .7 + Math.sin(time * 23 + i) * .12, b.a + a, Math.sin(time * 19 + i * 3) * .3 * (.3 + f), l.c / 3.5 * .62, l); }
   flung = flung.filter(q => { q.t += dt * 1.7; if (q.t >= 1) { if (!q.keep) { puff(q.b.x, .3, q.b.z, 9, .5, 1.1); } return false; } if (n < 16) { const k = q.t; put(lerp(q.a.x, q.b.x, k), lerp(q.a.y, q.b.y, k) + Math.sin(k * Math.PI) * (q.keep ? 1.1 : 2.4), lerp(q.a.z, q.b.z, k), k * 9, q.r, k * 5, q.l.c / 3.5, q.l); } return true; });
   bugs.count = n; bugs.instanceMatrix.needsUpdate = true; bugs.instanceColor.needsUpdate = true;
 }
-function burst(k) { if (!boat) return; const p = trapAt, y = wave(p.x, p.z) + .2; puff(p.x, y, p.z, Math.round(90 * k), .7, 2.2 * k); puff(p.x, y, p.z, Math.round(30 * k), 2, .8); if (k > 1) boat.man.cheer = .9; }
-function fling(l, keep) { const a = trapAt.clone(); a.y += .5; const b = new T.Vector3(); if (keep) deckPoint(b, .2, boat.info.deck + .5, boat.info.block[2] - .6); else { deckPoint(b, -boat.info.side - 4.5, 0, boat.info.block[2] + 1); b.y = -.3; } flung.push({ a, b, t: 0, l, keep, r: Math.random() * 6 }); }
+function burst(k) { if (!boat) return; const p = trapAt, y = wave(p.x, p.z) + .2; puff(p.x, y, p.z, Math.round(90 * k), .7, 2.2 * k); puff(p.x, y, p.z, Math.round(30 * k), 2, .8); }
+function fling(l, keep) { const a = trapAt.clone(); a.y += .5; toss = { t: 0, keep }; const b = new T.Vector3(); if (keep) deckPoint(b, .2, boat.info.deck + .5, boat.info.block[2] - .6); else { deckPoint(b, -boat.info.side - 4.5, 0, boat.info.block[2] + 1); b.y = -.3; } flung.push({ a, b, t: 0, l, keep, r: Math.random() * 6 }); }
 let rival;
 function raceBoat(S, r, dt) { // Rick, close enough to read his transom
   const kind = Math.max(1, S.hull); if (!r || rival && rival.kind !== kind) { if (rival) { scene.remove(rival.g); rival = null; } if (!r) return; }
