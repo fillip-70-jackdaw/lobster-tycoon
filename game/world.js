@@ -200,15 +200,15 @@ function makeTrees() {
   const g1 = L.spruceFar(), g2 = L.broadFar(), g3 = L.rock(), r = rng(5), tiles = {};
   const put = (k, x, z, h, s, tint) => { const id = k + '|' + Math.floor((x + 800) / 170) + '|' + Math.floor((z + 600) / 170); (tiles[id] = tiles[id] || []).push([x, z, h, s, tint]); };
   let n = 0, t; for (let i = 0; i < 90000 && n < 7000; i++) {
-    const x = -640 + r() * 1440, z = -600 + r() * 1150, h = G.height(x, z); if (h < 2.6 || h > 72) continue;
+    const x = -720 + r() * 1520, z = -600 + r() * 1190, h = G.height(x, z); if (h < 2.6 || h > 84) continue;
     const d = G.fbm(x * .05, z * .05, 3); if (d < .4 + (h > 45 ? .1 : 0) || inTown(x, z, 62 + d * 50) && r() < .93 || !clearOfTown(x, z) || (t = G.townAt(x, z)) && (r() > (t === 'matinicus' ? .8 : .1) || !towns[t].free(x, z, 2.4)) || Math.hypot(x - G.ROCK[0], z - G.ROCK[1]) < 30) continue;
-    const near = Math.max(0, 1 - (z + 600) / 260); if (r() < near * .5) continue;
+    if (r() < .3 * smooth(-520, -600, z)) continue;
     if (r() < .13 && h < 30) put('leaf', x, z, h, .8 + r() * .6, r()); else put('pine', x, z, h, .75 + r() * .85, r()); n++;
   }
-  for (let i = 0, k = 0; i < 60000 && k < 1300; i++) { const x = -640 + r() * 1400, z = -420 + r() * 960, h = G.height(x, z); if (h < -.9 || h > 1.6 || Object.values(G.PORTS).some(p => Math.hypot(x - p.sx, z - p.sz) < 40) || onBreakwater(x, z)) continue; put('rock', x, z, h - .2, .5 + r() * r() * 2.6, r()); k++; }
+  for (let i = 0, k = 0; i < 60000 && k < 1300; i++) { const x = -640 + r() * 1430, z = -560 + r() * 1140, h = G.height(x, z); if (h < -.9 || h > 1.6 || Object.values(G.PORTS).some(p => Math.hypot(x - p.sx, z - p.sz) < 40) || onBreakwater(x, z)) continue; put('rock', x, z, h - .2, .5 + r() * r() * 2.6, r()); k++; }
   for (const id in towns) for (const [x, z, s] of towns[id].trees) put('leaf', x, z, G.height(x, z), s, r());
   const kelp = new Kit(); for (let i = 0; i < 5; i++) { const a = i * 1.26, x = Math.cos(a) * .5, z = Math.sin(a) * .5, w = .28; kelp.quad([x - w, 0, z], [x + w, 0, z], [x + w * .8 + .3, 1.5, z + .2], [x - w * .8 + .3, 1.5, z + .2], '#7d6a24').tri([[x - w * .8 + .3, 1.5, z + .2], [x + w * .8 + .3, 1.5, z + .2], [x + .1, 2.7, z + .5]], '#a08a30'); } const g4 = kelp.geo();
-  for (let i = 0, k = 0; i < 90000 && k < 2600; i++) { const x = -640 + r() * 1420, z = -420 + r() * 980, h = G.height(x, z); if (h > -1.2 || h < -8) continue; if (r() < .62) { if (G.fbm(x * .06 + 3, z * .06, 2) < .48) continue; put('kelp', x, z, h, Math.min(1.4, (-h - .5) / 3.4) * (.75 + r() * .25), r()); } else put('rock', x, z, h - .3, .7 + r() * r() * 2.4, r()); k++; }
+  for (let i = 0, k = 0; i < 90000 && k < 2600; i++) { const x = -640 + r() * 1430, z = -560 + r() * 1140, h = G.height(x, z); if (h > -1.2 || h < -8) continue; if (r() < .62) { if (G.fbm(x * .06 + 3, z * .06, 2) < .48) continue; put('kelp', x, z, h, Math.min(1.4, (-h - .5) / 3.4) * (.75 + r() * .25), r()); } else put('rock', x, z, h - .3, .7 + r() * r() * 2.4, r()); k++; }
   for (const id in tiles) {
     const k = id.split('|')[0], A = tiles[id], m = new T.InstancedMesh(k === 'pine' ? g1 : k === 'leaf' ? g2 : k === 'kelp' ? g4 : g3, k === 'pine' || k === 'leaf' ? L.SOFT : MAT, A.length), c = new T.Color(); m.userData = { k, L: A };
     A.forEach(([x, z, h, s, t], i) => { dummy.position.set(x, h - .1, z); dummy.rotation.set(k === 'rock' ? t * 3 : 0, t * 6.28, k === 'rock' ? t * 5 : (t - .5) * .08); dummy.scale.set(s, s * (k === 'rock' ? .62 : .9 + t * .35), s); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); if (k === 'pine' || k === 'leaf') L.near.trees.push({ x, z, h, s, t, k, mesh: m, i });
@@ -684,9 +684,9 @@ const rickGround = (S, i) => { const m = {}; for (const t of S.rick.traps) { con
 let storm = false;
 
 function makeLights() {
-  const spots = [[165, 262], [...G.ROCK, 2], [215, 35], [430, -260], [-265, 205], [G.NAMED.find(i => i.n === 'Mark Island').x, G.NAMED.find(i => i.n === 'Mark Island').z, 1], [395, 112]];
+  const mark = G.NAMED.find(i => i.n === 'Mark Island'), spots = [[...G.ROCK, 2], [mark.x, mark.z, 1], ...Object.values(G.BAY.spots).filter(q => Math.abs(q[0]) < 790)]; // each where it really stands
   for (const [ax, az, sq] of spots) {
-    let best = null; for (let r = 0; r < 60 && !best; r += 4) for (let a = 0; a < 6.3; a += .5) { const x = ax + Math.cos(a) * r, z = az + Math.sin(a) * r, h = G.height(x, z); if (h > (sq ? 1.4 : 2.4) && h < 18) { best = [x, h, z]; break; } } if (!best) continue;
+    let best = null; for (let r = 0; r < 26 && !best; r += 3) for (let a = 0; a < 6.3; a += .5) { const x = ax + Math.cos(a) * r, z = az + Math.sin(a) * r, h = G.height(x, z); if (h > (sq ? 1.4 : 1.2) && h < 18) { best = [x, h, z]; break; } } if (!best) continue;
     const k = new Kit(), g = new T.Group(); if (sq === 2) { for (const e of [0, 9]) k.as(4).cyl(1.6, 2, 10, 12, '#a49a90', e, 4.4, 0).as(0).cyl(2.1, 2.1, .4, 12, '#33383d', e, 9.6, 0).cyl(1.1, 1.1, .3, 10, '#33383d', e, 11.6, 0).add(new T.ConeGeometry(1.4, 1.2, 10), '#33383d', e, 12.3, 0); k.cyl(.8, .8, 1.7, 10, '#3b4d56', 9, 10.6, 0).as(4).box(5, 4, 4, '#a49a90', 4.5, 1.2, 0); gable(k, 5, 4, 3.2, 1.8, '#a49a90', 4, '#50565b', 4.5, 0); } // Matinicus Rock: two granite towers, one still lit
     else if (sq) k.box(3, 11, 3, '#f7f3ea', 0, 4.4, 0).box(3.6, .3, 3.6, '#22272b', 0, 9.8, 0).cyl(1.2, 1.2, .3, 8, '#22272b', 0, 11.6, 0).add(new T.ConeGeometry(1.4, 1.2, 8), '#22272b', 0, 12.3, 0).box(4, 3, 3, '#f7f3ea', 3.4, 1.2, 0).box(5.4, 5, 4.6, '#f7f3ea', 7.8, 2, 0).roof(5.4, 2.6, 6, '#3b4045', 7.8, 4.5, 0, Math.PI / 2); // Deer Island Thorofare Light: square, brick, white
     else k.cyl(1.5, 2.2, 10, 10, '#f7f3ea', 0, 4.4, 0).cyl(2.1, 2.1, .4, 10, '#33383d', 0, 9.6, 0).cyl(1.1, 1.1, .3, 10, '#33383d', 0, 11.6, 0).add(new T.ConeGeometry(1.5, 1.5, 10), '#a63d33', 0, 12.4, 0).box(5, 3.4, 4, '#f7f3ea', 4.4, 1.2, 0).roof(5.6, 2, 4.6, '#a63d33', 4.4, 2.9, 0);

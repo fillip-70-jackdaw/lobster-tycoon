@@ -5,7 +5,7 @@ DIR holds NAME*.osm (OpenStreetMap API map extracts) and NAME.tif (USGS 3DEP exp
 True directions are kept. Distances shrink with a fisheye: full size at the pier, tighter toward the edge of town.
 Positions come out harbor-local, as in game/harbors.js: a along the shore, b out to sea. Heights are on a world-aligned grid.
 """
-import sys, glob, math, json, multiprocessing, xml.etree.ElementTree as E
+import sys, re, glob, math, json, multiprocessing, xml.etree.ElementTree as E
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
@@ -13,13 +13,13 @@ D = sys.argv[1]
 # box; pier (east, north in meters from ref); bearing the pier points; scale at the pier; fisheye radius in meters; game half-box; map turned by; roads to keep; wharf reach
 TOWNS = dict(
   rockland=dict(box=(-69.118, 44.093, -69.070, 44.115), ref=(-69.1085, 44.1035), pier=(150, -95), bear=90, s=.44, r0=150, ext=(-150, 150, -168, 116), turn=0, lift=.32, wharf=(-24, 20),
-    roads=['Main Street', 'Union Street', 'Limerock Street', 'Museum Street', 'Winter Street', 'School Street', 'Tillson Avenue', 'Park Drive', 'Pleasant Street', 'Summer Street', 'North Main Street', 'Oak Street']),
+    roads=['Main Street', 'Union Street', 'Limerock Street', 'Museum Street', 'Winter Street', 'School Street', 'Tillson Avenue', 'Park Drive', 'Pleasant Street', 'Summer Street', 'North Main Street', 'Oak Street', 'Park Street', 'Sea Street Place', 'Lindsey Street', 'Elm Street', 'Granite Street', 'Grove Street', 'Myrtle Street', 'Masonic Street', 'Orange Street', 'Lime Street', 'High Street', 'Water Street', 'Commercial Street']),
   camden=dict(box=(-69.074, 44.200, -69.050, 44.216), ref=(-69.0632, 44.2098), pier=(-52, 40), bear=142, s=.5, r0=150, ext=(-150, 130, -150, 118), turn=0, lift=.4, wharf=(-13, 12),
-    roads=['Main Street', 'Elm Street', 'Atlantic Avenue', 'Mechanic Street', 'Washington Street', 'Chestnut Street', 'Bay View Street', 'Free Street', 'High Street', 'Sea Street', 'Mountain Street', 'Union Street']),
-  barharbor=dict(box=(-68.216, 44.380, -68.194, 44.398), ref=(-68.2043, 44.3915), pier=(5, 40), bear=0, s=.42, r0=170, ext=(-150, 146, -160, 110), turn=180, lift=.32, wharf=(-13, 20),
-    roads=['Main Street', 'Cottage Street', 'West Street', 'Mount Desert Street', 'Rodick Street', 'Kennebec Street', 'Newport Drive', 'Albert Meadow', 'Shore Path', 'School Street', 'Federal Street']),
+    roads=['Main Street', 'Elm Street', 'Atlantic Avenue', 'Mechanic Street', 'Washington Street', 'Chestnut Street', 'Bay View Street', 'Free Street', 'High Street', 'Sea Street', 'Mountain Street', 'Union Street', 'Megunticook Street', 'Pearl Street', 'Wood Street', 'Commercial Street', 'Eaton Avenue', 'Marine Avenue', 'Willow Street', 'Cross Street', 'Knowlton Street', 'Park Street', 'Alden Street', 'Frye Street', 'Trim Street', 'Central Street', 'Harbor Road', 'Spring Street', 'Bay Road']),
+  barharbor=dict(box=(-68.216, 44.380, -68.194, 44.398), ref=(-68.2043, 44.3915), pier=(5, 40), bear=0, s=.42, r0=170, ext=(-146, 150, -110, 160), turn=0, lift=.32, wharf=(-13, 20),
+    roads=['Main Street', 'Cottage Street', 'West Street', 'Mount Desert Street', 'Rodick Street', 'Kennebec Street', 'Newport Drive', 'Albert Meadows', 'Shore Path', 'School Street', 'Federal Street', 'Bridge Street', 'Holland Avenue', 'Atlantic Avenue', 'Derby Lane', 'Hancock Street', 'Wayman Lane', 'Eden Street']),
   matinicus=dict(box=(-68.915, 43.835, -68.865, 43.885), ref=(-68.8885, 43.8635), pier=(262, 190), bear=62, s=.12, r0=350, ext=(-122, 82, -112, 118), turn=0, lift=.36, wharf=(-14, 18),
-    roads=['North Road', 'South Road', 'Harbor Road', 'Harbor Point Road', 'Burgess Cove Road', 'West Side Road', 'Shag Hollow Road', 'Old Cove Road', 'Southwest Road', 'Condon Cove Road', "Lee's Road", 'Leach Road', 'Markeys Beach Road', 'Airport Road', 'Ice Pond Road', 'Breakwater Road']))
+    roads=['North Road', 'South Road', 'Harbor Road', 'Harbor Point Road', 'Burgess Cove Road', 'West Side Road', 'Shag Hollow Road', 'Old Cove Road', 'Southwest Road', 'Condon Cove Road', "Lee's Road", 'Leach Road', 'Markeys Beach Road', 'Airport Road', 'Ice Pond Road', 'Breakwater Road', 'East Road', 'Kuhn Road', 'Flakeyard Road', 'Ripley Lane']))
 HW = 2.5
 # landmarks: true spot in meters from ref, footprint, setback, street they face ('' = given bearing)
 MARKS = dict(
@@ -29,6 +29,18 @@ MARKS = dict(
   matinicus=[('matchurch', -314, -16, 6, 11, 1.6, ''), ('school', -378, -283, 6.4, 8.6, 1.6, ''), ('post', -423, -508, 5, 5, 1.2, ''), ('matlib', -330, -200, 3.6, 4.8, 1, '')])
 # open ground: name, meters, radius kept clear
 PARKS = dict(rockland=[('cooker', 105, -120, 6.5)], camden=[('amphi', -55, 194, 9.5)], barharbor=[('green', -76, -413, 9.5), ('agamont', 48, -52, 8)], matinicus=[])
+
+SHOPLIKE = 'restaurant cafe pub bar ice_cream fast_food'.split()
+# no chains, banks or offices on the signs, nothing that already has its own building, nothing closed
+SKIP = 'Walgreens|Rite Aid|KeyBank|Bank|TD |US Cellular|The North Face|DQ |Amato|Strand|Criterion|Farnsworth|Farsnsworth|Vacant|Solar|Real Estate|Salon|Barber|Law|CPA|Eyecare|CGX|Stop N Go|Bark Harbor|Brass Compass|Chowder House|Mount Desert Island Ice|Post Office|Barber|Imprints|Design|Studio|Allen Agency|Alliance'
+def box_of(p):  # smallest box around a footprint: long side, short side, direction of the long side
+    p = np.array(p); best = None
+    for i in range(len(p) - 1):
+        e = p[i + 1] - p[i]
+        if np.hypot(*e) < .5: continue
+        t = math.atan2(e[1], e[0]); M = np.array([[math.cos(t), math.sin(t)], [-math.sin(t), math.cos(t)]]); q = p @ M.T; w, d = q.max(0) - q.min(0)
+        if best is None or w * d < best[0]: best = (w * d, max(w, d), min(w, d), t if w >= d else t + math.pi / 2)
+    return best[1:] if best else (10, 10, 0)
 
 def rect_pts(a, b, w, d, f, m=0):
     s, c = math.sin(f), math.cos(f); return [(a + c * i * (w / 2 + m) + s * j * (d / 2 + m), b - s * i * (w / 2 + m) + c * j * (d / 2 + m)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
@@ -44,10 +56,12 @@ out = {}
 def bake(t):
     C = TOWNS[t]
     x0, y0, x1, y1 = C['box']; lo, la = C['ref']; kx, kz = 111320 * math.cos(math.radians(la)), 111100
-    N, W = {}, {}
+    N, W, POI = {}, {}, {}
     for f in sorted(glob.glob(f'{D}/{t}*.osm')):
         r = E.parse(f).getroot(); tags = lambda e: {q.get('k'): q.get('v') for q in e.findall('tag')}
-        for n in r.findall('node'): N[n.get('id')] = (float(n.get('lon')), float(n.get('lat')))
+        for n in r.findall('node'):
+            N[n.get('id')] = (float(n.get('lon')), float(n.get('lat'))); g_ = tags(n)
+            if g_.get('name') and ('shop' in g_ or g_.get('amenity') in SHOPLIKE): POI[g_['name']] = N[n.get('id')]
         for w in r.findall('way'): W[w.get('id')] = ([N[q.get('ref')] for q in w.findall('nd') if q.get('ref') in N], tags(w))
     met = lambda q: ((q[0] - lo) * kx - C['pier'][0], (q[1] - la) * kz - C['pier'][1])
     k = C['s'] * C['r0']; T = math.radians(C['turn'])
@@ -112,7 +126,12 @@ def bake(t):
         far = [c for c in p if all(math.dist(c, o) > 9 for _, q in keep for o in q)]
         if keep and len(far) < len(p) * .45 or len(p) < 5: continue
         keep.append([n_, p])
-    R = keep
+    net, rest = [keep[0]], keep[1:]; ch = True  # a street that leads nowhere is left out; paths may stand alone
+    while ch:
+        ch = False
+        for q in rest[:]:
+            if any(math.dist(c, o) < 6.5 for _, n in net for o in n for c in q[1]): net.append(q); rest.remove(q); ch = True
+    print('  not joined up:', [n_ for n_, _ in rest]); R = [q for q in keep if q in net or 'Path' in q[0] or t == 'matinicus']
     # ---- a lane from the pier to the nearest street
     best = min(((math.dist((-8, -15), c), c, n_) for n_, p in R if 'Path' not in n_ for c in p)); 
     if best[0] > 4: a, b = (-8, -13), best[1]; s = max(3, int(math.dist(a, b) / 2.5)); R.append(['Pier Lane', [(a[0] + (b[0] - a[0]) * i / s, a[1] + (b[1] - a[1]) * i / s) for i in range(s + 1)]])
@@ -176,28 +195,42 @@ def bake(t):
         if s: L[n_] = s[:3]; print('  %-11s true %5.0f %5.0f  set %6.1f %6.1f on %s, moved %.0f' % (n_, a, b, *s[:2], s[3], s[4]))
         else: print('  NO ROOM', n_, round(a), round(b))
     c_ = []
+    def lie(a, b, g, k, lo_, hi_, names=None):  # the footprint as its street sees it: frontage, depth
+        o = min(((math.dist((a, b), q[i]), q[i - 1], q[i + 1]) for n_, q in R for i in range(1, len(q) - 1) if not names or n_ in names), default=None)
+        if not o: return hi_, hi_
+        t = math.atan2(o[2][1] - o[1][1], o[2][0] - o[1][0]); w, d = (g['L'], g['S']) if abs(math.cos(t - g['d'])) > .7 else (g['S'], g['L']); return min(hi_, max(lo_, w * k)), min(hi_, max(lo_, d * k))
     for p, g in W.values():
         if 'building' not in g or len(p) < 4 or g['building'] in ('roof', 'shed', 'garage'): continue
-        q = [met(c) for c in p[:-1]]; e_, m_ = np.mean([c[0] for c in q]), np.mean([c[1] for c in q]); a, b = loc(*game(e_, m_)); 
+        q = [met(c) for c in p[:-1]]; e_, m_ = np.mean([c[0] for c in q]), np.mean([c[1] for c in q]); a, b = loc(*game(e_, m_)); lng, sht, dr_ = box_of(q + q[:1]); a2, b2 = loc(*game(e_ + math.cos(dr_) * 6, m_ + math.sin(dr_) * 6))
         if not ok(a, b, 14): continue
-        ar = abs(sum(q[i][0] * q[i - 1][1] - q[i - 1][0] * q[i][1] for i in range(len(q)))) / 2; c_.append((math.hypot(a, b), a, b, ar, g))
+        ar = abs(sum(q[i][0] * q[i - 1][1] - q[i - 1][0] * q[i][1] for i in range(len(q)))) / 2; c_.append((math.hypot(a, b), a, b, ar, dict(g, L=lng, S=sht, d=math.atan2(b2 - b, a2 - a))))
     shops = dict(rockland='Main Street', camden='Main Street|Elm Street|Mechanic Street|Bay View Street', barharbor='Main Street|Cottage Street|West Street', matinicus='')[t].split('|')
     core = dict(rockland=112, camden=88, barharbor=108, matinicus=0)[t]; c_.sort(key=lambda q: q[0]); used = set()
     for n, (r_, a, b, ar, g) in enumerate(c_):
         if r_ > core: break
-        big = min(12, max(7.4, math.sqrt(ar) * .42)); s = seat(a, b, big, 9, .5, '|'.join(shops), 13, .3)
-        if s: H.append([*s[:3], round(big, 1), 9, 1]); used.add(n)
+        big, dp = lie(a, b, g, .44, 6.6, 13, shops); dp = min(11, max(8, dp)); s = seat(a, b, big, dp, .5, '|'.join(shops), 13, .3)
+        if s: H.append([*s[:3], round(big, 1), round(dp, 1), 1, int(float(g.get('building:levels', 0) or 0))]); used.add(n)
     for n_, q in R if core else []:  # Main Street is one brick block after another: close the gaps
         if n_ in shops[:1]:
             for o in q[1:-1]:
                 if math.hypot(*o) < core + 10:
                     for wd in (10, 8, 6.4):
                         s = seat(*o, wd, 9, .5, n_, 11, .3)
-                        if s: H.append([*s[:3], wd, 9, 1])
+                        if s: H.append([*s[:3], wd, 9, 1, 0])
+    for n, (r_, a, b, ar, g) in enumerate(c_):  # churches where they really stand
+        if n in used or g['building'] not in ('church', 'chapel') and g.get('amenity') != 'place_of_worship': continue
+        if any(math.dist((a, b), v[:2]) < 14 for v in L.values()): used.add(n); continue
+        s = seat(a, b, 6.2, 12, 1.5, '', 26, 1)
+        if s: H.append([*s[:3], 6.2, 9.4, 2, 0]); used.add(n); print('  church', g.get('name'), s)
     for n, (r_, a, b, ar, g) in enumerate(c_):
-        if n in used or t == 'matinicus' and len(H) > 23: continue
-        home = min(6.6, max(4.8, math.sqrt(ar) * .45)); s = seat(a, b, home, home + 1.6, 2.2 if t != 'matinicus' else 3, '', 20 if t != 'matinicus' else 26, 2.4)
-        if s: H.append([*s[:3], round(home, 1), round(home + 1.6, 1), 0])
+        if n in used or t == 'matinicus' and len(H) > 44 or ar < 45: continue
+        w_, d_ = lie(a, b, g, .43, 4.6, 7 if ar < 330 else 10.5); d_ = min(d_, w_ * 1.7); s = seat(a, b, w_, d_, 2.2 if t != 'matinicus' else 3, '', 20 if t != 'matinicus' else 26, 1.9)
+        if s: H.append([*s[:3], round(w_, 1), round(d_, 1), 0, int(float(g.get('building:levels', 0) or 0))])
+    left = {i for i, q in enumerate(H) if q[5] == 1 and q[3] >= 5.8}; pairs = sorted((math.dist(G(c), H[i][:2]), n_, i) for n_, c in POI.items() for i in left if not re.search(SKIP, n_) and len(n_) < 25); had = set(); named = []
+    for dd, n_, i in pairs:  # every shop's own name, on the block nearest its true door
+        if dd > 24: break
+        if i in left and n_ not in had: left.discard(i); had.add(n_); H[i].append(n_.replace("'", '’')); named.append(n_)
+    print('  shops named', len(named), named)
     if t == 'barharbor':  # the boulder, on the water side of the Shore Path
         g_ = GM(341, -299); o = min((math.dist(c, g_), c) for n_, q in R if n_ == 'Shore Path' and len(q) > 20 for c in q[2:])[1]; e_ = min((abs(at(sd, o[0] + math.sin(v) * 5, o[1] + math.cos(v) * 5) - 3), v) for v in np.arange(0, 6.3, .2))[1]; L['balance'] = [round(o[0] + math.sin(e_) * 5, 1), round(o[1] + math.cos(e_) * 5, 1), round(float(e_) + math.pi, 3)]
     simp = lambda p: [[round(a, 1), round(b, 1)] for a, b in p]
@@ -208,7 +241,7 @@ def bake(t):
     px[..., 0] = np.where(s_ > 0, np.minimum(230, 120 + h_ * 6), 60); px[..., 1] = np.where(s_ > 0, np.minimum(230, 150 + h_ * 4), np.clip(150 + s_, 80, 150)); px[..., 2] = np.where(s_ > 0, 90, 190); im = Image.fromarray(px).resize(im.size, 0); d = ImageDraw.Draw(im); U = lambda a, b: ((a * cs + b * sn - X0) * Z, (-a * sn + b * cs - Z0) * Z)
     for q in coast: d.line([((a - X0) * Z, (b - Z0) * Z) for a, b in q], fill=(0, 0, 160), width=1)
     for n_, p in R: d.line([U(*c) for c in p], fill=(150, 120, 80) if dirt(n_) else (70, 70, 70), width=int((3.4 if dirt(n_) else 5) * Z)); 
-    for q in H: d.polygon([U(*c) for c in rect_pts(q[0], q[1], q[3], q[4], q[2])], fill=(150, 60, 45) if q[5] else (240, 240, 235))
+    for q in H: d.polygon([U(*c) for c in rect_pts(q[0], q[1], q[3], q[4], q[2])], fill=(150, 60, 45) if q[5] == 1 else (120, 120, 255) if q[5] else (240, 240, 235))
     for n_, q in L.items(): w, dd = ([(m_[3], m_[4]) for m_ in MARKS[t] if m_[0] == n_] or [(4, 4)])[0]; d.polygon([U(*c) for c in rect_pts(q[0], q[1], w, dd, q[2])], fill=(255, 200, 0)); d.text(U(q[0], q[1]), n_, fill=(0, 0, 0))
     for n_, q in parks_.items(): d.text(U(*q), n_, fill=(255, 0, 255))
     for n_, p in R: d.text(U(*p[len(p) // 2]), n_, fill=(255, 255, 255))

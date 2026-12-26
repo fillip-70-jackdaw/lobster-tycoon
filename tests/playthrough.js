@@ -78,7 +78,7 @@ function play({ seed, days }) {
       if (Sim.lbs(S.hold) > Sim.HULLS[S.hull].hold * .92) break;
       todo.sort((a, b) => Sim.dist(a, S.boat) - Sim.dist(b, S.boat));
       const t = todo.shift();
-      if (!steer(t.x, t.z, () => Game.act && Game.act.id === 'haul' && Game.act.trap === t)) { missed++; if (Game.mode === 'sail') stuck.push(`day ${day}: ${Sim.dist(t, S.boat).toFixed(0)} from trap, depth ${Sim.depth(t.x, t.z).toFixed(1)}, sees ${Game.act ? Game.act.id + ' ' + Game.act.t : 'nothing'}`); continue; }
+      if (!steer(t.x, t.z, () => Game.act && Game.act.id === 'haul' && Game.act.trap === t)) { missed++; if (Game.mode === 'sail') stuck.push(`day ${day}: ${Sim.dist(t, S.boat).toFixed(0)} from trap at ${t.x | 0},${t.z | 0}, boat ${S.boat.x | 0},${S.boat.z | 0}, depth ${Sim.depth(t.x, t.z).toFixed(1)}, sees ${Game.act ? Game.act.id + ' ' + Game.act.t : 'nothing'}`); continue; }
       haul();
     }
     // Put spare traps on the best water close to home

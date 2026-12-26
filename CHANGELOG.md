@@ -1,5 +1,22 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-26 — The real bay, and truer towns
+
+### New Features
+- The whole bay comes from real map data: Penobscot Bay from Port Clyde to Mount Desert, with Islesboro, Vinalhaven, North Haven, Isle au Haut, Swan's Island and the rest in their true shapes (`tools/bake-bay.py`, `game/bay.js`). It is squeezed to game scale and opened up around the five towns
+- Lighthouses stand where they really stand. The chart names the waters and islands and has a compass rose
+- Bar Harbor faces north onto Frenchman Bay, as it does in life
+- Rockland, Camden and Bar Harbor have many more of their real streets. Buildings take their size, shape and direction from the real footprints, churches stand on their own lots, and shops carry the names of the real shops nearest
+- A street sign over the little map names the street you're on, Stonington included (`tools/name-streets.py`)
+
+### Changes
+- Bar Harbor is a much longer trip and pays more. Several fishing grounds moved to their real waters
+- Shops have windows and doors at the back and on open sides
+- Hills behind the towns are rounded and wooded
+
+### Fixes
+- The autopilot no longer cuts across a shoal to reach a trap on the far side
+
 ## 2026-12-23 — Hauling by hand
 
 ### Changes

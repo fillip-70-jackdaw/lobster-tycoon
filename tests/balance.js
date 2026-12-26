@@ -1,6 +1,7 @@
 // Plays whole seasons with simple bots, to check the economy. Run: node tests/balance.js
 const G = require('../game/sim.js');
 // A bold player spends the evening before Rick arrives setting on the offshore run, and stays home when a gale is due
+const WAY = {}; for (const id in G.PORTS) { const a = G.PORTS.stonington.dock, b = G.PORTS[id].dock, p = G.path(a.x, a.z, b.x, b.z); WAY[id] = p.reduce((n, q, i) => i ? n + G.dist(p[i - 1], q) : 0, 0); }
 function play(seed, skill, days = 10, bold = false) {
   const S = G.newGame({ seed, days }); const log = []; let from = 'stonington';
   const sellAll = p => { for (const o of [...S.orders]) G.fillOrder(S, o.id, p); for (const g of G.GK) G.sell(S, p, g, 1e9); };
@@ -16,7 +17,7 @@ function play(seed, skill, days = 10, bold = false) {
     G.spoil(S, 2.5 / skill); // the catch averages a couple of hours aboard, longer for a slow hand
     for (const g of G.GK) G.move(S, g, 1e9);
     const best = Object.keys(G.PORTS).map(p => [G.GK.reduce((s, g) => s + (S.hold[g] > 0 ? G.quote(S, p, g, S.hold[g]) : 0), 0), p]).map(q => [q[0] + (q[1] === 'rockland' && S.contract ? Math.min(G.lbs(S.hold), S.contract.lb - S.contract.got) * 2 + (S.day >= S.contract.due ? S.contract.fine + S.contract.bonus : 0) : 0), q[1]]).sort((a, b) => b[0] - a[0])[0][1];
-    from = skill > .5 ? best : 'stonington'; if (skill > .5) G.spoil(S, from === 'stonington' ? .4 : 700 / G.HULLS[S.hull].speed / 14);
+    from = skill > .5 ? best : 'stonington'; if (skill > .5) G.spoil(S, from === 'stonington' ? .4 : WAY[from] / G.HULLS[S.hull].speed / 14);
     if (skill > .5 && !S.contract && from === 'rockland') G.signContract(S, skill > .8 ? 'medium' : 'small');
     if (from === 'rockland' && G.deliver(S)) S.stats.dropped = (S.stats.dropped || 0) + 1; if (from === 'camden') { const h = S.hour; S.hour = Math.min(h, 16); G.serve(S); S.hour = h; }
     sellAll(from); G.inspect(S);
