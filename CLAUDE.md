@@ -16,6 +16,9 @@ You start a 10-day (or 30-day) summer in Stonington with $1,500, a skiff and ten
 - `game/reel.js`: the moments that play behind the title, exposes `Reel` (`Reel.go(n)` jumps to one). It has its own season; never let it touch `S`
 - `game/boot.js`: the loading bar. `game/still/`: the loading pictures and the ones in About the game, taken from the game; retake `wide` and `tall` if the title's first view changes, so loading blends into it
 - `game/looks.js`: how the land, grass, trees, people, yard clutter, reflections and finishing passes are drawn, exposes `Looks` (used only by `world.js`, loads before it). `World.look(n, true)` pins a quality level (0 best, 6 fastest); pin it for screenshots, because it drops by itself on slow machines.
+  - `Soft` builds smooth shapes: `sheet` (a skin over rows of points), `loft` (a tube along a path), `pill` (a rounded box). `.as(kind)` picks the surface painted by `SURF_GLSL` in `world.js`. On Chowder, a kind under .5 is the length of the hair instead.
+  - Pass `fine: true` to `figure` for the player only: everyone else's head uses far fewer triangles. Hulls likewise take a station count.
+  - `swash()` appears twice, in `AIR_GLSL` and in the sea's vertex shader; the foam, the water's edge and the wet rock only line up while both are the same.
 - `game/world.js`: Three.js rendering, exposes `World`. It reads the state and never changes it.
   - Buildings: `cottage`, `mansard`, `shopfront`, `chapel` and friends assemble walls, roofs, doors and windows. `k.as(n)` picks a surface (clapboard, shingle, granite, brick...) that the shader draws; `w.win` adds a window whose frame, curtains and room are also drawn by the shader
   - Night: `glow` adds a lamp. All lamps are baked once into a light map (`makeLampLight`) that every surface reads after dusk, so extra lamps cost nothing. `U.uDark` turns everything on

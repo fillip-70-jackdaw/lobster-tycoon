@@ -5,7 +5,7 @@ window.Looks = function (K) {
 const { T, G, Kit, C, U, airy, trapModel } = K, { clamp, lerp, smooth, rng } = G, dummy = new T.Object3D();
 
 // ---------- Rounded parts: a kit that keeps smooth normals ----------
-// Extra surfaces, painted in the model's own space so they move with it: 10 cloth, 11 skin, 12 boat paint, 13 oilskin, 14 knit
+// Extra surfaces, painted in the model's own space so they move with it: 10 cloth, 11 skin, 12 boat paint, 13 oilskin, 14 knit, 15 wet deck, 16 to 19 lobster (body, legs, claws, feelers)
 class Soft extends Kit {
   constructor() { super(); this.nn = []; }
   add(geo, color, x, y, z, rx, ry, rz) {
@@ -17,12 +17,25 @@ class Soft extends Kit {
   mesh(shadow) { const m = new T.Mesh(this.geo(), SOFT); m.castShadow = shadow !== false; m.receiveShadow = true; return m; }
   egg(rx, ry, rz, color, x, y, z, a, b, c) { return this.add(new T.SphereGeometry(1, 14, 10).scale(rx, ry, rz), color, x, y, z, a, b, c); }
   turn(pts, sx, sz, color, from, len, x, y, z) { return this.add(new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), len ? 5 : 16, from || 0, len || Math.PI * 2).scale(sx, 1, sz), color, x, y, z); }
+  // A smooth skin over rows of points. col: a color, or a function of the row
+  sheet(P, col, flip) {
+    const n = P.length, m = P[0].length, N = [], p = [], q = [], c = [], a = new T.Vector3(), b = new T.Vector3(), V3 = v => new T.Vector3(...v);
+    for (let i = 0; i < n; i++) { N.push([]); for (let j = 0; j < m; j++) { a.subVectors(V3(P[i][Math.min(m - 1, j + 1)]), V3(P[i][Math.max(0, j - 1)])); b.subVectors(V3(P[Math.min(n - 1, i + 1)][j]), V3(P[Math.max(0, i - 1)][j])); const w = P.loop && (j === 0 || j === m - 1) ? a.subVectors(V3(P[i][1]), V3(P[i][m - 2])) : a, o = w.cross(b); if (o.lengthSq() < 1e-14) o.set(0, 0, i ? 1 : -1); o.normalize(); if (flip) o.negate(); N[i].push(o.clone()); } }
+    for (let i = 0; i < n - 1; i++) { const k = C(typeof col === 'function' ? col(i) : col); for (let j = 0; j < m - 1; j++) for (const [u, v] of flip ? [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]] : [[0, 0], [0, 1], [1, 0], [0, 1], [1, 1], [1, 0]]) { p.push(...P[i + u][j + v]); q.push(...N[i + u][j + v].toArray()); c.push(k.r, k.g, k.b); } }
+    const at = this.c.length, g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(q, 3)); this.add(g, '#fff'); if (!this.mono) for (let i = 0; i < c.length; i++) this.c[at + i] = c[i]; return this;
+  }
+  loft(pts, col, n) { // a tube along a path: [x, y, z, half width, half height]
+    n = n || 12; const V3 = v => new T.Vector3(v[0], v[1], v[2]), P = pts.map((q, i) => { const t = V3(pts[Math.min(pts.length - 1, i + 1)]).sub(V3(pts[Math.max(0, i - 1)])).normalize(), s = new T.Vector3(0, 1, 0).cross(t); if (s.lengthSq() < 1e-4) s.set(1, 0, 0); s.normalize(); const u = t.clone().cross(s); return Array.from({ length: n + 1 }, (_, j) => { const a = -j / n * 6.28319, w = Math.cos(a) * q[3], h = Math.sin(a) * (q[4] === undefined ? q[3] : q[4]); return [q[0] + s.x * w + u.x * h, q[1] + s.y * w + u.y * h, q[2] + s.z * w + u.z * h]; }); }); P.loop = 1; return this.sheet(P, col, true);
+  }
+  pill(w, h, d, e, color, x, y, z, ry, rx, rz) { // a box with rounded edges
+    const g = new T.BoxGeometry(2, 2, 2, 6, 6, 6), a = g.attributes.position, b = g.attributes.normal, H = [w / 2 - e, h / 2 - e, d / 2 - e], v = new T.Vector3(); for (let i = 0; i < a.count; i++) { const q = [a.getX(i), a.getY(i), a.getZ(i)], inn = q.map((c, k) => Math.abs(c) > .5 ? Math.sign(c) * H[k] : c * 2 * H[k]); v.set(...q.map(c => Math.abs(c) > .5 ? Math.sign(c) * (Math.abs(c) - .5) * 2 : 0)); v.normalize(); a.setXYZ(i, inn[0] + v.x * e, inn[1] + v.y * e, inn[2] + v.z * e); b.setXYZ(i, v.x, v.y, v.z); } return this.add(g, color, x, y, z, rx, ry, rz);
+  }
   limb(r1, r2, L, color, x, y, z, rx, rz) { return this.turn([[.001, -L - r2 * .7], [r2 * .75, -L - r2 * .4], [r2, -L], [(r1 + r2) / 2 * 1.04, -L / 2], [r1, 0], [r1 * .75, r1 * .6], [.001, r1 * .9]], 1, 1, color, 0, 0, x, y, z); }
 }
 const SOFT = airy(new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: T.DoubleSide }));
 
 // ---------- People ----------
-const TORSO = [[.17, -.06], [.225, -.02], [.215, .12], [.205, .24], [.226, .42], [.238, .54], [.232, .63], [.2, .7], [.13, .76], [.075, .79]];
+const TORSO = [[.17, -.06], [.225, -.02], [.215, .12], [.205, .24], [.222, .42], [.232, .53], [.222, .61], [.19, .68], [.125, .745], [.075, .79]];
 const grow = (d, a, b) => TORSO.filter(p => p[1] >= a && p[1] <= b).map(p => [p[0] + d, p[1]]), SX = 1.26, SZ = .86;
 function hat(k, id, coat, y) {
   const crown = (r, c) => k.turn([[r, -.03], [r * 1.02, .06], [r * .92, .15], [r * .62, .22], [.001, .25]], 1, 1.08, c, 0, 0, 0, y - .06, -.01);
@@ -30,37 +43,53 @@ function hat(k, id, coat, y) {
   else if (id === 'watch') { k.as(14); crown(.235, '#2b3f55'); k.turn([[.24, -.05], [.262, -.02], [.262, .05], [.236, .08]], 1, 1.08, '#3a546f', 0, 0, 0, y - .07, -.01).egg(.065, .06, .065, '#e9e2d2', 0, y + .22, -.01).as(0); }
   else if (id === 'skipper') k.as(10).turn([[.24, -.05], [.245, .03], [.33, .1], [.32, .145], [.001, .17]], 1, 1.08, '#f8f4ea', 0, 0, 0, y - .05, 0).as(0).turn([[.247, -.055], [.25, .03]], 1, 1.08, '#1d2a3a', 0, 0, 0, y - .05, 0).add(new T.SphereGeometry(1, 14, 6, 0, 6.3, 0, 1.57).scale(.17, .03, .17), '#14181b', 0, y - .11, .19, .3).egg(.045, .04, .015, '#f2c230', 0, y - .01, .275);
   else if (id === 'lobster') { const c = '#d8351f'; k.as(10); crown(.24, c); for (const s of [-1, 1]) { k.egg(.055, .2, .055, c, s * .24, y + .26, 0, 0, 0, -s * .5).egg(.14, .19, .1, c, s * .4, y + .5, 0, 0, 0, -s * .25).egg(.05, .15, .05, c, s * .33, y + .7, 0, 0, 0, s * .15).egg(.05, .13, .05, c, s * .5, y + .68, 0, 0, 0, -s * .35).as(0).egg(.05, .05, .05, '#fff', s * .09, y + .15, .17).egg(.025, .025, .025, '#111', s * .09, y + .15, .215).as(10); } for (let i = 0; i < 3; i++) k.egg(.14 - i * .03, .05, .1, c, 0, y - .04 - i * .05, -.26 - i * .1, -.4); k.as(0); }
-  else if (id === 'souwester') { k.as(13); crown(.24, coat); k.turn([[.235, 0], [.33, -.035], [.4, -.075], [.405, -.085], [.33, -.05], [.235, -.02]], .95, 1.12, coat, 0, 0, 0, y - .07, -.05).as(0); }
+  else if (id === 'souwester') { k.as(13); k.turn([[.222, -.03], [.224, .05], [.205, .12], [.14, .172], [.001, .19]], 1, 1.08, coat, 0, 0, 0, y - .06, -.01); k.turn([[.235, 0], [.33, -.035], [.4, -.075], [.405, -.085], [.33, -.05], [.235, -.02]], .95, 1.12, coat, 0, 0, 0, y - .07, -.05).as(0); }
 }
+// A face: a skull shaped by brow, sockets, nose, cheekbones, lips and chin. Points crowd toward the front, where the shape is.
+const bell = (v, m, w) => Math.exp(-(((v - m) / w) ** 2));
+function face(u, v, puff) { // u: -1 to 1 around from the back, v: 0 at the crown, 1 under the chin
+  const a = Math.PI * (.5 * u + .5 * u ** 3), b = Math.PI * v, q = Math.sin(b); let x = Math.sin(a) * q * .185, y = Math.cos(b) * .232, z = Math.cos(a) * q * .212; const f = smooth(0, .1, z), ax = Math.abs(x);
+  x *= 1 - .2 * smooth(-.06, -.22, y) - .05 * bell(y, .05, .05) * f; if (z > 0) z *= 1 - .07 * smooth(.02, -.12, y); if (y < -.17) z += .02 * f; if (z < 0) y += smooth(-.05, -.2, y) * .05 * smooth(0, -.1, z);
+  z += f * (.011 * bell(y, .072, .02) * smooth(.13, .09, ax) - .03 * bell(ax, .07, .033) * bell(y, .03, .026) + .012 * bell(ax, .1, .035) * bell(y, -.03, .028) - .009 * bell(ax, .075, .018) * bell(y, -.085, .035)
+    + bell(x, 0, .017 + .012 * smooth(.02, -.05, y)) * (.012 + .046 * smooth(.055, -.045, y)) * smooth(-.077, -.052, y) * smooth(.1, .06, y) + .012 * bell(ax, .024, .011) * bell(y, -.055, .014)
+    + smooth(.062, .02, ax) * (.011 * bell(y, -.102, .01) - .008 * bell(y, -.115, .005) + .013 * bell(y, -.129, .011) - .006 * bell(y, -.15, .012)) + .016 * bell(x, 0, .05) * bell(y, -.185, .03));
+  if (puff) { const n = Math.hypot(x, y, z) || 1, e = 1 + puff(x, y, z, ax) / n; x *= e; y *= e; z *= e; } return [x, y + .3, z + .005];
+}
+const skull = (k, col, nu, nv, v0, v1, puff) => { const P = []; for (let i = 0; i <= nv; i++) { P.push([]); for (let j = 0; j <= nu; j++) P[i].push(face(j / nu * 2 - 1, lerp(v0, v1, i / nv), puff)); } P.loop = 1; return k.sheet(P, col, false); };
 function head(k, o) { // face forward is +z; origin at the base of the neck
-  const s = o.skin || '#e3ab8b', d = C(s).multiplyScalar(.82).getStyle(), hr = o.hair || '#6b4a30', y = .3, keep = k.m; k.m = (keep ? keep.clone() : new T.Matrix4()).multiply(new T.Matrix4().makeScale(.83, .85, .85)); k.as(11).limb(.085, .095, .12, s, 0, .1, -.01).egg(.196, .232, .214, s, 0, y, .005).egg(.15, .12, .155, s, 0, y - .12, .045);
-  k.egg(.022, .05, .034, s, 0, y - .012, .212, -.3).egg(.03, .021, .026, s, 0, y - .048, .222).egg(.085, .05, .04, s, 0, y - .1, .172); for (const e of [-1, 1]) { k.egg(.025, .052, .038, d, e * .195, y - .02, 0, 0, 0, e * .15); k.as(0).egg(.036, .026, .02, '#f4efe6', e * .078, y + .03, .186).egg(.0185, .0195, .012, o.eyes || '#3d5a66', e * .076, y + .03, .2).egg(.009, .0095, .006, '#101416', e * .076, y + .03, .2085).as(11).egg(.043, .014, .024, s, e * .078, y + .056, .19, 0, 0, -e * .1).as(0).egg(.046, .011, .016, C(hr).multiplyScalar(.75).getStyle(), e * .08, y + .092, .19, 0, e * .3, -e * .14).as(11); }
-  k.as(0).egg(.042, .0065, .012, '#9a5348', 0, y - .1, .206).egg(.03, .008, .01, '#b3705f', 0, y - .112, .203);
-  if (o.beard) { k.as(14).add(new T.SphereGeometry(1, 16, 10, 0, 6.3, 1.62, 1.5).scale(.186, .2, .2), hr, 0, y - .075, .035).egg(.075, .022, .03, hr, 0, y - .083, .208).as(0).egg(.035, .009, .01, '#8f4a40', 0, y - .115, .224); }
-  k.as(14); if (o.hat === 'hair') { k.add(new T.SphereGeometry(1, 18, 10, 0, 6.3, 0, 1.45).scale(.222, .25, .24), hr, 0, y + .03, -.02, -.28); if (!o.long) k.egg(.13, .035, .08, hr, .03, y + .2, .1, .35, 0, -.12); }
-  k.add(new T.SphereGeometry(1, 14, 10, Math.PI, Math.PI).scale(.207, .22, .215), hr, 0, y - .01, -.012); if (o.long) { k.egg(.19, .24, .1, hr, 0, y - .13, -.13); for (const e of [-1, 1]) k.egg(.045, .17, .09, hr, e * .19, y - .08, -.03); } k.as(0); hat(k, o.hat, o.coat, y + (o.hat === 'souwester' ? .205 : .175)); k.m = keep;
+  const F = o.fine ? 1 : .6, n = v => Math.round(v * F), s = o.skin || '#e3ab8b', d = C(s).multiplyScalar(.86).getStyle(), hr = o.hair || '#6b4a30', y = .3, keep = k.m, brow = C(hr).multiplyScalar(.8).getStyle(), lip = C(s).lerp(C('#a04a40'), .5).getStyle(); k.m = (keep ? keep.clone() : new T.Matrix4()).multiply(new T.Matrix4().makeScale(.7, .72, .7)); k.as(11).limb(.092, .105, .14, s, 0, .11, -.015); skull(k, s, n(44), n(36), .001, .999);
+  for (const e of [-1, 1]) { const E = [e * .07, y + .029, .168], ball = (q, c, ...p) => k.add(new T.SphereGeometry(1, n(12), n(8)).scale(...q), c, ...p); // ears, eyes with lids, brows
+    k.loft([[e * .178, y + .045, -.03, .012, .008], [e * .196, y + .035, -.034, .016, .024], [e * .196, y - .005, -.026, .013, .026], [e * .182, y - .045, -.01, .012, .012]], d, 8);
+    k.as(0); ball([.0265, .0265, .0265], '#e9e3d8', ...E); ball([.0125, .0125, .005], o.eyes || '#4a6a74', E[0] - e * .002, E[1] - .001, E[2] + .0245); ball([.0058, .0058, .003], '#0c0f10', E[0] - e * .002, E[1] - .001, E[2] + .0282); if (o.fine) ball([.0022, .0022, .001], '#fff', E[0] + .004, E[1] + .004, E[2] + .031); k.as(11);
+    k.add(new T.SphereGeometry(.0295, n(14), n(6), 0, 6.2832, 0, 1.32), d, ...E, .12).add(new T.SphereGeometry(.029, n(14), n(5), 0, 6.2832, 0, 1.12), s, ...E, Math.PI - .02);
+    k.as(14); for (let i = 0; i < 5; i++) ball([.013, .0065, .008], brow, e * (.036 + i * .0165), y + .068 + Math.sin(i / 4 * 2.6) * .011, .204 - i * i * .0021, 0, e * i * .16, e * (.5 - i * .24)); k.as(11); }
+  k.as(0).loft([[-.045, y - .114, .182, .003], [-.022, y - .1135, .199, .005], [0, y - .115, .204, .0055], [.022, y - .1135, .199, .005], [.045, y - .114, .182, .003]], lip, 6);
+  k.as(14); if (o.beard) skull(k, hr, n(44), n(22), .52, .985, (x, y, z, ax) => { const cheek = -.05 + .062 * smooth(.09, .165, ax), m = smooth(cheek + .012, cheek - .03, y) * smooth(-.06, .0, z), mouth = smooth(.052, .034, ax) * bell(y, -.115, .015), lipT = smooth(.066, .05, ax) * bell(y, -.088, .013), nose = smooth(.034, .024, ax) * smooth(-.082, -.074, y); return -.012 + m * (.03 + .018 * smooth(-.1, -.2, y) + .006 * Math.sin(x * 160 + y * 50) * Math.sin(y * 130)) * (1 - mouth) * (1 - nose) + .014 * lipT * (1 - nose); });
+  if (o.hat === 'hair') skull(k, hr, n(36), n(18), .001, .62, (x, y, z, ax) => { const line = z > 0 ? .1 + .02 * Math.sin(x * 22) - smooth(.12, .17, ax) * .11 : -.1; return -.012 + smooth(line - .012, line + .03, y) * (.036 + .007 * Math.sin(x * 90 + z * 60 + y * 30)); });
+  else skull(k, hr, n(28), n(12), .3, .72, (x, y, z, ax) => -.012 + smooth(.07, .0, z) * smooth(-.15, -.09, y) * .024);
+  if (o.long) { k.egg(.17, .24, .09, hr, 0, y - .12, -.13); for (const e of [-1, 1]) k.egg(.04, .17, .08, hr, e * .175, y - .07, -.04); } k.as(0); hat(k, o.hat, o.coat, y + (o.hat === 'souwester' ? .188 : .165)); k.m = keep;
 }
 function torso(k, o) { // origin at the hips
-  const c = o.coat, dk = C(c).multiplyScalar(.72).getStyle(), F = o.oil ? 13 : 10; k.as(F).turn(TORSO, SX, SZ, c).turn([[.2, -.13], [.262, -.12], [.235, .06]], SX, SZ, c).turn([[.08, .74], [.115, .775], [.112, .83], [.085, .815]], 1.1, 1.05, dk);
+  const c = o.coat, dk = C(c).multiplyScalar(.72).getStyle(), F = o.oil ? 13 : 10; k.as(F).turn(TORSO, SX, SZ, c).turn([[.2, -.13], [.262, -.12], [.235, .06]], SX, SZ, c).turn([[.1, .715], [.118, .745], [.112, .79], [.09, .785]], 1.12, 1.02, dk); for (const s of [-1, 1]) k.egg(.085, .075, .09, c, s * .222, .615, 0, 0, 0, -s * .5);
   k.turn(grow(.007, -.1, .7), SX, SZ, dk, -.045, .09); k.as(0); for (let i = 0; i < 4; i++) k.egg(.013, .013, .008, '#e8dfc8', 0, .1 + i * .15, (TORSO[2 + i][0] + .012) * SZ);
   for (const s of [-1, 1]) k.as(F).add(new T.BoxGeometry(.13, .11, .02), dk, s * .13, .1, .172, 0, s * .4).as(0);
-  if (o.bib) { k.as(13).turn(grow(.014, -.1, .3), SX, SZ, o.bib).turn(grow(.016, .2, .6), SX, SZ, o.bib, -.62, 1.24).turn(grow(.016, .2, .5), SX, SZ, o.bib, 2.5, 1.28); for (const s of [-1, 1]) k.turn(grow(.022, .4, .77), SX, SZ, '#c8801a', s * .42 - .07, .14).turn(grow(.022, .4, .77), SX, SZ, '#c8801a', Math.PI + s * .34 - .07, .14).egg(.028, .028, .012, '#d9d4c4', s * .115, .52, .205); k.as(0); }
+  if (o.bib) { k.as(13).turn(grow(.014, -.1, .3), SX, SZ, o.bib).turn(grow(.016, .2, .6), SX, SZ, o.bib, -.62, 1.24).turn(grow(.016, .2, .5), SX, SZ, o.bib, 2.5, 1.28); for (const s of [-1, 1]) k.turn(grow(.022, .4, .77), SX, SZ, '#c8801a', s * .42 - .07, .14).turn(grow(.022, .4, .77), SX, SZ, '#c8801a', Math.PI + s * .34 - .07, .14).egg(.017, .017, .007, '#b9b4a4', s * .115, .52, .204); k.as(0); }
 }
-const upperArm = (k, o) => k.as(o.oil ? 13 : 10).limb(.094, .076, .34, o.coat, 0, .005, 0).as(0);
-const foreArm = (k, o, s) => { k.as(o.oil ? 13 : 10).limb(.08, .066, .25, o.coat, 0, 0, 0).turn([[.074, -.24], [.08, -.22], [.074, -.19]], 1, 1, C(o.coat).multiplyScalar(.72).getStyle()).as(o.glove ? 13 : 11); const h = o.glove || o.skin || '#e3ab8b'; k.egg(.045, .072, .062, h, 0, -.35, .005).egg(.02, .045, .02, h, s * -.035, -.34, .055, -.5).egg(.038, .045, .05, h, 0, -.415, .018, -.4).as(0); };
+const upperArm = (k, o) => k.as(o.oil ? 13 : 10).limb(.088, .07, .34, o.coat, 0, .0, 0).as(0);
+const foreArm = (k, o, s) => { k.as(o.oil ? 13 : 10).limb(.08, .066, .25, o.coat, 0, 0, 0).turn([[.074, -.24], [.08, -.22], [.074, -.19]], 1, 1, C(o.coat).multiplyScalar(.72).getStyle()).as(o.glove ? 13 : 11); const h = o.glove || o.skin || '#e3ab8b'; k.egg(.034, .056, .05, h, 0, -.335, .004); const f = (r, L, x, y, z, a) => k.add(new T.CapsuleGeometry(r, L, 1, o.fine ? 6 : 4).translate(0, -L / 2, 0), h, x, y, z, a); for (let i = 0; i < 4; i++) { const z = -.032 + i * .022, L = .042 - Math.abs(i - 1.6) * .005; f(.0125, L, 0, -.375, z, 0).as(k.kind); f(.0115, .03, s * -.012, -.375 - L, z, 0); } f(.014, .045, s * -.02, -.325, .05, -.55); k.as(0); };
 const thigh = (k, o) => k.as(o.oil ? 13 : 10).limb(.128, .095, .4, o.legs, 0, 0, 0).as(0);
 const shin = (k, o) => { const b = o.boots || '#5a4330'; k.as(o.oil ? 13 : 10).limb(.098, .092, .16, o.legs, 0, 0, 0).as(0).turn([[.075, -.4], [.088, -.36], [.09, -.2], [.108, -.09], [.112, -.075], [.095, -.08]], 1, 1, b).egg(.088, .072, .165, b, 0, -.365, .06).egg(.092, .03, .178, '#d8cdb4', 0, -.415, .06); };
 const HIP = .84, SH = .67;
 const full = o => ({ legs: '#3a4a55', ...o, glove: o.glove, oil: o.oil || false });
 function figure(o) { // hips, spine, head, elbows and knees all move
   o = full(o); const g = new T.Group(), part = (f, x, y, z, to, s) => { const k = new Soft(); f(k, o, s); const m = k.mesh(); m.position.set(x, y, z); (to || g).add(m); return m; };
-  const body = part(torso, 0, HIP, 0), hd = part(head, 0, .74, 0, body), arms = [-1, 1].map(s => part(upperArm, s * .268, SH - .015, 0, body)), fore = arms.map((a, i) => part(foreArm, 0, -.34, 0, a, i ? 1 : -1)), legs = [-1, 1].map(s => part(thigh, s * .125, HIP, 0)), low = legs.map(l => part(shin, 0, -.41, 0, l));
+  const body = part(torso, 0, HIP, 0), hd = part(head, 0, .775, 0, body), arms = [-1, 1].map(s => part(upperArm, s * .25, SH - .078, 0, body)), fore = arms.map((a, i) => part(foreArm, 0, -.34, 0, a, i ? 1 : -1)), legs = [-1, 1].map(s => part(thigh, s * .125, HIP, 0)), low = legs.map(l => part(shin, 0, -.41, 0, l));
   arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * .13); fore.forEach(f => f.rotation.x = -.3); return { g, body, head: hd, arms, fore, legs, low, t: 0, cheer: 0 };
 }
 function pose(k, o, x, y, z, ry, p) { // the same person, still, baked into a boat or a statue. p: arm and leg angles
   o = full(o); p = p || {}; const keep = k.m, M = (x, y, z, rx, ry, rz) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx || 0, ry || 0, rz || 0)).setPosition(x, y, z), base = M(x, y, z, 0, ry); if (p.s) base.scale(new T.Vector3(p.s, p.s, p.s)); if (keep) base.premultiply(keep);
-  const at = (...L) => { k.m = base.clone(); for (const m of L) k.m.multiply(m); }, B = M(0, HIP, 0, p.lean || 0); at(B); torso(k, o); at(B, M(0, .74, 0, p.nod || 0, p.look || 0)); head(k, o);
-  [-1, 1].forEach((s, i) => { const a = M(s * .268, SH - .015, 0, p.arms ? p.arms[i] : -.95, 0, s * .1), l = M(s * .125, HIP, 0, p.legs ? p.legs[i] : 0); at(B, a); upperArm(k, o); at(B, a, M(0, -.34, 0, p.elbow === undefined ? -.5 : p.elbow)); foreArm(k, o, s); at(l); thigh(k, o); at(l, M(0, -.41, 0, p.legs ? .15 : 0)); shin(k, o); }); k.m = keep;
+  const at = (...L) => { k.m = base.clone(); for (const m of L) k.m.multiply(m); }, B = M(0, HIP, 0, p.lean || 0); at(B); torso(k, o); at(B, M(0, .775, 0, p.nod || 0, p.look || 0)); head(k, o);
+  [-1, 1].forEach((s, i) => { const a = M(s * .25, SH - .078, 0, p.arms ? p.arms[i] : -.95, 0, s * .1), l = M(s * .125, HIP, 0, p.legs ? p.legs[i] : 0); at(B, a); upperArm(k, o); at(B, a, M(0, -.34, 0, p.elbow === undefined ? -.5 : p.elbow)); foreArm(k, o, s); at(l); thigh(k, o); at(l, M(0, -.41, 0, p.legs ? .15 : 0)); shin(k, o); }); k.m = keep;
 }
 function stride(o, spd, dt, cheer, time) {
   o.t += dt * spd * 1.45; const k = Math.min(1, spd / 3), s = Math.sin(o.t), c = Math.cos(o.t), id = time * 1.7 + (o.seed || 0);
@@ -83,12 +112,26 @@ function kneel(o, p, time) {
   to(o.legs[0].rotation, 'x', -1.5); to(o.low[0].rotation, 'x', 1.5); to(o.legs[1].rotation, 'x', .12); to(o.low[1].rotation, 'x', 1.42);
   to(o.arms[0].rotation, 'x', -.85); to(o.fore[0].rotation, 'x', -.5); to(o.arms[1].rotation, 'x', -1.62 + Math.cos(time * 4.2) * .06); to(o.fore[1].rotation, 'x', -.12);
 }
-function dog() {
-  const g = new T.Group(), k = new Soft(), c = '#c99a55', p = '#e6c890', t = new Soft(); k.as(14).egg(.2, .22, .3, c, 0, .6, .2).egg(.175, .19, .32, c, 0, .6, -.2).egg(.178, .192, .3, c, 0, .605, 0).egg(.13, .15, .16, p, 0, .55, .42).limb(.13, .15, .2, c, 0, .92, .5, 0).egg(.15, .15, .17, c, 0, .97, .58).egg(.08, .07, .14, p, 0, .92, .74); for (const s of [-1, 1]) k.egg(.035, .12, .075, '#9c7138', s * .15, .95, .54, .1, 0, s * .18);
-  k.as(0).egg(.036, .028, .025, '#22272b', 0, .95, .87).egg(.02, .022, .012, '#15191b', -.065, 1.01, .715).egg(.02, .022, .012, '#15191b', .065, 1.01, .715).turn([[.15, -.03], [.162, 0], [.15, .03]], 1, 1, '#c23a33', 0, 0, 0, .8, .46); t.as(14).egg(.045, .05, .24, c, 0, .02, -.2).egg(.06, .06, .15, p, 0, .04, -.3); const part = f => { const q = new Soft(); f(q.as(14)); return q; }, tail = t.mesh(), body = new T.Group(); tail.position.set(0, .68, -.46); body.add(k.mesh(), tail); g.add(body);
-  const up = [part(q => q.limb(.075, .046, DL[0], c, 0, 0, 0)), part(q => q.limb(.098, .046, DL[0], c, 0, 0, 0))], lo = part(q => q.limb(.044, .036, DL[1], c, 0, 0, 0).egg(.05, .034, .072, p, 0, -DL[1] - .006, .022));
-  const low = [], legs = [[-.1, .3], [.1, .3], [-.1, -.32], [.1, -.32]].map(([x, z], i) => { const q = up[i >> 1].mesh(), w = lo.mesh(); q.position.set(x, HIPD, z); w.position.y = -DL[0]; q.add(w); g.add(q); low.push(w); return q; }), o = { g, body, tail, legs, low, t: 0 }; gait(o, 0, 0); return o;
+// Fur: the same skin drawn again and again, each a little farther out, with fewer hairs each time
+const HAIR = 8, furry = {}; function fur(len) {
+  return furry[len] = furry[len] || airy(new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), false, { key: 'fur' + len, vh: 'varying float vLy;', vs: `vLy=(float(gl_InstanceID)+1.)/${HAIR}.;transformed+=(normal*vLy*${len.toFixed(3)}+vec3(0.,-1.,-.7)*vLy*vLy*${(len * .6).toFixed(4)})*mk*2.2;`, top: 'varying float vLy;', bump: '',
+    surf: `{vec3 q=vLP*vec3(150.,150.,75.);vec3 g=floor(q);float n=hs(g.xy+g.z*17.3),cl=fb(vLP.xy*vec2(17.,8.)+vLP.z*11.);if(n<vLy*(.62+.5*cl)||length(fract(q)-.5)>.78-vLy*.36)discard;diffuseColor.rgb*=mix(.62,1.12,vLy)*(.74+.5*cl)*(.92+.16*n);}` });
 }
+function coat(m, len) { const s = new T.InstancedMesh(m.geometry, fur(len), HAIR), I = new T.Matrix4(); for (let i = 0; i < HAIR; i++) s.setMatrixAt(i, I); s.frustumCulled = false; s.receiveShadow = true; m.add(s); return s; }
+function dog() { // a golden retriever
+  const g = new T.Group(), k = new Soft(), c = '#c08a44', p = '#e3bd80', d = '#9c6a30', t = new Soft(), hairs = [];
+  k.as(.45).loft([[0, .66, -.5, .02, .02], [0, .655, -.47, .1, .11], [0, .635, -.38, .148, .165], [0, .625, -.24, .15, .17], [0, .625, -.06, .138, .155], [0, .61, .12, .158, .19], [0, .605, .27, .165, .21], [0, .65, .39, .145, .19], [0, .76, .46, .112, .145], [0, .87, .505, .098, .115], [0, .95, .545, .09, .1], [0, .98, .56, .03, .03]], c, 18).as(.5).egg(.11, .15, .1, p, 0, .56, .4).egg(.1, .07, .22, p, 0, .47, .1);
+  for (const s of [-1, 1]) k.egg(.06, .15, .12, c, s * .1, .56, .28).egg(.065, .15, .14, c, s * .095, .57, -.33);
+  k.as(.1).loft([[0, .985, .44, .03, .03], [0, .985, .47, .1, .092], [0, .99, .56, .122, .115], [0, .98, .65, .105, .1], [0, .945, .71, .062, .066], [0, .925, .8, .052, .052], [0, .92, .87, .044, .042], [0, .92, .895, .015, .015]], c, 16).as(.05).egg(.045, .026, .085, p, 0, .888, .79).as(.12).egg(.05, .03, .04, c, 0, 1.03, .66, .5);
+  k.as(.22); for (const s of [-1, 1]) k.loft([[s * .095, 1.05, .53, .02, .03], [s * .135, 1.02, .535, .022, .06], [s * .15, .95, .55, .02, .068], [s * .145, .875, .565, .012, .035], [s * .142, .86, .57, .004, .01]], d, 10);
+  const bare = new Soft(); bare.as(0).egg(.024, .018, .018, '#17191b', 0, .94, .895).egg(.03, .004, .06, '#3a2320', 0, .893, .84); for (const s of [-1, 1]) bare.egg(.019, .02, .012, '#1a100a', s * .052, 1.0, .672, 0, s * .4).egg(.005, .005, .004, '#fff', s * .05, 1.007, .684);
+  bare.add(new T.LatheGeometry([[.112, -.022], [.124, 0], [.112, .022]].map(q => new T.Vector2(...q)), 18).scale(1, 1, 1.18), '#c23a33', 0, .84, .495, 1.0).egg(.02, .024, .007, '#d8b23f', 0, .765, .605, .6);
+  t.as(.45).loft([[0, 0, .02, .03, .035], [0, .02, -.08, .036, .042], [0, .035, -.2, .034, .06], [0, .05, -.32, .028, .062], [0, .075, -.42, .018, .04], [0, .09, -.48, .004, .006]], i => i > 2 ? p : c, 10);
+  const part = f => { const q = new Soft(); f(q); return q; }, tail = t.mesh(), body = new T.Group(), hide = k.mesh(); tail.position.set(0, .68, -.46); body.add(hide, bare.mesh(false), tail); g.add(body); hairs.push(coat(hide, .036), coat(tail, .075));
+  const up = [part(q => q.as(.3).limb(.062, .038, DL[0], c, 0, 0, 0)), part(q => q.as(.38).limb(.085, .038, DL[0], c, 0, 0, 0))], lo = part(q => q.as(.2).limb(.036, .028, DL[1], c, 0, 0, 0).as(.1).egg(.042, .03, .062, p, 0, -DL[1] - .008, .02));
+  const low = [], legs = [[-.1, .3], [.1, .3], [-.1, -.32], [.1, -.32]].map(([x, z], i) => { const q = up[i >> 1].mesh(), w = lo.mesh(); hairs.push(coat(q, .04), coat(w, .02)); q.position.set(x, HIPD, z); w.position.y = -DL[0]; q.add(w); g.add(q); low.push(w); return q; }), o = { g, body, tail, legs, low, hairs, t: 0 }; gait(o, 0, 0); return o;
+}
+const groom = (o, d, low) => { const n = d > (low ? 12 : 17) ? 0 : low ? 5 : HAIR; if (o.fluffy !== n) { o.fluffy = n; for (const m of o.hairs) { m.visible = n > 0; m.count = n; } } }; // from far off the hair costs more than it shows
 // The dog's walk, trot and gallop. Each paw stays put on the ground while it bears weight, then lifts and swings
 // forward, so at any speed v (units a second) the feet never slide. Steps get longer and quicker as she speeds up.
 const DL = [.23, .215], HIPD = .45, GAITS = [[1.2, [.25, .75, 0, .5]], [3, [.5, 1, 0, .5]], [6.5, [.5, .62, 0, .12]]]; // when each paw lands: front left, front right, back left, back right
@@ -132,15 +175,15 @@ vec3 tf=diffuseColor.rgb*(.66+.42*b+.26*a);tf=mix(tf,tf*vec3(1.16,1.05,.72),smoo
 vec3 rk=mix(vec3(.40,.375,.35),vec3(.52,.375,.31),smoothstep(.36,.62,fb(q*.05+3.)));rk*=.8+.36*b;rk*=mix(1.,.8+.4*ns(q*26.),fine);rk=mix(rk,rk*vec3(.6,.58,.57),smoothstep(.66,.74,ns(q*17.+4.))*fine*.6);
 float j=abs(ns(vec2(q.x*.42+q.y*.2,q.y*.17-q.x*.06)+a*.8)-.5),j2=abs(ns(vec2(q.x*.13,q.y*.5)+a+20.)-.5);rk*=1.-.42*(1.-smoothstep(0.,.012+px*.05,j))-.3*(1.-smoothstep(0.,.022+px*.06,j2));
 float li=fb(q*2.1+31.);rk=mix(rk,vec3(.42,.42,.33),smoothstep(.55,.68,li)*.32*smoothstep(1.4,2.6,y));rk=mix(rk,vec3(.5,.34,.12),smoothstep(.66,.74,li+.1*(a-.5))*.6*smoothstep(1.3,1.9,y)*(1.-smoothstep(3.5,6.,y)));
-float w=(a-.5)*1.1+(b-.5)*.7;rk=mix(rk,rk*vec3(.27,.27,.28),smoothstep(1.55,1.15,y+w)); // the black band above the tide
+gWet=(1.-smoothstep(-.05,.16,y-(.42+.3*uSwell+swash(q)*.75+(b-.5)*.35)))*smoothstep(-.6,.0,y);float w=(a-.5)*1.1+(b-.5)*.7;rk=mix(rk,rk*vec3(.27,.27,.28),smoothstep(1.55,1.15,y+w)); // the black band above the tide
 vec3 wd=mix(vec3(.13,.1,.03),vec3(.29,.21,.055),fb(q*vec2(3.1,2.3)+5.))*(.7+.6*ns(q*7.));rk=mix(rk,wd,smoothstep(.95,.5,y+w)); // rockweed
 vec3 sd=mix(vec3(.26,.25,.16),vec3(.016,.055,.05),smoothstep(-.5,-10.,y));rk=mix(rk,sd*(.8+.4*b),smoothstep(0.,-.9,y+w*.5));
-gTurf=smoothstep(-.3,.4,y-vMk+(a-.5)*2.4+(b-.5)*1.1)*(1.-smoothstep(.24,.44,sl+(b-.5)*.2));if(y<1.4)gTurf=0.;diffuseColor.rgb=mix(rk,tf,gTurf);}`;
+gTurf=smoothstep(-.3,.4,y-vMk+(a-.5)*2.4+(b-.5)*1.1)*(1.-smoothstep(.24,.44,sl+(b-.5)*.2));if(y<1.4)gTurf=0.;rk*=1.-.42*gWet;diffuseColor.rgb=mix(rk,tf,gTurf);}`;
 const GROUND_BUMP = `{vec2 q=vWP.xz;float px=length(fwidth(q)),am=(1.-smoothstep(.05,.45,px))*mix(.42,.3,gTurf);if(am>.01){
 #define BH(p) (ns((p)*.9)*.55+ns((p)*2.6+3.)*.26+ns((p)*7.+8.)*.1)
 float e=.09,h0=BH(q);vec2 d=vec2(BH(q+vec2(e,0.))-h0,BH(q+vec2(0.,e))-h0)/e;normal=normalize(normal-(viewMatrix*vec4(d.x,0.,d.y,0.)).xyz*am);}}`;
 function land(scene) { // split into tiles so the camera only draws what it sees
-  const mat = airy(new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), false, { key: 'land', top: 'float gTurf=0.;', surf: GROUND, bump: GROUND_BUMP }), s = G.W.step, TL = 40, v = new T.Color(), H = (i, j) => G.H[clamp(j, 0, G.NZ - 1) * G.NX + clamp(i, 0, G.NX - 1)], out = [];
+  const mat = airy(new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), false, { key: 'land', top: 'float gTurf=0.,gWet=0.;', surf: GROUND, bump: GROUND_BUMP, rough: 'roughnessFactor=mix(roughnessFactor,.2,gWet);' }), s = G.W.step, TL = 40, v = new T.Color(), H = (i, j) => G.H[clamp(j, 0, G.NZ - 1) * G.NX + clamp(i, 0, G.NX - 1)], out = [];
   for (let tz = 0; tz < G.NZ - 1; tz += TL) for (let tx = 0; tx < G.NX - 1; tx += TL) {
     const p = [], c = [], n = [], k = [], ix = [], id = {}; let top = -99;
     const vert = (i, j) => { const q = j * G.NX + i; if (id[q] !== undefined) return id[q]; const x = G.W.x0 + i * s, z = G.W.z0 + j * s, h = H(i, j), a = H(i - 1, j) - H(i + 1, j), b = H(i, j - 1) - H(i, j + 1), L = Math.hypot(a, 2 * s, b); p.push(x, h, z); n.push(a / L, 2 * s / L, b / L); turf(x, z, h, v); c.push(v.r, v.g, v.b); k.push(lineAt(x, z)); return id[q] = p.length / 3 - 1; };
@@ -198,17 +241,33 @@ function pole() { const k = new Soft(); k.as(5).turn([[.2, -.4], [.15, .4], [.1,
 function broadFar() { const k = new Soft(); k.turn([[.16, -.3], [.1, 2.4]], 1, 1, '#b9b0a0'); const r = rng(8); for (const [x, y, z, R] of blobs) { const g = new T.IcosahedronGeometry(R * 1.05, R > 1.2 ? 1 : 0), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const q = 1 + (G.vnoise(a.getX(i) * 3 + 9, a.getY(i) * 3 + a.getZ(i) * 2 + 9) - .5) * .5; a.setXYZ(i, a.getX(i) * q, a.getY(i) * q * .88, a.getZ(i) * q); } g.computeVertexNormals(); k.add(g, '#e9e9e0', x, y, z); } return k.geo(); }
 function rock() { const g = new T.IcosahedronGeometry(1, 1), a = g.attributes.position, k = new Kit(); for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), q = .78 + .5 * G.vnoise(x * 1.3 + 5, z * 1.3 + y * 1.7 + 5); a.setXYZ(i, x * q * 1.15, clamp(y * q, -.8, .72), z * q); } k.as(8).add(g, '#fff'); return k.geo(); }
 
+// White pine: long bare trunk, plumes on level limbs that all stream away from the wind
+function pineNear(seed) {
+  const k = new Cards(), w = new Soft(), r = rng(seed); w.as(5).turn([[.2, -.4], [.16, .4], [.11, 3.4], [.03, 6.5]], 1, 1, '#66564a');
+  for (let l = 0; l < 10; l++) { const t = l / 9, y = 2.3 + 4 * t, n = 3 + (l % 2); for (let i = 0; i < n; i++) { const a = l * 1.9 + i / n * 6.283 + (r() - .5) * .7, c = Math.cos(a), z = Math.sin(a), R = lerp(2.3, .7, t ** 1.4) * (.7 + r() * .45) * (1 + c * .28), up = .1 + t * .35; w.loft([[0, y, 0, .035], [c * R * .5, y + up * R * .3, z * R * .5, .024], [c * R * .92, y + up * R * .8, z * R * .92, .008]], '#5b4b3f', 4);
+    for (let q = 0; q < 10; q++) { const d = R * (.4 + q * .068), A = a + (r() - .5) * .75, p = [Math.cos(A) * d, y + up * d * .8 + r() * .16, Math.sin(A) * d], S = .34 + r() * .2, b = A + (r() - .5) * 1.2, X = [Math.cos(b), .16, Math.sin(b)], Y = q % 2 ? [-Math.sin(b) * .55, .5, Math.cos(b) * .55] : [-Math.sin(b), .05, Math.cos(b)], P = (i, j) => [0, 1, 2].map(e => p[e] + X[e] * i * S * 1.25 + Y[e] * j * S * .72), g = g3([.94, 1.06, 1.02], .55 + .62 * (d / R) + r() * .15); k.quad([P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], [[c * .4, 1, z * .4]], g, [[.05, 0], [1, 0], [1, 1], [.05, 1]]); } } } return [k.geo(), w.geo()];
+}
+function snag(seed, far) { // dead and silver, most of the limbs snapped off
+  const k = new Soft(), r = rng(seed); k.as(5).loft([[0, -.4, 0, .19], [.02, .6, 0, .13], [.05, 2.4, .03, .1], [.0, 4.2, .06, .06], [.05, 4.9, .04, .025]].map(q => [...q, q[3]]), '#a8a197', far ? 4 : 8); for (let i = 0; i < 17; i += far ? 3 : 1) { const y = 1.1 + i * .215, a = i * 2.4 + r(), L = (.35 + r() * 1.05) * (1 - i / 26), c = Math.cos(a), z = Math.sin(a); k.loft([[.03, y, .03, .032], [c * L * .55, y - .03, z * L * .55, .02], [c * L, y - .16 * L, z * L, .006]], i % 3 ? '#9a938a' : '#b5afa4', far ? 3 : 4); } return k.geo();
+}
+function pineFar() { const k = new Soft(); k.loft([[0, -.4, 0, .19], [.02, 6, 0, .04]], '#5d4e42', 5); const r = rng(21); for (let l = 0; l < 9; l++) { const t = l / 8, a = l * 2.2, R = lerp(1.15, .5, t), d = lerp(.95, .1, t), g = new T.IcosahedronGeometry(1, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = .72 + .56 * G.vnoise(p.getX(i) * 2.3 + l * 3 + 9, p.getZ(i) * 2.3 + p.getY(i) + 9); p.setXYZ(i, p.getX(i) * q * R * 1.15, p.getY(i) * q * .34, p.getZ(i) * q * R); } g.computeVertexNormals(); k.add(g, C('#33522f').lerp(C('#567a45'), t * .7 + r() * .3), Math.cos(a) * d + .15, 2.5 + 3.9 * t, Math.sin(a) * d); } return k.geo(); }
+// Paper birch: slim, leaning, two or three stems, small quick leaves
+const birchBlobs = [[.1, 4.75, 0, .8], [.55, 4.0, .35, .9], [-.6, 3.8, -.2, .85], [.15, 3.2, -.7, .8], [-.85, 2.9, .5, .7], [1.05, 3.0, -.1, .72], [.0, 5.45, .1, .5], [.1, 2.7, .8, .6]];
+function birchNear() { const k = new Cards(); crown(k, rng(23), birchBlobs, 19, .42, C('#dfe6c4'), 3.6); return k.geo(); }
+function birchTrunk() { const k = new Soft(), r = rng(5); for (const [x, z, h, b] of [[.12, 0, 5.4, .1], [-.5, .3, 4.3, .075], [.62, -.25, 4.1, .07]]) { const at = t => [x * (.25 + t * .8), -.3 + h * t, z * (.25 + t * .8), b * (1.15 - t)]; k.as(0).loft([0, .2, .4, .6, .8, 1].map(at), '#ece8dd', 8); for (let i = 0; i < 13; i++) { const q = at(.06 + r() * .7), a = r() * 6.28; k.egg(q[3] * .75, .018 + r() * .02, q[3] * .5, '#39342f', q[0] + Math.cos(a) * q[3] * .55, q[1], q[2] + Math.sin(a) * q[3] * .55, 0, -a + 1.57); } } return k.geo(); }
+
 const near = { trees: [], R: 80, x: 1e9, z: 1e9, caps: [420, 110] };
+const WOOD = {}; const wood = (k, key) => WOOD[key] = WOOD[key] || airy(new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide }), false, { key, vs: SWAY.replace('SWAYK', k) }); // trunks and far trees bend with the same gusts
 function forest(scene) { // detailed trees stand in for the simple ones around you
-  const B = card(bough(), 'max(0.,transformed.y-1.)*.012+length(position.xz)*.02', 'bough'), L = card(leaves(), 'max(0.,transformed.y-1.5)*.03', 'leaf'), I = (g, m, n) => { const q = new T.InstancedMesh(g, m, n); q.castShadow = q.receiveShadow = true; q.count = 0; q.frustumCulled = false; scene.add(q); return q; };
-  near.leafMat = L; near.sets = { pine: [[I(spruceNear(3), B, 230), I(pole(), SOFT, 230)], [I(spruceNear(14), B, 230), I(pole(), SOFT, 230)]], leaf: [[I(broadNear(), L, 110), I(trunk(), SOFT, 110)]] };
+  const bend = 'max(0.,transformed.y-1.)*.02', B = card(bough(), bend + '+length(position.xz)*.026*(1.+.6*sin(uT*3.3+position.x*3.+position.z*2.))', 'bough'), L = card(leaves(), bend + '+.02*sin(uT*4.1+position.x*5.+position.y*7.)', 'leaf'), W = wood(bend, 'wood'), I = (g, m, n) => { const q = new T.InstancedMesh(g, m, n); q.castShadow = q.receiveShadow = true; q.count = 0; q.frustumCulled = false; scene.add(q); return q; };
+  near.leafMat = L; const [wp, wt] = pineNear(6), bare = I(snag(4), W, 40); near.sets = { pine: [[I(spruceNear(3), B, 230), I(pole(), W, 230)], [I(spruceNear(14), B, 230), I(pole(), W, 230)]], leaf: [[I(broadNear(), L, 80), I(trunk(), W, 80)], [I(birchNear(), L, 80), I(birchTrunk(), W, 80)]], white: [[I(wp, B, 70), I(wt, W, 70)]], snag: [[bare]] };
 }
 const m0 = new T.Matrix4(), zero = new T.Matrix4().makeScale(0, 0, 0), col = new T.Color();
 function plant(x, z, h, s, t) { dummy.position.set(x, h - .1, z); dummy.rotation.set(0, t * 6.28, (t - .5) * .08); dummy.scale.set(s, s * (.9 + t * .35), s); dummy.updateMatrix(); return dummy.matrix; }
 function focus(x, z, force) {
-  if (!force && Math.hypot(x - near.x, z - near.z) < 9) return; near.x = x; near.z = z; const R = near.R, pick = { pine: [], leaf: [] }, touched = new Set();
+  if (!force && Math.hypot(x - near.x, z - near.z) < 9) return; near.x = x; near.z = z; const R = near.R, pick = { pine: [], leaf: [], white: [], snag: [] }, touched = new Set();
   for (const t of near.trees) { const d = Math.hypot(t.x - x, t.z - z); if (d < R) pick[t.k].push([d, t]); if (t.on) { t.on = false; t.mesh.setMatrixAt(t.i, plant(t.x, t.z, t.h, t.s, t.t)); touched.add(t.mesh); } }
-  for (const k in pick) { const S = near.sets[k], cap = Math.floor((k === 'pine' ? near.caps[0] : near.caps[1])), P = pick[k].sort((a, b) => a[0] - b[0]).slice(0, cap), n = S.map(() => 0); for (const [, t] of P) { const j = S.length > 1 && t.t > .5 ? 1 : 0; if (n[j] >= S[j][0].instanceMatrix.count) continue; m0.copy(plant(t.x, t.z, t.h, t.s, t.t)); for (const q of S[j]) q.setMatrixAt(n[j], m0); t.mesh.getColorAt(t.i, col); if (k === 'leaf') col.multiplyScalar(1.5); S[j][0].setColorAt(n[j]++, col); t.on = true; t.mesh.setMatrixAt(t.i, zero); touched.add(t.mesh); }
+  for (const k in pick) { const S = near.sets[k], cap = k === 'pine' ? near.caps[0] : k === 'leaf' ? near.caps[1] : k === 'white' ? near.caps[1] * .6 : 40, P = pick[k].sort((a, b) => a[0] - b[0]).slice(0, cap), n = S.map(() => 0); for (const [, t] of P) { const j = S.length > 1 && t.t > .5 ? 1 : 0; if (n[j] >= S[j][0].instanceMatrix.count) continue; m0.copy(plant(t.x, t.z, t.h, t.s, t.t)); for (const q of S[j]) q.setMatrixAt(n[j], m0); t.mesh.getColorAt(t.i, col); if (k === 'leaf') col.multiplyScalar(1.5); S[j][0].setColorAt(n[j]++, col); t.on = true; t.mesh.setMatrixAt(t.i, zero); touched.add(t.mesh); }
     S.forEach((s, j) => s.forEach(q => { q.count = n[j]; q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; })); }
   for (const m of touched) m.instanceMatrix.needsUpdate = true;
 }
@@ -288,5 +347,5 @@ function draw(R, scene, cam, o) { // o: ao, sun haze strength, bloom threshold a
   const bl = (src, a, b2, w, h) => { const q = px.blur.uniforms; q.tC.value = src.texture; q.uE.value.set(1 / w, 0); go(px.blur, b2); q.tC.value = b2.texture; q.uE.value.set(0, 1 / h); go(px.blur, a); }; bl(t.q1, t.q1, t.q2, t.q1.width, t.q1.height); bl(t.q1, t.s1, t.s2, t.s1.width, t.s1.height); bl(t.s1, t.s1, t.s2, t.s1.width * .6, t.s1.height * .6);
   u.tC.value = t.main.texture; u.tA.value = t.b.texture; u.tB.value = t.q1.texture; u.tW.value = t.s1.texture; u.tR.value = t.r.texture; u.uB.value = o.glow; u.uAO.value = o.ao ? 1 : 0; go(px.last, null); R.shadowMap.autoUpdate = sh;
 }
-return { YARD, Soft, SOFT, figure, pose, stride, kneel, reach, dog, gait, gull, land, forest, focus, near, spruceFar, broadFar, rock, turfMap, grass, mow, lawn, garden, get wild() { return wild; }, picture, size, draw, mirror };
+return { wood, snag, pineFar, groom, YARD, Soft, SOFT, figure, pose, stride, kneel, reach, dog, gait, gull, land, forest, focus, near, spruceFar, broadFar, rock, turfMap, grass, mow, lawn, garden, get wild() { return wild; }, picture, size, draw, mirror };
 };

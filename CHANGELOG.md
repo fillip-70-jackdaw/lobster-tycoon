@@ -1,5 +1,20 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-26 — Everything up close
+
+### New Features
+- The fisherman has a real face, beard and hands, and oilskins that crease. Townspeople get the same, a little simpler
+- Chowder has fur, drawn hair by hair when she's near
+- Lobsters have smooth, glossy shells with jointed claws, and their legs, feelers and tails move. Rockweed hangs off a trap when it comes up
+- Boats push up a bow wave, leave a wake that spreads and fades, and have a lick of foam at the waterline. Everyone else's boats do too
+- Waves run up the shore, break into lace and slide back, leaving the rocks dark and wet
+- White pines, paper birches and dead spruces among the trees, and all of them bend with the wind
+- Fog comes in as banks with clearer water between, cloud shadows cross the bay, and rain rings the water
+
+### Changes
+- Hulls are one smooth curve with rounded rails and trunks, streaked and scuffed paint, a little rust, grime at the waterline and a wet deck
+- The fastest picture settings leave out the fog banks and cloud shadows and thin Chowder's fur
+
 ## 2026-12-26 — A landing page that shows the game
 
 ### New Features
