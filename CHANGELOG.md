@@ -12,6 +12,7 @@
 ### Changes
 - Races are rarer and bigger: two in the ten-day season besides the regatta, with Rick's money against yours
 - The first Rockland contract is small and gives you three days. Suppers are served until half past six, and the kitchens are a little less fussy about freshness
+- Rick earns a little more each night, and fishes harder while you're ahead of him
 
 ### Bug Fixes
 - The guide light in a race to Camden pointed across the ledge, so you couldn't win by following it. It now keeps to deep water everywhere

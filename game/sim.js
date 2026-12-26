@@ -710,7 +710,9 @@ function endDay(S, opt) {
   // Rick
   const R = S.rick;
   if (!R.out) {
-    R.cash += Math.round((280 + R.traps.length * 18 * (.7 + .6 * draw(S)) + R.cash * .012) * (short(S) ? .72 : 1));
+    const behind = S.tut === undefined && worth(S) > R.cash; // he can't stand being second
+    R.cash += Math.round((280 + R.traps.length * 18 * (.7 + .6 * draw(S)) + R.cash * .012) * (short(S) ? .76 : 1) * (behind ? 1.18 : 1));
+    if (behind && !R.stung) { R.stung = 1; say('Slick Rick', null, 'You’re worth more than he is, and he knows it. He was out hauling till dark'); }
     const mine = GROUNDS.map(g => ({ g, c: control(S, g.id) })).filter(q => q.c.you > 2).sort((a, b) => b.c.you - a.c.you);
     const target = mine.length && draw(S) < .3 + R.anger * .08 ? mine[Math.floor(draw(S) * Math.min(3, mine.length))].g : GROUNDS[Math.floor(draw(S) * GROUNDS.length)];
     const add = R.traps.length < 60 ? 1 + Math.floor(draw(S) * 3) + (R.anger > 3 ? 1 : 0) : 0; rickSet(S, target.id, add, rng(hash(S.seed, 'rick', S.day)));
