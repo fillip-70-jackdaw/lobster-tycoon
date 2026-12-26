@@ -167,39 +167,39 @@ const cal = (S, day) => 1 + (day - 1) * LONG / len(S); // every season runs on t
 // The season always ends on the Fourth of July
 const dateOf = (S, day) => { const n = 34 - len(S) + day; return day > len(S) ? '' : n > 30 ? `July ${n - 30}` : `June ${n}`; };
 const RANKS = ['Dock hand', 'Highliner', 'Established dealer', 'Lobster tycoon', 'Lobster legend'];
-const stars = S => (short(S) ? [4000, 10000, 16500, 27000, 42000] : [10000, 25000, 60000, 120000, 250000]).map((v, i) => [v, RANKS[i]]);
+const stars = S => (short(S) ? [4000, 11000, 19000, 30000, 45000] : [10000, 25000, 60000, 120000, 250000]).map((v, i) => [v, RANKS[i]]);
 
 const HULLS = [
   { name: 'Outboard skiff', cost: 0, speed: 25, hold: 90, sea: 1.7, blurb: 'Sixteen feet of patched fiberglass. She floats.' },
-  { name: 'Beals 34 lobster boat', cost: 5200, speed: 32, hold: 260, sea: 2.1, blurb: 'A proper wheelhouse and room for a day’s work.' },
-  { name: 'Downeaster 42', cost: 21000, speed: 41, hold: 640, sea: 2.5, blurb: 'Fast enough to make Bar Harbor and back before lunch.' },
+  { name: 'Beals 34 lobster boat', cost: 6000, speed: 32, hold: 260, sea: 2.1, blurb: 'A real wheelhouse, and five traps come with her.', traps: 5 },
+  { name: 'Downeaster 42', cost: 21000, speed: 41, hold: 640, sea: 2.5, blurb: 'Bar Harbor and back before lunch.' },
 ];
 const GEAR = {
-  hauler: { name: 'Hydraulic hauler', cost: 900, blurb: 'Traps come up twice as fast.' },
-  sounder: { name: 'Color sounder', cost: 1400, blurb: 'Shades the water by how many lobsters are on the bottom.' },
-  sternman: { name: 'Hire a sternman', cost: 1100, blurb: 'Gauges and bands the whole catch for you, by the book, for a third of the sorting bonus. $60 a day.', wage: 60 },
-  radar: { name: 'Radar', cost: 1600, blurb: 'Fog and dark barely slow you down, and you’ll know to the minute when a storm will hit.' },
-  well: { name: 'Live well', cost: 700, blurb: 'Pumps cold seawater through the hold. Your catch stays fresh more than twice as long.' },
-  pumps: { name: 'Big bilge pumps', cost: 800, blurb: 'Take on water half as fast in heavy seas.' },
+  hauler: { name: 'Hydraulic hauler', cost: 900, blurb: 'Hauls twice as fast.' },
+  sounder: { name: 'Color sounder', cost: 1400, blurb: 'Shows where the lobsters are.' },
+  sternman: { name: 'Hire a sternman', cost: 1100, blurb: 'Sorts the catch for you. $60 a day.', wage: 60 },
+  radar: { name: 'Radar', cost: 1600, blurb: 'See through fog, and time every storm.' },
+  well: { name: 'Live well', cost: 700, blurb: 'Keeps the catch fresh twice as long.' },
+  pumps: { name: 'Big bilge pumps', cost: 800, blurb: 'Half the water in heavy seas.' },
 };
 const BUILD = {
-  tanks: { name: 'Holding tanks', cost: [1200, 4500, 14000], blurb: ['Hold 350 lb. Lose 5% a night.', 'Hold 1,200 lb. Lose 3% a night.', 'Hold 4,000 lb. Lose 1% a night.'] },
-  bait: { name: 'Bait shed', cost: [900, 3200], blurb: ['Bait at half price, and every trap fishes 15% better.', 'Free bait, and every trap fishes 30% better.'] },
-  station: { name: 'Buying station', cost: [3000, 9000, 22000], blurb: ['Local boats sell you about 90 lb a day, below market.', 'About 220 lb a day.', 'About 480 lb a day.'] },
-  shack: { name: 'Lobster shack', cost: [5500, 13000, 30000], blurb: ['Sells up to 40 lb a day as lobster rolls, at double price.', 'Up to 100 lb a day.', 'Up to 220 lb a day. There is a line down the road.'] },
-  truck: { name: 'Truck depot', cost: [8000, 20000], blurb: ['Trucks up to 300 lb a day to the best market while you fish.', 'Up to 900 lb a day.'] },
-  hatchery: { name: 'Hatchery', cost: [12000], blurb: ['Every ground on the bay recovers twice as fast.'] },
+  tanks: { name: 'Holding tanks', cost: [1200, 4500, 14000], blurb: ['Keep 350 lb overnight.', 'Keep 1,200 lb.', 'Keep 4,000 lb.'] },
+  bait: { name: 'Bait shed', cost: [900, 3200], blurb: ['Every trap catches 15% more.', 'Every trap catches 30% more.'] },
+  station: { name: 'Buying station', cost: [3000, 9000, 22000], blurb: ['Buys 90 lb a day, cheap.', '220 lb a day.', '480 lb a day.'] },
+  shack: { name: 'Lobster shack', cost: [5500, 13000, 30000], blurb: ['Lobster rolls: 40 lb a day at double price.', '100 lb a day.', '220 lb a day.'] },
+  truck: { name: 'Truck depot', cost: [8000, 20000], blurb: ['Sells 300 lb a day at the best market.', '900 lb a day.'] },
+  hatchery: { name: 'Hatchery', cost: [12000], blurb: ['Fishing grounds recover twice as fast.'] },
 };
 const TANK_CAP = [120, 350, 1200, 4000], TANK_LOSS = [.09, .05, .03, .01];
 const STATION_LB = [0, 90, 220, 480], SHACK_LB = [0, 40, 100, 220], TRUCK_LB = [0, 300, 900];
 const TRAP_COST = 45, BAIT_COST = 2, TRAP_MAX = [24, 45, 80];
 
 const CAPTAINS = [
-  { id: 'joe', name: 'Cap’n Joe', boat: 'Mary Lou', cost: 3500, skill: 1.0, share: .24, trait: 'Steady', line: 'Never missed a day. Never said much either.' },
-  { id: 'ben', name: 'Young Ben', boat: 'Second Wind', cost: 2200, skill: .72, share: .2, trait: 'Learning', line: 'Gets a little better every day he fishes.' },
-  { id: 'sarah', name: 'Sarah Mae', boat: 'Downeast Dreamer', cost: 7500, skill: 1.4, share: .28, trait: 'Highliner', line: 'Outfishes everyone, and knows it.' },
-  { id: 'jim', name: 'Iron Jim', boat: 'Misty Morning', cost: 6000, skill: 1.15, share: .25, trait: 'Storm hand', line: 'Fishes in gales when nobody else will.' },
-  { id: 'lucy', name: 'Lucky Lucy', boat: 'Lucky Catch', cost: 9000, skill: 1.3, share: .25, trait: 'Lucky', line: 'Some days her catch doubles. Nobody can explain it.' },
+  { id: 'joe', name: 'Cap’n Joe', boat: 'Mary Lou', cost: 3500, skill: 1.0, share: .24, trait: 'Steady', line: 'Never missed a day.' },
+  { id: 'ben', name: 'Young Ben', boat: 'Second Wind', cost: 2200, skill: .72, share: .2, trait: 'Learning', line: 'Better every day.' },
+  { id: 'sarah', name: 'Sarah Mae', boat: 'Downeast Dreamer', cost: 7500, skill: 1.4, share: .28, trait: 'Highliner', line: 'Outfishes everyone.' },
+  { id: 'jim', name: 'Iron Jim', boat: 'Misty Morning', cost: 6000, skill: 1.15, share: .25, trait: 'Storm hand', line: 'Fishes in gales.' },
+  { id: 'lucy', name: 'Lucky Lucy', boat: 'Lucky Catch', cost: 9000, skill: 1.3, share: .25, trait: 'Lucky', line: 'Some days her catch doubles.' },
   { id: 'junie', name: 'Junie', boat: 'Eleven Dollars', cost: 0, skill: .55, share: .15, trait: 'Friend', line: 'You helped get this skiff in the water.', story: 1 }, // never for hire: see JUNIE
 ];
 const WEATHER = {
@@ -402,6 +402,7 @@ function cull(S, l, what, at, crew) { // crew: a sternman did it, for less of th
   if (what === 'keep') {
     if (lbs(S.hold) + weigh(l) > HULLS[S.hull].hold) { out.full = true; out.text = 'Hold is full'; return out; }
     const lb = weigh(l); S.fresh = blend(S.fresh, lbs(S.hold), 1, lb); S.hold[gradeOf(l)] += lb; out.lb = lb; S.today.catch += lb; S.stats.kept++; S.stats.lbs += lb;
+    { const p = S.plan; if (ok && at && p && p.kind === 'run' && !p.done) { const g = groundOf(p.ground); if (dist(g, at) < g.r) p.got += lb; } }
     if (ok) { out.good = true; out.text = `${GRADES[gradeOf(l)].name}  +${lb.toFixed(1)} lb`; }
     else { S.heat++; S.stats.illegal++; out.text = l.eggs ? 'She had eggs. That’s illegal.' : l.notched ? 'V-notched. That’s illegal.' : l.c < MIN_CARAPACE ? 'Short! That’s illegal.' : 'Oversize! That’s illegal.'; }
   } else if (what === 'notch' && l.eggs) {
@@ -462,6 +463,21 @@ function findWork(S, r, port) { // r: how yesterday went
 }
 function dropFreight(S, port) { const w = S.work; if (!w || !w.on || w.day !== S.day || w.port !== port) return null; S.work = null; if (S.hour > w.by) return { late: 1 }; earn(S, w.pay); S.rep = Math.min(100, S.rep + 2); S.stats.freight = (S.stats.freight || 0) + 1; return { pay: w.pay }; }
 
+// ---------- One choice a morning: a long shot offshore, or steady work close to home ----------
+const groundOf = id => GROUNDS.find(g => g.id === id), PLAN = { run: [26, 60, 110], coop: [30, 60, 110] };
+function choices(S) {
+  if (S.tut !== undefined || S.day < 2 || S.day > len(S) || ['races', 'showdown'].includes(bigDay(S, S.day))) return null; // those days ask a question of their own
+  const u = runOn(S, S.day), f = front(S, S.day), r10 = v => Math.round(v / 10) * 10, base = (short(S) ? 80 + 26 * S.day : 90 + 9 * S.day) * (1 + .25 * S.hull), o = S.day > 2 ? supper(S) : null;
+  const bold = { kind: 'run', ground: u.g.id, lb: PLAN.run[S.hull], pay: 0, rick: u.last && !S.rick.out ? Math.floor(u.rick) : 0, gale: f && f.wx === 'gale' ? Math.floor(f.from) : 0 };
+  const safe = o && !o.done ? { kind: 'supper', who: o.who, lb: o.lb, pay: r10(base * .2), plus: o.pay, by: o.by } : { kind: 'coop', lb: PLAN.coop[S.hull], pay: r10(base * .8), by: 15 };
+  bold.pay = r10(Math.max(base * 1.4, (safe.pay + (safe.plus || 0)) * 1.25)); // the long shot always pays best
+  return [bold, safe];
+}
+function takePlan(S, i) { const c = choices(S); if (!c || S.plan) return null; return S.plan = { ...c[i], day: S.day, got: 0 }; }
+function finishPlan(S) { // at any wharf, once the weight is in
+  const p = S.plan; if (!p || p.done || p.got + .01 < p.lb) return 0; p.done = 1; earn(S, p.pay); S.rep = Math.min(100, S.rep + (p.kind === 'run' ? 3 : 1)); S.stats.plans = (S.stats.plans || 0) + 1; if (p.kind === 'run') S.stats.bold = (S.stats.bold || 0) + 1; return p.pay;
+}
+
 const REGATTA = { port: 'rockland' };
 function regatta(S, fee) { // the lobster boat races: Stonington to Rockland, no lobsters aboard to spoil
   const b = S.boat, d = PORTS[REGATTA.port].dock; b.x = PORTS.stonington.dock.x; b.z = PORTS.stonington.dock.z + 6; b.a = 0; spend(S, fee);
@@ -519,7 +535,7 @@ function sell(S, port, grade, lb, from) {
   const bin = from || S.hold; lb = Math.min(lb, bin[grade]); if (lb <= 0) return 0;
   const money = quote(S, port, grade, lb, from === S.tank ? S.tankFresh : S.fresh);
   bin[grade] = Math.max(0, bin[grade] - lb); if (bin[grade] < .05) bin[grade] = 0;
-  S.sold[port][grade] += lb; earn(S, money); return money;
+  S.sold[port][grade] += lb; earn(S, money); { const p = S.plan; if (p && p.kind === 'coop' && !p.done && !from && port === 'stonington' && S.hour < p.by) p.got += lb; } return money;
 }
 const CHEFS = ['Fore Street', 'The White Barn', 'Primo', 'Eventide', 'The Schooner Inn', 'Café Miranda', 'The Claremont', 'Natalie’s', 'Thurston’s', 'The Harbor Gala', 'A cruise ship galley', 'A July wedding'];
 function makeOrders(S) {
@@ -556,7 +572,7 @@ function supper(S) {
   if (S.tut !== undefined) return null; const r = rng(hash(S.seed, 'supper', S.day)), who = SUPPER.who[Math.floor(r() * SUPPER.who.length)]; if (r() > .8) return null;
   const lb = Math.round((6 + r() * 6) * (1 + S.rep / 45)); return { who, lb, pay: Math.round(lb * GRADES.select.price * (2.1 + r() * .4) * (friend(S, 'camden') ? 1.2 : 1) / 5) * 5, by: SUPPER.by, done: S.supper === S.day, late: S.hour >= SUPPER.by };
 }
-function serve(S) { const o = supper(S); if (!o || o.done || o.late || S.fresh < SUPPER.fresh || S.hold.select + .01 < o.lb) return 0; S.hold.select = Math.max(0, S.hold.select - o.lb); S.supper = S.day; S.stats.suppers = (S.stats.suppers || 0) + 1; earn(S, o.pay); S.rep = Math.min(100, S.rep + 2); return o.pay; }
+function serve(S) { const o = supper(S); if (!o || o.done || o.late || S.fresh < SUPPER.fresh || S.hold.select + .01 < o.lb) return 0; S.hold.select = Math.max(0, S.hold.select - o.lb); S.supper = S.day; if (S.plan && S.plan.kind === 'supper') S.plan.got = S.plan.lb; S.stats.suppers = (S.stats.suppers || 0) + 1; earn(S, o.pay); S.rep = Math.min(100, S.rep + 2); return o.pay; }
 
 function fillOrder(S, id, port) {
   const o = S.orders.find(q => q.id === id); if (!o || o.port !== port || S.hold[o.grade] + .01 < o.lb) return 0;
@@ -579,7 +595,7 @@ const costOf = (S, kind, id) => { const c = kind === 'hull' ? (HULLS[S.hull + 1]
 function buy(S, kind, id) {
   const cost = costOf(S, kind, id);
   if (kind === 'trap') { const n = id || 1, room = TRAP_MAX[S.hull] - trapsOwned(S), k = Math.min(n, room, Math.floor(S.cash / TRAP_COST)); if (k <= 0) return false; spend(S, k * TRAP_COST); S.aboard += k; return k; }
-  if (kind === 'hull') { if (!cost || S.cash < cost) return false; spend(S, cost); S.hull++; return true; }
+  if (kind === 'hull') { if (!cost || S.cash < cost) return false; spend(S, cost); S.today.boat = (S.today.boat || 0) + cost; S.hull++; S.aboard += HULLS[S.hull].traps || 0; return true; }
   if (kind === 'gear') { if (S.gear[id] || S.cash < cost) return false; spend(S, cost); S.gear[id] = true; return true; }
   if (kind === 'build') { if (!cost || S.cash < cost) return false; spend(S, cost); S.build[id]++; return true; }
   if (kind === 'crew') { const c = CAPTAINS.find(q => q.id === id); if (S.crew.some(q => q.id === id) || S.cash < cost) return false; spend(S, cost); S.crew.push({ id, ground: bestGround(S), skill: c.skill, days: 0, last: 0 }); return true; }
@@ -702,7 +718,7 @@ function endDay(S, opt) {
   }
   let dead = 0; for (const g of GK) { const n = S.tank[g] * TANK_LOSS[S.build.tanks], h = S.hold[g] * (out ? .02 : .12); S.tank[g] -= n; S.hold[g] -= h; dead += n + h; }
   if (lbs(S.hold) > .1) S.fresh = Math.max(.4, S.fresh - (out ? .02 : S.gear.well ? .06 : .14)); S.tankFresh = lbs(S.tank) > .1 ? Math.max(.7, S.tankFresh - .01) : 1;
-  if (out && lbs(S.hold) > 1) say('Matinicus', null, 'Your catch spent the night in crates in the harbor, and kept');
+  if (out && lbs(S.hold) > 1) say('Matinicus', null, 'Your catch kept overnight');
   if (blown) { const f = Math.min(Math.max(0, S.cash), short(S) ? 120 : 200); spend(S, f); say('Weathered in at Matinicus', -f, 'You dragged your mooring in the gale. The sea won’t let you out before nine'); }
   if (S.contract && S.day >= S.contract.due) { const c = S.contract, short_ = c.lb - c.got; spend(S, c.fine); S.rep = Math.max(0, S.rep - 4); S.contract = null; say('Rockland contract missed', -c.fine, `You came up ${Math.round(short_)} lb short`); }
   if (dead > .5) say('Lost overnight', null, `${dead.toFixed(dead < 10 ? 1 : 0)} lb didn’t keep`);
@@ -711,28 +727,29 @@ function endDay(S, opt) {
   const R = S.rick;
   if (!R.out) {
     const behind = S.tut === undefined && worth(S) > R.cash; // he can't stand being second
-    R.cash += Math.round((280 + R.traps.length * 18 * (.7 + .6 * draw(S)) + R.cash * .012) * (short(S) ? .76 : 1) * (behind ? 1.18 : 1));
-    if (behind && !R.stung) { R.stung = 1; say('Slick Rick', null, 'You’re worth more than he is, and he knows it. He was out hauling till dark'); }
+    R.cash += Math.round((280 + R.traps.length * 18 * (.7 + .6 * draw(S)) + R.cash * .012) * (short(S) ? .98 : 1) * (behind ? 1.18 : 1) + (behind ? (worth(S) - R.cash) * (short(S) ? .1 : .02) : 0));
+    if (behind && !R.stung) { R.stung = 1; say('Slick Rick', null, 'You passed him. He’s fishing harder'); }
     const mine = GROUNDS.map(g => ({ g, c: control(S, g.id) })).filter(q => q.c.you > 2).sort((a, b) => b.c.you - a.c.you);
     const target = mine.length && draw(S) < .3 + R.anger * .08 ? mine[Math.floor(draw(S) * Math.min(3, mine.length))].g : GROUNDS[Math.floor(draw(S) * GROUNDS.length)];
     const add = R.traps.length < 60 ? 1 + Math.floor(draw(S) * 3) + (R.anger > 3 ? 1 : 0) : 0; rickSet(S, target.id, add, rng(hash(S.seed, 'rick', S.day)));
-    if (add && mine.some(m => m.g === target)) say('Slick Rick', null, `Set ${add} more trap${add > 1 ? 's' : ''} in ${target.name}. Your water.`);
+    if (add && mine.some(m => m.g === target)) say('Slick Rick', null, `${add} more trap${add > 1 ? 's' : ''} in ${target.name}, your water`);
     const near = S.traps.filter(t => R.traps.some(q => Math.hypot(q.x - t.x, q.z - t.z) < 45));
     if (cal(S, S.day) > 6 && near.length && draw(S) < Math.min(.6, .05 + R.anger * .11)) { const n = Math.min(near.length, 1 + (R.anger > 4 ? 1 : 0)); for (let i = 0; i < n; i++) { const v = near.splice(Math.floor(draw(S) * near.length), 1)[0]; S.traps = S.traps.filter(t => t !== v); } R.anger = Math.max(0, R.anger - 2); say('Trap war', null, `${n} of your traps ${n > 1 ? 'were' : 'was'} cut loose. Rick says he saw nothing.`); }
     R.anger = Math.max(0, R.anger - .25);
   }
   if (wx === 'gale') { const n0 = S.traps.length; S.traps = S.traps.filter(t => draw(S) > .04 + .42 * exposure(t.x, t.z)); const n = n0 - S.traps.length; if (n) say('Storm damage', null, `The gale took ${n} trap${n > 1 ? 's' : ''}. Open water is hit hardest`); }
-  const T = S.today, net = T.earned - T.spent; S.best.day = Math.max(S.best.day, net);
+  const T = S.today, net = T.earned - T.spent + (T.boat || 0); if (T.boat) N.unshift({ label: 'A new boat!', money: null, text: `${HULLS[S.hull].name}, ${money(T.boat)}` }); // a big day, not a bad one
+  S.best.day = Math.max(S.best.day, net);
   const report = { day, net, earned: T.earned, spent: T.spent, catch: T.catch, hauls: T.hauls, lines: N, worth: worth(S), rick: R.cash, weather: wx };
   S.history.push([day, Math.round(worth(S)), R.out ? 0 : R.cash]);
   const regen = .055 * (S.build.hatchery ? 2 : 1); for (let i = 0; i < S.stock.length; i++) S.stock[i] = Math.min(1, S.stock[i] + regen * (1.1 - S.stock[i]));
   for (const id in S.sold) for (const g of GK) S.sold[id][g] *= .5;
-  const late = S.orders.filter(o => o.due <= S.day); S.day++; S.hour = blown ? 9 : DAWN; S.rush = null; S.orders = makeOrders(S);
+  const late = S.orders.filter(o => o.due <= S.day); S.day++; S.hour = blown ? 9 : DAWN; S.rush = null; S.plan = null; S.orders = makeOrders(S);
   if (S.work && S.work.on) { S.rep = Math.max(0, S.rep - 2); report.lines.push({ label: 'Freight undelivered', money: null, text: `${S.work.who} found somebody else` }); }
-  S.work = findWork(S, report, opt.port); (S.takings = S.takings || []).push(T.earned); if (S.takings.length > 4) S.takings.shift(); if (S.work) report.lines.unshift({ label: 'Work tomorrow', money: null, text: `${S.work.who} will pay ${money(S.work.pay)} to run freight to ${PORTS[S.work.port].name}. It’s on your Today page` });
+  S.work = findWork(S, report, opt.port); (S.takings = S.takings || []).push(T.earned); if (S.takings.length > 4) S.takings.shift(); if (S.work) report.lines.unshift({ label: 'Work tomorrow', money: null, text: `Freight to ${PORTS[S.work.port].name}, ${money(S.work.pay)}` });
   if (late.length) report.lines.push({ label: 'Orders lapsed', money: null, text: late.map(o => o.who).join(', ') });
-  if (S.tut === undefined && !R.out && worth(S) < R.cash && S.day <= 6 && !S.stats.suppers && !S.stats.contracts && !bigDay(S, S.day)) { // how to catch him
-    const o = supper(S), c = contracts(S)[0]; report.lines.unshift(o && S.day % 2 ? { label: 'Catching Rick', money: null, text: `He never bothers with Camden. ${o.who} pays ${money(o.pay)} tomorrow for ${o.lb} lb of lively Selects` } : { label: 'Catching Rick', money: null, text: `Ask at Rockland’s packing plant. They sign for ${c.lb} lb at a flat $${c.each.toFixed(2)}, and it never drops as you sell` });
+  if (S.tut === undefined && !R.out && worth(S) < R.cash && S.day <= 6 && !S.stats.suppers && !S.stats.contracts && !bigDay(S, S.day) && S.day > 2 && !S.seen.tip) { // how to catch him, once
+    S.seen.tip = 1; const o = supper(S), c = contracts(S)[0]; report.lines.unshift(o && S.day % 2 ? { label: 'Catching Rick', money: null, text: `Camden pays ${money(o.pay)} tomorrow for ${o.lb} lb of Selects` } : { label: 'Catching Rick', money: null, text: `Rockland signs for ${c.lb} lb at a flat $${c.each.toFixed(2)}` });
   }
   S.heat = Math.max(0, S.heat - 1); S.today = { catch: 0, hauls: 0, earned: 0, spent: 0, notes: [] };
   report.event = pickEvent(S); report.seasonOver = day === len(S); report.blown = blown; report.next = forecast(S, S.day);
@@ -831,6 +848,6 @@ function settle(S) {
   for (const p of [S.boat, ...S.traps, ...S.rick.traps]) if (depth(p.x, p.z) < 2.5 || mooredHit(p.x, p.z, 5)) wet(p);
   return ashore(S);
 }
-const Sim = { cleanPay, friend, chapter, raceDays, findWork, dropFreight, favor, favorDone, HUNT, HUNTPAY, huntAt, hunt, sortPay, feet, RARE, oddity, ANCHORED, SHIP, afloat, dateOf, spoil, freshWord, cruise, nextShip, contracts, signContract, deliver, SUPPER, supper, serve, SHORES, street, ROCK, inland, outward, townAt, BREAKWATER, CURTIS, SIGHTS, ALLSIGHTS, stamp, STANDS, stand, len, short, SHORT, LONG, stars, BIG, BIGNAME, bigDay, front, skyNow, forecast, oclock, exposure, runOn, inRun, runGone, strain, seaTick, dump, recent, derbyStakes, derbyStart, derbyRick, regatta, capOf, costOf, rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, HARBOR, HX, HZ, NAMED, BAY, MOORED, islandNear, mooredHit, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, DAWN, DUSK, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path, settle, DAILY, KEEPS, STYLE, LOST, perk, ashore, treat, keep, owns, wear, prize, claim, findBuoy };
+const Sim = { choices, takePlan, finishPlan, groundOf, cleanPay, friend, chapter, raceDays, findWork, dropFreight, favor, favorDone, HUNT, HUNTPAY, huntAt, hunt, sortPay, feet, RARE, oddity, ANCHORED, SHIP, afloat, dateOf, spoil, freshWord, cruise, nextShip, contracts, signContract, deliver, SUPPER, supper, serve, SHORES, street, ROCK, inland, outward, townAt, BREAKWATER, CURTIS, SIGHTS, ALLSIGHTS, stamp, STANDS, stand, len, short, SHORT, LONG, stars, BIG, BIGNAME, bigDay, front, skyNow, forecast, oclock, exposure, runOn, inRun, runGone, strain, seaTick, dump, recent, derbyStakes, derbyStart, derbyRick, regatta, capOf, costOf, rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, HARBOR, HX, HZ, NAMED, BAY, MOORED, islandNear, mooredHit, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, DAWN, DUSK, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path, settle, DAILY, KEEPS, STYLE, LOST, perk, ashore, treat, keep, owns, wear, prize, claim, findBuoy };
 if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

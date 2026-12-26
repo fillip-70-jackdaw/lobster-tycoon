@@ -24,6 +24,8 @@ You start a 10-day (or 30-day) summer in Stonington with $1,500, a skiff and ten
   - Night: `glow` adds a lamp. All lamps are baked once into a light map (`makeLampLight`) that every surface reads after dusk, so extra lamps cost nothing. `U.uDark` turns everything on
   - Season length is `S.len` (`len(S)`; missing means 30). Set-piece days are in `BIG`. `weatherOn(S, day)` is the day's headline, `skyNow(S)` is the sky at this hour. Prices for upgrades go through `costOf`, never straight from the tables
 - `game/main.js`: input, driving, screens, saving, main loop. The tutorial is `LESSONS`: each step has its text, a test for when it's done, and where the guiding light stands. It runs on a practice season (`S.tut`) that is never saved
+  - Goals are `GOALS` in `main.js`; one that sits for two days makes way for the next. In a first season (`S.first`) pages open by `OPENS`. The morning's bold or safe choice is `choices`, `takePlan` and `finishPlan` in `sim.js`, and `planGoal` turns it into the goal card. Buying a boat plays `launch`
+  - Keep words short: a page on the wharf should be under about 70 words
 - `game/life.js`: sailboats, the cruise ship, seals and the fireworks, exposes `Life` (called once by `world.js`, loads before it). Drawing only. Where boats lie at anchor is in `sim.js` (`ANCHORED`, `SHIP`), because they block the way; keep them out of the routes between harbors
 - `game/harbors.js`: Rockland, Camden, Bar Harbor and Matinicus: streets, landmarks and shops, exposes `Harbors` (called once by `world.js`, loads before it). Positions are harbor-local: +z out to sea, x along the shore. `lay` sets a building down, `solid` gives it walls, `place` gives it a door. Streets and lots come from `shores.js`; `spot` stands a landmark on its lot, `fill` builds the ordinary buildings, `nook` finds open ground. `street(id, x, z)` in `sim.js` is the distance to the nearest street; landmark facts and locals are in `town.js` (`SIGHT`, `FOLKS`)
 - `game/favors.js`: the adventures ashore (a favor a day in each town, and the quarry payroll hunt), exposes `Favors`. Started by `town.js`, loads before it. Pay and the hunt's stops are `FAVOR`, `HUNT` and `HUNTPAY` in `sim.js`; Junie's story (`JUNIE`) and town friends (`friend`) are there too; the words are at the top of the file
@@ -35,6 +37,7 @@ You start a 10-day (or 30-day) summer in Stonington with $1,500, a skiff and ten
 ## Testing
 - `node tests/balance.js` after changing any price, cost or catch rate
 - `node tests/jobs.js` after changing freshness, contracts, suppers, cruise ships, the calendar or anything at anchor
+- `node tests/days.js` after changing goals, the Today page, the morning choice, what opens on which day, or buying a boat (needs Playwright)
 - `node tests/first.js [folder]` after changing the title screen, the first minutes, `oddity`, `RARE`, the catch book or how a lost 3D picture is handled (needs Playwright)
 - `node tests/fourth.js` after changing `life.js`, the dog or the end of the season (needs Playwright). Most browser tests switch drawing off; this one draws
 - `node tests/storm.js` after changing weather, boats or the offshore grounds

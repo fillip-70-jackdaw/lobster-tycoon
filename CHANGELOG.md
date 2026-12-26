@@ -1,5 +1,23 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-26 — Pick your day, and a boat worth saving for
+
+### New Features
+- Every ordinary morning offers two cards: a bold trip offshore or a safe job close to home. The goal card and the light then lead you through it, and a bonus is paid when you finish (`choices`, `planGoal`)
+- Launch day: buying a boat plays a short scene, and five traps come with the Beals 34
+- In a first season the wharf pages open one at a time: jobs on day 3, your wharf on day 4, captains on day 6, orders on day 8
+- A tip about the autopilot from day 2, until it has been used once
+
+### Changes
+- About half the words on the wharf pages and in messages are gone
+- Saving for the boat is the first big goal. A goal that sits for two days makes way for the next, and a full hold says so
+- The boat costs $3,000 in a ten-day season (was $2,600)
+- Rick earns more in a ten-day season, and chases harder the further you get ahead. The star levels are a little higher
+
+### Bug Fixes
+- The first "set three traps" goal had no light, and the button gave no hint to move on
+- Rick's total and yours no longer overlap on the nightly chart
+
 ## 2026-12-26 — Skill, second chances and people who remember
 
 ### New Features
