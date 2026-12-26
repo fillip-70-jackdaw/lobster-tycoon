@@ -115,7 +115,7 @@ function kneel(o, p, time) {
 // Fur: the same skin drawn again and again, each a little farther out, with fewer hairs each time
 const HAIR = 8, furry = {}; function fur(len) {
   return furry[len] = furry[len] || airy(new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), false, { key: 'fur' + len, vh: 'varying float vLy;', vs: `vLy=(float(gl_InstanceID)+1.)/${HAIR}.;transformed+=(normal*vLy*${len.toFixed(3)}+vec3(0.,-1.,-.7)*vLy*vLy*${(len * .6).toFixed(4)})*mk*2.2;`, top: 'varying float vLy;', bump: '',
-    surf: `{vec3 q=vLP*vec3(150.,150.,75.);vec3 g=floor(q);float n=hs(g.xy+g.z*17.3),cl=fb(vLP.xy*vec2(17.,8.)+vLP.z*11.);if(n<vLy*(.62+.5*cl)||length(fract(q)-.5)>.78-vLy*.36)discard;diffuseColor.rgb*=mix(.62,1.12,vLy)*(.74+.5*cl)*(.92+.16*n);}` });
+    surf: `{vec3 q=vLP*vec3(150.,150.,75.);vec3 g=floor(q);float n=hs(g.xy+g.z*17.3),cl=fb(vLP.xy*vec2(17.,8.)+vLP.z*11.);if(n<vLy*(.62+.5*cl)||length(fract(q)-.5)>.78-vLy*.36)discard;${len === .036 ? 'vec3 e=vec3(abs(vLP.x)-.06,(vLP.y-1.018)*1.25,(vLP.z-.69)*.8);if(length(e)<.03&&vLy>.2)discard;' : ''}diffuseColor.rgb*=mix(.62,1.12,vLy)*(.74+.5*cl)*(.92+.16*n);}` });
 }
 function coat(m, len) { const s = new T.InstancedMesh(m.geometry, fur(len), HAIR), I = new T.Matrix4(); for (let i = 0; i < HAIR; i++) s.setMatrixAt(i, I); s.frustumCulled = false; s.receiveShadow = true; m.add(s); return s; }
 function dog() { // a golden retriever
@@ -124,7 +124,7 @@ function dog() { // a golden retriever
   for (const s of [-1, 1]) k.egg(.06, .15, .12, c, s * .1, .56, .28).egg(.065, .15, .14, c, s * .095, .57, -.33);
   k.as(.1).loft([[0, .985, .44, .03, .03], [0, .985, .47, .1, .092], [0, .99, .56, .122, .115], [0, .98, .65, .105, .1], [0, .945, .71, .062, .066], [0, .925, .8, .052, .052], [0, .92, .87, .044, .042], [0, .92, .895, .015, .015]], c, 16).as(.05).egg(.045, .026, .085, p, 0, .888, .79).as(.12).egg(.05, .03, .04, c, 0, 1.03, .66, .5);
   k.as(.22); for (const s of [-1, 1]) k.loft([[s * .095, 1.05, .53, .02, .03], [s * .135, 1.02, .535, .022, .06], [s * .15, .95, .55, .02, .068], [s * .145, .875, .565, .012, .035], [s * .142, .86, .57, .004, .01]], d, 10);
-  const bare = new Soft(); bare.as(0).egg(.024, .018, .018, '#17191b', 0, .94, .895).egg(.03, .004, .06, '#3a2320', 0, .893, .84); for (const s of [-1, 1]) bare.egg(.019, .02, .012, '#1a100a', s * .052, 1.0, .672, 0, s * .4).egg(.005, .005, .004, '#fff', s * .05, 1.007, .684);
+  const bare = new Soft(); bare.as(0).egg(.024, .018, .018, '#17191b', 0, .94, .895).egg(.03, .004, .06, '#3a2320', 0, .893, .84); for (const s of [-1, 1]) bare.egg(.0235, .0165, .014, '#3a2414', s * .06, 1.018, .688, -.35, s * .6).egg(.0165, .0155, .014, '#1c0f08', s * .0615, 1.018, .6915, -.35, s * .6).egg(.0036, .0036, .003, '#fff', s * .0615 + .004, 1.025, .7045); // set out at the coat, or the fur hides them
   bare.add(new T.LatheGeometry([[.112, -.022], [.124, 0], [.112, .022]].map(q => new T.Vector2(...q)), 18).scale(1, 1, 1.18), '#c23a33', 0, .84, .495, 1.0).egg(.02, .024, .007, '#d8b23f', 0, .765, .605, .6);
   t.as(.45).loft([[0, 0, .02, .03, .035], [0, .02, -.08, .036, .042], [0, .035, -.2, .034, .06], [0, .05, -.32, .028, .062], [0, .075, -.42, .018, .04], [0, .09, -.48, .004, .006]], i => i > 2 ? p : c, 10);
   const part = f => { const q = new Soft(); f(q); return q; }, tail = t.mesh(), body = new T.Group(), hide = k.mesh(); tail.position.set(0, .68, -.46); body.add(hide, bare.mesh(false), tail); g.add(body); hairs.push(coat(hide, .036), coat(tail, .075));
