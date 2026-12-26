@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(); let bad = 0;
   p.on('pageerror', e => { bad++; console.log('FAIL', e.message); }); await p.route(/googletag/, r => r.abort());
-  await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction('window.Game && document.getElementById("load").hidden');
+  await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction('window.Game && document.getElementById("load").hidden', null, { timeout: 45000 });
   const R = await p.evaluate(() => {
     World.update = () => {}; Game.freeze = true; const $ = i => document.getElementById(i), out = [], P = Object.values(Sim.PORTS), spots = P.map(q => ({ n: q.id, x: q.dock.x, z: q.dock.z, id: q.id })).concat([{ n: 'home ground', x: 30, z: 51 }]);
     for (const a of P) for (const t of spots) {

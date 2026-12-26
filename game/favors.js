@@ -7,7 +7,7 @@ const G = window.Sim, Snd = window.Sound, money = G.money, { clamp } = G;
 // Who asks, and what they say. Each town has its own errands.
 const ASK = {
   stonington: {
-    loose: ['Junie', 'Lobsters loose downtown', 'I tripped. The crate didn’t make it. There’s eight of Mrs. Eaton’s supper walking up the hill, and they’re faster than they look!', 'Mrs. Eaton counted her supper twice.'],
+    loose: ['Dot', 'Lobsters loose downtown', 'I set the crate down to find my glasses, and it tipped. There’s eight of Mrs. Eaton’s supper walking up the hill, and they’re faster than they look!', 'Mrs. Eaton counted her supper twice.'],
     hot: ['Wendell', 'Chowder run', 'There’s a pot of haddock chowder on the cafe counter for the crate race crew. They’ve been wet since breakfast, and my knee’s gone on strike. It’s no good cold. Run it over, and don’t bounce it off anything.', 'They ate it standing up, dripping.', { from: 'cafe', to: 'crates', what: 'chowder', cold: 'The chowder went cold.' }],
     seek: ['Marguerite', 'The missing paintbrush', 'My best sable brush! I set it down to look at a gull. Give your dog a sniff of this paint rag. She’ll know more than I do.', 'She painted Chowder a small portrait on the spot.', { what: 'the paintbrush' }],
     tail: ['Hattie', 'Follow Slick Rick', 'Rick’s in his good hat, and he keeps looking over his shoulder. Follow him. When he stops, you stop. Don’t let him out of your sight.', ''],
@@ -33,6 +33,14 @@ const ASK = {
     seek: ['Vera', 'The post office key', 'There’s one key to the post office, and I haven’t got it. The mail’s in there, looking at me. Would your dog help?', 'The mail got through.', { what: 'the key' }],
   },
 };
+// Junie's skiff, in three parts
+const JUNIE = [
+  ['Junie', 'Lobsters loose downtown', 'I tripped. The crate didn’t make it. There’s eight of Mrs. Eaton’s supper walking up the hill, and they’re faster than they look! She’s paying me for that crate, and I’m saving for a skiff.', 'Mrs. Eaton paid Junie. That makes eleven dollars.'],
+  ['Junie', 'Paint for Junie’s skiff', 'I got one! Eleven dollars, and she’s seventy years old, and she’s mine. The Trading Post mixed me some paint, but it skins over in this sun. Could you run it down to the crate race wharf? I’ll hold the brush.', 'She’s orange now. So is Junie.', { from: 'shop', to: 'crates', what: 'the paint', cold: 'The paint skinned over.' }],
+  ['Junie', 'The missing oarlock', 'She’s ready. She’s painted. And I’ve lost an oarlock, a brass one, and you can’t row a boat in circles all the way home. Would Chowder smell the other one and have a look?', '', { what: 'the oarlock' }],
+];
+const sheet = f => f.story ? JUNIE[f.story - 1] : ASK[f.town][f.kind];
+const FRIEND = { rockland: ['Gloria', 'had a word at the packing plant. Your contracts pay 50 cents a pound more from now on.'], camden: ['Winnie', 'told every kitchen in Camden about you. Suppers pay a fifth more from now on.'], barharbor: ['Beatrice', 'told the whole pier about you. Bar Harbor pays 8% more from now on.'], matinicus: ['Vera', 'saved you a sheltered mooring. A gale can’t hold you on Matinicus any more.'] };
 // The hunt. A made-up story, but every clue leads to a real place.
 const TALE = [
   ['The quarry payroll', 'Tucked in a ledger is a letter from 1902: “The granite cutters’ payroll never made the boat. I told them it was robbers. It was me. I couldn’t spend it, and I couldn’t give it back. Follow me, if you’ve got the legs.”', 'Read the letter'],
@@ -44,7 +52,7 @@ const TALE = [
 const CLUE = ['Somebody at the Stonington library found an old letter.', 'First clue: “Where a river falls straight into the harbor, underneath the shops.”', 'Second clue: “Walk out on the water, most of a mile, on the same stone my men cut. Knock at the light.”', 'Third clue: “The ice carried it here and forgot it. A thousand people a day lean on it, and none of them look under.”', 'Last clue: “It never left home. Go back to the door where you began, and bring a good nose.”'];
 
 window.Favors = {
-  tease(f) { return `${ASK[f.town][f.kind][0]} needs a hand: ${ASK[f.town][f.kind][1].toLowerCase()}`.replace('slick rick', 'Slick Rick').replace('main street', 'Main Street'); },
+  tease(f) { return `${sheet(f)[0]} needs a hand: ${sheet(f)[1][0].toLowerCase() + sheet(f)[1].slice(1)}${f.gale ? '. Double pay in this gale' : ''}`.replace('slick rick', 'Slick Rick').replace('main street', 'Main Street'); },
   start(kit) { // kit: town.js's ground, walls, people and screens
     let job = null, asker = null, moved = [], rnd = Math.random;
     const at = () => kit.now(), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -105,30 +113,30 @@ window.Favors = {
       },
     };
     function finish(q, text) {
-      const j = job, { S, town } = at(); stop(); if (j.dig) { const n = G.hunt(S, town, 'dig'); Snd.play('big'); kit.banner(`The payroll! ${money(n)}`, 'Gold pieces, in a paymaster’s satchel, under everybody’s feet'); kit.track('hunt_done'); return kit.save(); }
-      const n = G.favorDone(S, town, q); Snd.play('big'); kit.banner(`${money(n)}, and a good name`, text + '.'); const a = ASK[town][j.kind]; if (a[3]) kit.toast(a[3], 4200, 'good'); if (j.kind === 'tail') kit.toast(`The deal fell through. Rick’s out ${money(G.favor(S, town).rick)}.`, 4200, 'good'); kit.track('favor_done', { kind: j.kind }); kit.save();
+      const j = job, { S, town } = at(); stop(); kit.quiet(); if (j.dig) { const n = G.hunt(S, town, 'dig'); Snd.play('big'); kit.banner(`The payroll! ${money(n)}`, 'Gold pieces, in a paymaster’s satchel, under everybody’s feet'); kit.track('hunt_done'); return kit.save(); }
+      const f = G.favor(S, town), a = sheet(f), was = G.friend(S, town), n = G.favorDone(S, town, q); Snd.play('big'); if (f.story === 3) { kit.banner('Junie’s boat is in the water', `${money(n)}, and a friend on the bay`); kit.toast('The Eleven Dollars fishes for you now. Pick Junie’s ground on the Captains page.', 6500, 'good'); kit.track('junie_done'); } else kit.banner(`${money(n)}, and a good name`, text + '.'); if (!was && G.friend(S, town)) kit.toast(`${FRIEND[town][0]} ${FRIEND[town][1]}`, 6500, 'good'); else if (town !== 'stonington' && !was) kit.toast(`Help ${FRIEND[town][0]} once more and you’ll have a friend here.`, 4200); if (a[3]) kit.toast(a[3], 4200, 'good'); if (j.kind === 'tail') kit.toast(`The deal fell through. Rick’s out ${money(f.rick)}.`, 4200, 'good'); kit.track('favor_done', { kind: j.kind }); kit.save();
     }
-    function fail(text) { const k = job.dig ? 'the hunt' : 'it'; stop(); Snd.play('bad'); kit.toast(`${text} You can try ${k} again.`, 4500, 'bad'); }
+    function fail(text) { const k = job.dig ? 'the hunt' : 'it'; stop(); kit.quiet(); Snd.play('bad'); kit.toast(`${text} You can try ${k} again.`, 4500, 'bad'); }
     function stop() { if (job && job.end) job.end(); if (job && job.lead) kit.heel(); job = null; }
     function begin(kind, q) { stop(); const { S, town } = at(); rnd = G.rng(G.hash(S.seed, 'favor', S.day, town, kind, S.rolls)); job = KIND[kind](q || {}); if (!job) return kit.toast('Not a good time for it. Ask again tomorrow.', 3000); job.kind = kind; Snd.play('horn'); }
 
     return {
       get job() { return job; }, stop, route,
-      hud: () => job ? job.hud() : today() && asker ? { t: `${asker.name} needs a hand`, s: ASK[at().town][today().kind][1], p: null } : null,
+      hud: () => job ? job.hud() : today() && asker ? { t: `${asker.name} needs a hand`, s: sheet(today())[1], p: null } : null,
       way: () => job ? job.way() : today() && asker ? asker : null,
       lead: () => job && job.lead ? job.lead() : null,
       marks: () => job ? job.marks() : today() && asker ? [{ x: asker.x, z: asker.z, y: asker.y, kind: 'ask' }] : [],
       step(dt, bump) { if (job) job.step(dt, bump); },
       arrive() { // whoever needs a hand waits near the pier
-        stop(); for (const { p, road } of moved) { const c = road && road[p.k]; Object.assign(p, { road, v: 0 }, c ? { x: c.x + c.sx * p.dir, z: c.z + c.sz * p.dir } : {}); } moved = []; asker = null; const f = today(), { people, town, start } = at(); if (!f) return; asker = people.find(p => p.name === ASK[town][f.kind][0]) || people[0];
+        stop(); for (const { p, road } of moved) { const c = road && road[p.k]; Object.assign(p, { road, v: 0 }, c ? { x: c.x + c.sx * p.dir, z: c.z + c.sz * p.dir } : {}); } moved = []; asker = null; const f = today(), { people, town, start } = at(); if (!f) return; asker = people.find(p => p.name === sheet(f)[0]) || people[0];
         if (town === 'stonington' && asker.road) { const q = kit.closest(38, -115, 9); if (q) { const by = [[2.5, 1], [-2.5, 1], [0, 3], [3, -2], [-3, -2]].map(([a, b]) => kit.closest(q.x + a, q.z + b, 3)).find(s => s && people.every(p => p === asker || far(p, s) > 1.8)) || q; moved.push({ p: asker, road: asker.road }); Object.assign(asker, { road: null, x: by.x, z: by.z, v: 0 }); } }
       },
       prompt() { const f = !job && today(); return f && asker && far(asker, at().me) < 4 ? { id: 'favor', p: asker, t: `Help ${asker.name}` } : null; },
-      draw() { const f = today(); if (!f) return null; const a = ASK[f.town][f.kind]; return { n: a[1], b: `${a[0]} needs a hand. Up to ${money(f.pay)}.`, h: `<blockquote>“${a[2]}”</blockquote>${kit.button('favor', 'I’ll do it')}` }; },
-      go() { const f = today(); if (f) { begin(f.kind, ASK[f.town][f.kind][4]); if (job) kit.track('favor_start', { kind: f.kind }); } },
+      draw() { const f = today(); if (!f) return null; const a = sheet(f); return { n: a[1], b: `${a[0]} needs a hand. Up to ${money(f.pay)}${f.gale ? ', double in this gale' : ''}.`, h: `<blockquote>“${a[2]}”</blockquote>${kit.button('favor', 'I’ll do it')}` }; },
+      go() { const f = today(); if (f) { begin(f.kind, sheet(f)[4]); if (job) kit.track('favor_start', { kind: f.kind }); } },
       list(row, btn) { // for the map
-        const { S, town } = at(), f = today(), i = S.hunt || 0; let h = ''; if (S.tut !== undefined) return h; if (f && asker) h += row(ASK[town][f.kind][1], `${asker.name} is near the pier. Up to ${money(f.pay)}.`, btn('guide:favor', 'Show me', false, true));
-        if (i < G.HUNT.length) h += row('The quarry payroll', CLUE[i], i ? `<span class="muted">${i} of ${G.HUNT.length}</span>` : ''); else h += row('The quarry payroll', 'Found, after all these years.', ''); return h ? '<h4>Adventures</h4>' + h + '<h4>Places</h4>' : '';
+        const { S, town } = at(), f = today(), i = S.hunt || 0; let h = ''; if (S.tut !== undefined) return h; if (f && asker) h += row(sheet(f)[1], `${asker.name} is near the pier. Up to ${money(f.pay)}.`, btn('guide:favor', 'Show me', false, true));
+        if (i < G.HUNT.length) h += row('The quarry payroll', CLUE[i], i ? `<span class="muted">${i} of ${G.HUNT.length}</span>` : ''); else h += row('The quarry payroll', 'Found, after all these years.', ''); if (town === 'stonington') h += row('Junie’s skiff', ['Junie is saving up for a boat. Helping out would get it there sooner.', 'Junie found a skiff. It needs work, and so does Junie’s painting.', 'Painted, patched and nearly ready to launch.', 'Launched! The Eleven Dollars fishes for you.'][G.chapter(S)], `<span class="muted">${G.chapter(S)} of 3</span>`); return h ? '<h4>Adventures</h4>' + h + '<h4>Places</h4>' : '';
       },
       hunt(place) { const { S, town } = at(), i = S.hunt || 0; if (!(G.huntAt(S, town, place) || i === 4 && town === 'stonington' && place === 'library')) return ''; const t = TALE[i]; return `<h4>${t[0]}</h4><p class="lead">${t[1]}</p>${kit.button('hunt', t[2])}`; },
       dig(place) { const { S, town } = at(); if ((S.hunt || 0) === 4) { begin('seek', { what: 'the payroll' }); if (job) job.dig = true; return null; } const n = G.hunt(S, town, place); if (n < 0) return null; Snd.play(n ? 'cash' : 'good'); if (!n) kit.track('hunt_start'); return `${n ? `<b>${money(n)} in old silver.</b> ` : ''}${CLUE[S.hunt]}`; },

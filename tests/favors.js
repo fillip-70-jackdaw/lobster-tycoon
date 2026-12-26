@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
   const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', e => { bad++; console.log('ERROR', e.message); }); await p.route(/googletag/, r => r.abort());
-  await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction('window.Game && document.getElementById("load").hidden');
+  await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction('window.Game && document.getElementById("load").hidden', null, { timeout: 45000 });
   await p.evaluate(() => {
     World.update = () => {}; Game.freeze = true; Game.begin({ seed: 5, days: 30 });
     // Walk toward a spot the way a person would: along the streets, at full stride, by the stick

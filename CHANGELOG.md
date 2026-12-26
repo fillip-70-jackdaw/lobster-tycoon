@@ -1,5 +1,21 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-26 — Skill, second chances and people who remember
+
+### New Features
+- Clean hauls in a row bring up more each time, and long sorting streaks pay more. A miss ends the run
+- After a slow day, or when prices are low, someone has freight to move. It's on the Today page and needs no lobsters
+- Junie's skiff: three favors in Stonington, and Junie launches a boat that fishes for you
+- Help someone twice in Rockland, Camden, Bar Harbor or Matinicus and you have a friend there, with a lasting perk
+- Favors pay double in a gale
+
+### Changes
+- Races are rarer and bigger: two in the ten-day season besides the regatta, with Rick's money against yours
+- The first Rockland contract is small and gives you three days. Suppers are served until half past six, and the kitchens are a little less fussy about freshness
+
+### Bug Fixes
+- The guide light in a race to Camden pointed across the ledge, so you couldn't win by following it. It now keeps to deep water everywhere
+
 ## 2026-12-26 — Adventures ashore, and a first day that pays
 
 ### New Features

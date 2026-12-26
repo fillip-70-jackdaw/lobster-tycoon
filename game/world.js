@@ -691,7 +691,7 @@ function float(o, x, z, a, spd, dt) {
 
 // ---------- Other people on the bay ----------
 function traffic(S, dt) {
-  const list = []; const day = S.hour > 5.2 && S.hour < 19; for (const c of S.crew) list.push(['c' + c.id, 1, { joe: '#2f7f8a', ben: '#6f9a3f', sarah: '#c23f5e', jim: '#4a5a78', lucy: '#e0b03f' }[c.id], c.ground, c.id === 'jim' || !storm]);
+  const list = []; const day = S.hour > 5.2 && S.hour < 19; for (const c of S.crew) list.push(['c' + c.id, 1, { joe: '#2f7f8a', ben: '#6f9a3f', sarah: '#c23f5e', jim: '#4a5a78', lucy: '#e0b03f', junie: '#e0602a' }[c.id], c.ground, c.id === 'jim' || !storm]);
   if (!S.rick.out) for (let i = 0; i < 2; i++) list.push(['r' + i, i ? 1 : 2, '#6a3a92', rickGround(S, i), !storm]); list.push(['s0', 1, '#3f6f4f', 'hurricane', !storm], ['s1', 1, '#b0573a', 'matinicus', !storm]);
   for (const id in boats) if (!list.some(l => l[0] === id)) { scene.remove(boats[id].g); delete boats[id]; }
   for (const [id, kind, col, gid, out] of list) {
