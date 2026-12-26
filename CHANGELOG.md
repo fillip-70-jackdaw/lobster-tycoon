@@ -1,5 +1,18 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-26 — A landing page that shows the game
+
+### New Features
+- The title plays moments from the game behind it: the harbor, a trap coming up and its lobsters on the gauge, a race with Rick, a lighthouse after dark (`game/reel.js`). It runs on a season of its own, and stays on the harbor for anyone who asks their device for less motion
+- A picture of the harbor and a progress bar while the game loads (`game/boot.js`, `game/still/`)
+- About the game: a short description and three pictures below the title
+- A new preview picture for shared links (`assets/share.jpg`)
+
+### Changes
+- The title says what you do and that it's free
+- New players get one big button. Tutorial and the original game are smaller, and the daily challenge waits until you've finished a season
+- Returning players see their own boat in the harbor, and their boat and cash on the Continue button
+
 ## 2026-12-26 — A true chart, a real seabed, and the real lights and buoys
 
 ### New Features

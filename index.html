@@ -3,15 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lobster Tycoon 2</title>
+<title>Lobster Tycoon 2: a free lobster fishing game</title>
 <meta name="claude:search" content="Lobster Tycoon 2 is a 3D fishing and business game set on a compressed Penobscot Bay in Maine. You steer a boat, set and haul traps, gauge each lobster, sell in five harbors, build up a wharf and hire captains over a season that ends on the Fourth of July. It looks like a sunlit low-poly coast with a moving sea. Also: boat game, management sim, open-world tycoon.">
-<meta name="description" content="Steer the boat, haul the traps, build the wharf. A 3D lobster fishing tycoon on the coast of Maine.">
+<meta name="description" content="Haul traps, gauge your catch, race your rival and build a lobster business in the real Penobscot Bay, Maine. A free 3D game in your browser, nothing to install.">
 <meta property="og:title" content="Lobster Tycoon 2">
-<meta property="og:description" content="Steer the boat, haul the traps, build the wharf. 10 days to the Fourth of July on the coast of Maine.">
-<meta property="og:image" content="https://lobstertycoon.com/assets/og-image.png">
+<meta property="og:description" content="Haul traps, sell your catch and build a lobster business on the coast of Maine. Free, nothing to install.">
+<meta property="og:image" content="https://lobstertycoon.com/assets/share.jpg">
 <meta property="og:url" content="https://lobstertycoon.com">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#17333c">
+<link rel="canonical" href="https://lobstertycoon.com/">
+<link rel="preload" as="image" href="game/still/wide.webp" media="(min-width:701px)">
+<link rel="preload" as="image" href="game/still/tall.webp" media="(max-width:700px)">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="game/style.css">
 <!--analytics-->
@@ -21,23 +24,41 @@
 </head>
 <body>
 <canvas id="sea" aria-label="The bay"></canvas>
-<div id="load"><h1>Lobster Tycoon 2</h1><p>Rowing out to the mooring…</p></div>
+<div id="load"><h1>Lobster<br>Tycoon 2</h1><p class="lead">One skiff, five old traps, and ten days to the Fourth of July.</p><div id="lo-w" role="status"><i><b id="lo-bar"></b></i><span>Rowing out to the mooring…</span></div></div>
+<script src="game/boot.js"></script>
 <div id="fail" hidden><h1>No 3D here</h1><p>This game needs WebGL, and this browser has it turned off.</p></div>
 
 <div id="lost" role="alert" hidden><h1>The picture dropped out</h1><p id="lo-p"></p><button class="btn primary" id="lo-go">Bring it back</button></div>
 
 <section id="title" class="screen" hidden>
-  <h1>Lobster<br>Tycoon 2</h1>
-  <p>One skiff, five old traps, and ten days to the Fourth of July.</p>
-  <nav>
-    <button class="btn primary" id="t-rival" hidden></button>
-    <button class="btn primary" id="t-continue" hidden></button>
-    <button class="btn primary" id="t-new">New season</button>
-    <button class="btn" id="t-learn">Tutorial</button>
-    <button class="btn" id="t-daily">Today’s shared challenge</button>
-    <!--classic--><a class="btn" id="t-classic" href="classic/index.html">Play the original game</a><!--/classic-->
-  </nav>
-  <small id="t-best"></small><small id="t-book" hidden><button id="t-bookb"></button></small>
+  <i id="t-shade"></i>
+  <div id="hero">
+    <h1>Lobster<br>Tycoon 2</h1>
+    <p class="lead">One skiff, five old traps, and ten days to the Fourth of July.</p>
+    <p class="what">Haul traps, sell your catch, and build a lobster business in the real Penobscot Bay. Free, nothing to install.</p>
+    <nav>
+      <button class="btn primary" id="t-rival" hidden></button>
+      <button class="btn primary" id="t-continue" hidden><b id="tc-t"></b><span id="tc-s"></span></button>
+      <button class="btn primary" id="t-new">New season</button>
+      <button class="btn" id="t-daily" hidden>Today’s challenge</button>
+      <button class="btn small" id="t-learn">Tutorial</button>
+      <!--classic--><a class="btn small" id="t-classic" href="classic/index.html">The original game</a><!--/classic-->
+    </nav>
+    <small><span id="t-best"></span><span id="t-book" hidden><button id="t-bookb"></button></span><button id="t-more">About the game</button></small>
+    <div id="t-catch" aria-hidden="true"><div id="tk-art"></div><b id="tk-t"></b></div>
+  </div>
+  <article id="about">
+    <h2>About the game</h2>
+    <p>Your grandfather left you a skiff and five traps in Stonington, Maine. Haul them, check every lobster against the gauge, and get the catch to a wharf while it’s fresh. Every dollar can go into more traps, a bigger boat, a crew and a wharf of your own.</p>
+    <p>Slick Rick wants the same water. Hold your fishing grounds, race him to market, and be ahead of him when the fireworks go up on the Fourth of July.</p>
+    <div id="ab-pics">
+      <figure><img src="game/still/haul.webp" width="800" height="500" loading="lazy" alt="A lobsterman hauling a trap aboard his boat"><figcaption>Haul a trap and see what came up</figcaption></figure>
+      <figure><img src="game/still/race.webp" width="800" height="500" loading="lazy" alt="Two lobster boats racing side by side"><figcaption>Race Slick Rick to market</figcaption></figure>
+      <figure><img src="game/still/town.webp" width="800" height="500" loading="lazy" alt="A fisherman and his dog on Main Street in Stonington"><figcaption>Go ashore in five harbors with Chowder, your dog</figcaption></figure>
+    </div>
+    <p>A season is 10 or 30 days, and the game saves as you go. It plays on a phone, a tablet or a computer.</p>
+    <button class="btn primary" id="ab-go">Play now</button>
+  </article>
 </section>
 
 <div id="hud" hidden>
@@ -158,6 +179,7 @@
 <script src="game/world.js"></script>
 <script src="game/audio.js"></script>
 <script src="game/town.js"></script>
+<script src="game/reel.js"></script>
 <script src="game/main.js"></script>
 </body>
 </html>
