@@ -79,7 +79,7 @@
   <canvas id="mini" width="336" height="336" role="button" aria-label="Open the chart"></canvas>
   <div id="acts">
     <div id="bilge" hidden><b id="bi-t"></b><i class="bar"><b id="bi-b"></b></i><span id="bi-s"></span></div>
-    <span id="auto" hidden>Autopilot</span>
+    <button id="auto" hidden><i></i><span id="auto-t">Autopilot: speed up</span></button>
     <button id="winch" hidden>Tap as the trap breaks the surface<span id="w-track"><i id="w-zone"></i><i id="w-needle"></i></span></button>
     <button class="btn" id="act2" hidden><kbd>Q</kbd><span id="act2-t"></span></button>
     <button class="btn" id="act" hidden><kbd>E</kbd><span id="act-t"></span></button>
@@ -140,7 +140,7 @@
 
 <section id="season" class="screen panel mid" hidden>
   <h2 id="s-rank"></h2><div id="s-stars"></div><div id="s-worth"></div><p id="s-line"></p><div id="s-stats"></div>
-  <button class="btn primary" id="s-share">Copy a challenge for a friend</button><button class="btn" id="s-book">Catch book</button><button class="btn" id="s-more">Keep fishing after the Fourth</button><button class="btn" id="s-new">Start a new season</button>
+  <button class="btn primary" id="s-share">Challenge a friend</button><button class="btn" id="s-book">Catch book</button><button class="btn" id="s-more">Keep fishing after the Fourth</button><button class="btn" id="s-new">Start a new season</button>
 </section>
 
 <section id="length" class="screen panel mid" hidden>
@@ -178,6 +178,7 @@
 <script src="game/life.js"></script>
 <script src="game/world.js"></script>
 <script src="game/audio.js"></script>
+<script src="game/favors.js"></script>
 <script src="game/town.js"></script>
 <script src="game/reel.js"></script>
 <script src="game/main.js"></script>

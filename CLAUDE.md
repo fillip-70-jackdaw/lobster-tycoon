@@ -26,6 +26,7 @@ You start a 10-day (or 30-day) summer in Stonington with $1,500, a skiff and ten
 - `game/main.js`: input, driving, screens, saving, main loop. The tutorial is `LESSONS`: each step has its text, a test for when it's done, and where the guiding light stands. It runs on a practice season (`S.tut`) that is never saved
 - `game/life.js`: sailboats, the cruise ship, seals and the fireworks, exposes `Life` (called once by `world.js`, loads before it). Drawing only. Where boats lie at anchor is in `sim.js` (`ANCHORED`, `SHIP`), because they block the way; keep them out of the routes between harbors
 - `game/harbors.js`: Rockland, Camden, Bar Harbor and Matinicus: streets, landmarks and shops, exposes `Harbors` (called once by `world.js`, loads before it). Positions are harbor-local: +z out to sea, x along the shore. `lay` sets a building down, `solid` gives it walls, `place` gives it a door. Streets and lots come from `shores.js`; `spot` stands a landmark on its lot, `fill` builds the ordinary buildings, `nook` finds open ground. `street(id, x, z)` in `sim.js` is the distance to the nearest street; landmark facts and locals are in `town.js` (`SIGHT`, `FOLKS`)
+- `game/favors.js`: the adventures ashore (a favor a day in each town, and the quarry payroll hunt), exposes `Favors`. Started by `town.js`, loads before it. Pay and the hunt's stops are `FAVOR`, `HUNT` and `HUNTPAY` in `sim.js`; the words are at the top of the file
 - `game/town.js`: going ashore: walking, townsfolk, shops and the crate race, exposes `Shore`. Shop items and prices live in `sim.js` (`DAILY`, `KEEPS`, `STYLE`). To add a place, build it in `makeStonington`, call `solid` for its walls and `place` for its door, then add its screen to `draw` in `town.js`
 - `game/audio.js`: synthesized sound
 - `game/vendor/three.min.js`: Three.js 0.188.0 bundled as one plain script, so the game also works from `file://`
@@ -40,6 +41,8 @@ You start a 10-day (or 30-day) summer in Stonington with $1,500, a skiff and ten
 - `node tests/playthrough.js 1 31` and `node tests/touch.js` after changing the interface (both need Playwright)
 - `node tests/ashore.js` after changing the town, the shops or anything in `makeStonington`. It fails if a place can't be reached on foot
 - `node tests/towns.js [town]` after changing `harbors.js`, `shores.js` or anything ashore outside Stonington
+- `node tests/favors.js [town]` after changing `favors.js`, streets or anything you can bump into ashore
+- `node tests/courses.js` after changing `path`, the seabed, harbors or anything at anchor. The autopilot sails from every harbor to every other one
 - `node tests/tutorial.js` after changing controls, screens or `LESSONS`
 - `node tests/race.js` after changing boat speeds or Rick. A sharp line should win about 90% of first races, a sloppy one about a third. Run it after moving islands too
 

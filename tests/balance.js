@@ -11,7 +11,7 @@ function play(seed, skill, days = 10, bold = false) {
     let secs = (20 - S.hour) * 14; const per = (S.gear.hauler ? 3 : 5) + (S.gear.sternman ? 1 : 6) + 60 / G.HULLS[S.hull].speed * 1.3;
     const u = bold && G.runOn(S, S.day), windy = d => G.weatherOn(S, d) === 'gale', trip = u && !u.last && !windy(S.day) && !windy(S.day + 1) ? u : null;
     const away = bold && S.traps.some(t => G.exposure(t.x, t.z) > .3); let reserve = trip ? 95 : (away ? 3.6 : 2) * 600 / G.HULLS[S.hull].speed * (skill > .5 ? .6 : .2);
-    for (const t of [...S.traps]) { if (secs < reserve + per / skill) break; secs -= per / skill; S.hour = 20 - secs / 14; const c = G.haulTrap(S, t.id, r() < skill); if (G.lbs(S.hold) < G.HULLS[S.hull].hold - 12) for (const l of c) G.cull(S, l, r() < .85 + .15 * skill ? G.byTheBook(l) : 'keep'); }
+    for (const t of [...S.traps]) { if (secs < reserve + per / skill) break; secs -= per / skill; S.hour = 20 - secs / 14; const c = G.haulTrap(S, t.id, r() < skill); if (G.lbs(S.hold) < G.HULLS[S.hull].hold - 12) for (const l of c) G.cull(S, l, r() < .85 + .15 * skill ? G.byTheBook(l) : 'keep', null, S.gear.sternman); }
     if (trip) for (const t of S.traps.slice()) if (secs > 45) { G.takeAboard(S, t.id); secs -= 1; }
     let n = 0; while (S.aboard && n++ < 3000) { const g = trip ? trip.g : G.GROUNDS[0], x = g.x + (r() - .5) * 260, z = g.z + (r() - .5) * 260; if (trip ? G.expected(S, x, z) > (n > 1500 ? 8 : 16) : G.habitat(x, z, S) > .8 * skill * (n > 1500 ? .3 : 1)) G.setTrap(S, x, z); }
     G.spoil(S, 2.5 / skill); // the catch averages a couple of hours aboard, longer for a slow hand

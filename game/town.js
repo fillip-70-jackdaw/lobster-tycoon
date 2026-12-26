@@ -8,7 +8,7 @@ const HOME = { x: 47, z: -84, a: Math.PI }; let START = HOME, town = 'stonington
 
 // ---------- Where you can walk ----------
 function ground(x, z, y) {
-  for (const d of W.shore.decks) { const a = x - d.x, b = z - d.z; if (Math.abs(a * d.c - b * d.s) < d.w && Math.abs(a * d.s + b * d.c) < d.d && (y === undefined || d.y - y < 1.75)) return d.y; }
+  for (const d of W.shore.decks) { const a = x - d.x, b = z - d.z; if (Math.abs(a * d.c - b * d.s) < d.w && Math.abs(a * d.s + b * d.c) < d.d && (y === undefined || d.y - y < 2)) return d.y; } // a high enough step that you can't end up underneath
   const h = G.height(x, z); return h > .7 && (y === undefined || h - y < 1.75) ? h : null;
 }
 const blocked = (x, z, r) => [W.shore.solids, W.shore.wharf].some(L => L.some(q => { const a = x - q.x, b = z - q.z; return Math.abs(a) < q.r && Math.abs(b) < q.r && Math.abs(a * q.c - b * q.s) < q.w + r && Math.abs(a * q.s + b * q.c) < q.d + r; }));
@@ -109,38 +109,42 @@ function populate() {
   doorsteps();
 }
 
+// ---------- Adventures: favors.js ----------
+const fav = window.Favors.start({ now: () => ({ S, me, dog, people, town, start: START }), ground, blocked, canReach, closest, talk: (p, t) => talk(p, t), places: () => W.shore.places, toast: (...a) => api.toast(...a), banner: (...a) => api.banner(...a), save: () => api.save(), track: (...a) => api.track(...a), heel: () => { trail = []; }, button: (d, t) => btn(d, t) }); let note = '';
+
 // ---------- Walking ----------
-function enter(state, id) { S = G.ashore(state); arrive(id); me = { x: START.x, z: START.z, y: 2.97, a: START.a, yaw: START.a, v: 0, cheer: 0 }; here = null; W.cam.yaw = 0; W.cam.pitch = 0; for (const q of lost) q.got = S.found.includes(q.i); watching = null; heel(); }
-let trail = [], watching = null; function heel() { trail = []; for (const [a, b] of [[1.3, .4], [-1.3, .4], [0, -1.5], [0, 0]]) { const x = me.x + a, z = me.z + b, y = ground(x, z, me.y); if (y !== null && !blocked(x, z, .3)) { Object.assign(dog, { x, z, y, a: me.a, v: 0, s: 0, go: false, name: 'Chowder' }); return; } } }
+function enter(state, id) { S = G.ashore(state); arrive(id); me = { x: START.x, z: START.z, y: 2.97, a: START.a, yaw: START.a, v: 0, cheer: 0 }; here = null; W.cam.yaw = 0; W.cam.pitch = 0; for (const q of lost) q.got = S.found.includes(q.i); watching = null; heel(); fav.arrive(); }
+let trail = [], watching = null, hit = 0; function heel() { trail = []; for (const [a, b] of [[1.3, .4], [-1.3, .4], [0, -1.5], [0, 0]]) { const x = me.x + a, z = me.z + b, y = ground(x, z, me.y); if (y !== null && !blocked(x, z, .3)) { Object.assign(dog, { x, z, y, a: me.a, v: 0, s: 0, go: false, name: 'Chowder' }); return; } } }
 // Everybody comes down to the end of the pier for the fireworks
 function watch(state) {
-  enter(state, 'stonington'); const p = G.PORTS.stonington; Object.assign(me, { x: p.sx - 8.3, z: p.sz + 28.4, a: 0, yaw: 0, cheer: 1.5 }); Object.assign(dog, { x: me.x + 1.1, z: me.z + .2, y: 2.97, a: 0, happy: 60 });
+  enter(state, 'stonington'); const p = G.PORTS.stonington; Object.assign(me, { x: p.sx - 8.3, z: p.sz + 28.4, a: 0, yaw: 0, cheer: 1.5 }); Object.assign(dog, { x: me.x + 1.1, z: me.z + .2, y: 2.97, a: 0, happy: 60 }); fav.stop();
   watching = [[-10.1, 28.7], [-6, 27.9], [-9.8, 27.1], [-5.9, 26.3], [-10.2, 25.6], [-6.6, 25.2], [-10.1, 14], [-6.4, 14]].map(([x, z], i) => ({ ...people[i % people.length], road: null, x: p.sx + x, z: p.sz + z, y: 2.97, a: (i % 3 - 1) * .16, v: 0, talk: 0, cheer: 0 }));
 }
 function step(dt, right, fwd, steady) {
   const m = Math.hypot(right, fwd), top = 9.4 * (G.perk(S, 'coffee') ? 1.12 : 1); let want = 0;
   if (m > .15) { me.pet = 0; const a = Math.atan2(Math.sin(me.yaw) * fwd - Math.cos(me.yaw) * right, Math.cos(me.yaw) * fwd + Math.sin(me.yaw) * right); want = top * Math.min(1, m); me.a += wrap(a - me.a) * (1 - Math.exp(-dt * 12)); const da = wrap(a - me.yaw); if (!steady && Math.abs(da) < 2.5) me.yaw += clamp(da, -1, 1) * dt * 1.7; }
   if (me.pet > 0) { me.pet -= dt; if (me.pet <= 0) trail = []; else if (!steady) me.yaw += wrap(me.a + 1.15 - me.yaw) * (1 - Math.exp(-dt * 3)); } // swing round to see it
-  me.v = lerp(me.v, want, 1 - Math.exp(-dt * 9)); me.cheer = Math.max(0, me.cheer - dt);
-  if (me.v > .05) {
+  let bump = false; hit = Math.max(0, hit - dt); me.v = lerp(me.v, want, 1 - Math.exp(-dt * 9)); me.cheer = Math.max(0, me.cheer - dt);
+  if (me.v > .05) { const X = me.x, Z = me.z;
     const nx = me.x + Math.sin(me.a) * me.v * dt, nz = me.z + Math.cos(me.a) * me.v * dt, stuck = blocked(me.x, me.z, .45), ok = (x, z) => ground(x, z, me.y) !== null && (stuck || !blocked(x, z, .45));
-    if (ok(nx, nz)) { me.x = nx; me.z = nz; } else if (ok(nx, me.z)) me.x = nx; else if (ok(me.x, nz)) me.z = nz; else me.v *= .5;
+    if (ok(nx, nz)) { me.x = nx; me.z = nz; } else if (ok(nx, me.z)) me.x = nx; else if (ok(me.x, nz)) me.z = nz; 
+    if (Math.hypot(me.x - X, me.z - Z) < me.v * dt * .3) { if (me.v > 5.5 && !hit) { bump = true; hit = 1.2; } me.v *= .5; } // up against something
   }
   const g = ground(me.x, me.z, me.y); if (g !== null) me.y = lerp(me.y, g, 1 - Math.exp(-dt * 14));
-  for (const p of people) {
-    p.talk = Math.max(0, p.talk - dt); const d = Math.hypot(p.x - me.x, p.z - me.z); p.y = ground(p.x, p.z) || p.y || 2;
+  fav.step(dt, bump); for (const p of people) {
+    p.talk = Math.max(0, p.talk - dt); const d = Math.hypot(p.x - me.x, p.z - me.z); p.y = ground(p.x, p.z) || p.y || 2; if (p.led) continue;
     if (d < 4.2 || !p.road) { p.v = 0; if (d < 7) p.a += wrap(Math.atan2(me.x - p.x, me.z - p.z) - p.a) * dt * 5; continue; } if (p.wait > 0) { p.wait -= dt; p.v = 0; continue; }
     const c = p.road[p.k], t = { x: c.x + c.sx * p.dir, z: c.z + c.sz * p.dir }, e = Math.hypot(t.x - p.x, t.z - p.z); // keep to the side, out of your way
     if (e < .8) { p.k += p.dir; if (p.k < 0 || p.k >= p.road.length) { p.dir *= -1; p.k += p.dir * 2; } if (Math.random() < .06) p.wait = 2 + Math.random() * 5; continue; }
     p.v = p.pace; p.a += wrap(Math.atan2(t.x - p.x, t.z - p.z) - p.a) * dt * 6; p.x += (t.x - p.x) / e * p.v * dt; p.z += (t.z - p.z) / e * p.v * dt;
   }
   { // Chowder walks where you walked, so she never cuts through a house
-    const end = trail[trail.length - 1] || dog, ox = dog.x, oz = dog.z, oa = dog.a; if (Math.hypot(me.x - end.x, me.z - end.z) > .25) trail.push({ x: me.x, z: me.z }); let left = 0, q = dog, look = null;
-    for (const t of trail.concat(me)) { left += Math.hypot(t.x - q.x, t.z - q.z); q = t; if (!look && left > .7) look = t; } // look: a little way ahead, so she takes corners smoothly
-    dog.happy = Math.max(0, dog.happy - dt); dog.go = left > (dog.go ? 1.75 : 2.5); dog.s = lerp(dog.s || 0, dog.go && !(me.pet > 0) ? clamp(me.v + (left - 2.3) * 2.2, .9, 14) : 0, 1 - Math.exp(-dt * 6));
-    if (me.pet > 0) { trail = []; const X = me.sit.x - dog.x, Z = me.sit.z - dog.z, D = Math.hypot(X, Z), m = Math.min(D, dt * Math.min(3.2, .4 + D * 5)); if (D > .001) { dog.x += X / D * m; dog.z += Z / D * m; } dog.a += wrap(me.a + 1.57 - dog.a) * (1 - Math.exp(-dt * 6)); }
+    const lead = fav.lead(); if (lead) trail = lead; const end = trail[trail.length - 1] || dog, ox = dog.x, oz = dog.z, oa = dog.a; if (!lead && Math.hypot(me.x - end.x, me.z - end.z) > .25) trail.push({ x: me.x, z: me.z }); let left = 0, q = dog, look = null;
+    for (const t of lead ? trail : trail.concat(me)) { left += Math.hypot(t.x - q.x, t.z - q.z); q = t; if (!look && left > .7) look = t; } // look: a little way ahead, so she takes corners smoothly
+    dog.happy = Math.max(0, dog.happy - dt); dog.go = lead ? left > .3 && Math.hypot(me.x - dog.x, me.z - dog.z) < (dog.go ? 9 : 5.5) : left > (dog.go ? 1.75 : 2.5); dog.s = lerp(dog.s || 0, dog.go && !(me.pet > 0) ? lead ? Math.min(7.6, 2 + left) : clamp(me.v + (left - 2.3) * 2.2, .9, 14) : 0, 1 - Math.exp(-dt * 6));
+    if (me.pet > 0) { if (!lead) trail = []; const X = me.sit.x - dog.x, Z = me.sit.z - dog.z, D = Math.hypot(X, Z), m = Math.min(D, dt * Math.min(3.2, .4 + D * 5)); if (D > .001) { dog.x += X / D * m; dog.z += Z / D * m; } dog.a += wrap(me.a + 1.57 - dog.a) * (1 - Math.exp(-dt * 6)); }
     else {
-      let go = Math.min(dog.s * dt, Math.max(0, left - 1.5)); while (go > 0 && trail.length) { const t = trail[0], d = Math.hypot(t.x - dog.x, t.z - dog.z); if (d < .02) { trail.shift(); continue; } const m = Math.min(d, go); dog.x += (t.x - dog.x) / d * m; dog.z += (t.z - dog.z) / d * m; go -= m; if (m === d) trail.shift(); }
+      let go = Math.min(dog.s * dt, Math.max(0, left - (lead ? 0 : 1.5))); while (go > 0 && trail.length) { const t = trail[0], d = Math.hypot(t.x - dog.x, t.z - dog.z); if (d < .02) { trail.shift(); continue; } const m = Math.min(d, go); dog.x += (t.x - dog.x) / d * m; dog.z += (t.z - dog.z) / d * m; go -= m; if (m === d) trail.shift(); }
       const to = dog.s > .4 && look ? look : me, turn = wrap(Math.atan2(to.x - dog.x, to.z - dog.z) - dog.a); if (dog.s > .4 || Math.abs(turn) > .35 || dog.turning) { dog.turning = Math.abs(turn) > .06; dog.a += clamp(turn * (1 - Math.exp(-dt * 9)), -dt * 7, dt * 7); }
     }
     if (dt > 0) dog.v = lerp(dog.v, Math.min(14, Math.hypot(dog.x - ox, dog.z - oz) / dt + Math.abs(wrap(dog.a - oa)) / dt * .22), 1 - Math.exp(-dt * 14)); // how fast she really moved, for her legs
@@ -156,11 +160,12 @@ function bubble() { const e = $('say'), p = say && W.project(say.p.x, (say.p.y |
 function talk(p, text) { say = { p, t: 3 + text.length * .055 }; $('say-n').textContent = p.name; $('say-t').textContent = text; bubble(); }
 function context() {
   const d = p => Math.hypot(p.x - me.x, p.z - me.z), q = W.shore.places.filter(p => d(p) < 2.8).sort((a, b) => d(a) - d(b))[0], f = people.filter(p => d(p) < 4).sort((a, b) => d(a) - d(b))[0];
-  here = q ? { id: 'place', p: q, t: q.id === 'crates' ? 'Run the crates' : q.id === 'lobster' ? 'Pose with Big Larry' : /^stand_|^(pie|green|amphi|falls|balance)$/.test(q.id) ? `Stop at ${q.name}` : `Go in ${q.name}` } : f ? { id: 'talk', p: f, t: `Talk to ${f.name}` } : d(START) < 5 ? { id: 'board', t: 'Back to your boat' } : d(dog) < 3 && me.v < .4 && !dog.happy ? { id: 'dog', t: 'Pet Chowder' } : null; return here;
+  here = fav.prompt() || (q ? { id: 'place', p: q, t: q.id === 'crates' ? 'Run the crates' : q.id === 'lobster' ? 'Pose with Big Larry' : /^stand_|^(pie|green|amphi|falls|balance)$/.test(q.id) ? `Stop at ${q.name}` : `Go in ${q.name}` } : f ? { id: 'talk', p: f, t: `Talk to ${f.name}` } : d(START) < 5 ? { id: 'board', t: 'Back to your boat' } : d(dog) < 3 && me.v < .4 && !dog.happy ? { id: 'dog', t: 'Pet Chowder' } : null); return here;
 }
 function act() {
   if (!here) return; const h = here;
   if (h.id === 'board') return api.board();
+  if (h.id === 'favor') { h.p.talk = 3; const p = h.p, f = Math.atan2(me.x - p.x, me.z - p.z), seen = a => [2, 3.5, 5, 6.4].every(d => !blocked(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, .6)), a = [1.2, -1.2, .9, -.9, 1.6, -1.6, .6, -.6, 2.1, -2.1].map(t => f + t).find(seen); return open({ id: 'favor', x: p.x, z: p.z, bx: p.x, bz: p.z, f: a === undefined ? f + .6 : a, y: p.y, person: 1 }); } // seen from a side with no house in the way
   if (h.id === 'talk') { const l = h.p.lines; h.p.talk = 3; Snd.play('tap'); return talk(h.p, l[h.p.n++ % l.length]()); }
   if (h.id === 'dog') { // kneel facing her, wherever there's room for her to stand side-on
     const a0 = Math.atan2(dog.x - me.x, dog.z - me.z); for (const t of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) { const a = a0 + t, x = me.x + Math.sin(a) * .86, z = me.z + Math.cos(a) * .86, y = ground(x, z, me.y); me.sit = { x, z }; me.a = a; if (y !== null && Math.abs(y - me.y) < .35 && !blocked(x, z, .5)) break; }
@@ -172,7 +177,14 @@ function act() {
 // ---------- Inside ----------
 const row = (name, desc, right) => `<div class="row"><div><h3>${name}</h3><p>${desc}</p></div><div class="r">${right}</div></div>`;
 const btn = (d, t, off, hot) => `<button class="btn ${hot === false ? '' : 'primary'}" data-do="${d}" ${off ? 'disabled' : ''}>${t}</button>`;
-function open(p) { at = p; place = p.id; tale = null; fun = ''; say = null; $('say').hidden = true; Snd.play('bell'); api.mode('place'); api.show('place'); draw(); $('p-body').scrollTop = 0; stampIt(p.id); }
+// Where to stand to see the front of a building without somebody else's house in the way
+function sight(p) {
+  if (p.person || p.shot) return; const own = q => { const a = p.bx - q.x, b = p.bz - q.z; return Math.abs(a * q.c - b * q.s) < q.w + .3 && Math.abs(a * q.s + b * q.c) < q.d + .3; }, L = W.shore.solids.concat(W.shore.wharf).filter(q => !own(q)), f = p.view === undefined ? p.f : p.view;
+  const hit = (x, z) => L.some(q => { const a = x - q.x, b = z - q.z; return Math.abs(a * q.c - b * q.s) < q.w + 1 && Math.abs(a * q.s + b * q.c) < q.d + 1; }), far = Math.hypot(p.x - p.bx, p.z - p.bz) + (innerWidth > 900 ? 13 : 17), door = Math.hypot(p.x - p.bx, p.z - p.bz) / far; let best = null;
+  for (const t of [0, .3, -.3, .6, -.6, .9, -.9]) for (const k of [1, .85, .7, .55]) { const a = f + t, o = far * k; let n = 0; for (const s of [1, 3, 5]) { const x = p.bx + Math.sin(a) * o + Math.cos(a) * s, z = p.bz + Math.cos(a) * o - Math.sin(a) * s; for (let i = 0; i <= 14; i++) { const u = i / 14; if (u * k > door * .9 && hit(p.bx + (x - p.bx) * u, p.bz + (z - p.bz) * u)) { n++; break; } } } const cost = n * 10 + Math.abs(t) * 1.2 + (1 - k) * 2 + (k < .6 ? .15 : 0); if (!best || cost < best.cost) best = { cost, a, k, n }; }
+  p.shot = best;
+}
+function open(p) { sight(p); at = p; place = p.id; tale = null; fun = note = ''; say = null; $('say').hidden = true; Snd.play('bell'); api.mode('place'); api.show('place'); draw(); $('p-body').scrollTop = 0; stampIt(p.id); }
 function stampIt(id) {
   const r = G.stamp(S, id); if (!r) return; const L = G.SIGHTS[town], n = L.filter(q => S.stamps.includes(q)).length, name = G.PORTS[town].name; api.save();
   if (r.all) { Snd.play('big'); api.toast(`The whole coast, stamped. ${money(150)}, and Lighthouse white paint is waiting at the Trading Post.`, 6000, 'good'); } else if (r.town) { Snd.play('big'); api.toast(`You’ve seen all of ${name}. ${money(150)} from the chamber of commerce, and +3 reputation.`, 5000, 'good'); } else api.toast(`Passport stamped: ${n} of ${L.length} in ${name}`, 3000, 'good');
@@ -190,7 +202,8 @@ const TALES = [
 const MOOD = [['A man in the front row folds his arms. “Keep it honest, now.”', 'Somebody’s grandmother narrows her eyes at you.', '“I was THERE that year,” says a voice in the dark.'], ['The crowd leans in. They’ll buy a little stretch.', 'A few smiles. “Go on, then,” somebody says.', 'The piano player gives you a slow nod.'], ['The balcony is stamping its feet. They want blood.', '“BIGGER!” somebody hollers.', 'Half the room is already wiping its eyes.']];
 function draw() {
   const el = $('p-body'); let h = ''; const head = (a, b, c) => { $('p-name').textContent = a; $('p-blurb').textContent = b; $('place').style.setProperty('--roof', c); }; $('p-cash').textContent = money(S.cash);
-  if (place === 'shop') {
+  if (place === 'favor') { const q = fav.draw(); if (!q) return leave(); head(q.n, q.b, '#7a4a24'); h = q.h; }
+  else if (place === 'shop') {
     head('The Trading Post', 'If they don’t have it, you don’t need it.', '#1f7480'); const d = G.DAILY.bait, k = G.KEEPS.oilskins;
     h = row(`${d.name} <b class="px">${money(d.cost)}</b>`, d.blurb, G.perk(S, 'bait') ? '<span class="muted">Aboard</span>' : btn('treat:bait', 'Buy', S.cash < d.cost)) + row(`${k.name} <b class="px">${money(k.cost)}</b>`, k.blurb, S.own.oilskins ? '<span class="muted">Yours</span>' : btn('keep:oilskins', 'Buy', S.cash < k.cost));
     for (const [kind, s] of Object.entries(G.STYLE)) h += `<h4>${s.name}</h4><div class="swatches">${s.list.map(([id, n, c]) => { const own = G.owns(S, kind, id), on = S.style[kind] === id; return `<button class="swatch" data-do="wear:${kind}:${id}" aria-pressed="${on}" ${!own && (c < 0 || S.cash < c) ? 'disabled' : ''}>${id[0] === '#' ? `<i style="background:${id}"></i>` : ''}<b>${n}</b><span>${on ? (kind === 'hat' || kind === 'coat' ? 'On you' : 'In use') : own ? 'Yours' : c < 0 ? (c === -2 ? `Stamp all ${G.ALLSIGHTS.length} landmarks` : `Find all ${G.LOST} lost buoys`) : money(c)}</span></button>`; }).join('')}</div>`;
@@ -205,7 +218,7 @@ function draw() {
     h = row('How far can you get?', `The first run each day pays ${money(1)} a crate, up to ${money(40)}. Your best: ${best ? best + ' crates' : 'none yet'}.`, btn('crates', 'Run', false)) + '<p class="lead">Tap to hop from crate to crate. It keeps getting faster.</p>';
   } else if (place === 'map') {
     head(town === 'stonington' ? 'Around town' : 'Around ' + G.PORTS[town].name, 'Pick a place and follow the light.', '#34566d'); const list = W.shore.places.map(p => ({ id: p.id, name: p.name, d: Math.hypot(p.x - me.x, p.z - me.z) })).concat([{ id: 'boat', name: 'your boat', d: Math.hypot(START.x - me.x, START.z - me.z) }]);
-    h = list.sort((a, b) => a.d - b.d).map(p => row(p.name[0].toUpperCase() + p.name.slice(1), `${WHAT[p.id] || (SIGHT[p.id] || FOOD[p.id] || DEAL[town]).d}${S.stamps.includes(p.id) ? ' <b>Stamped.</b>' : ''} About a ${Math.max(1, Math.round(p.d / 9 / 5)) * 5}-second walk.`, btn('guide:' + p.id, 'Show me', false, false))).join('') + `<h4>Coast passport</h4><p class="lead">${Object.entries(G.SIGHTS).map(([t, L]) => `${G.PORTS[t].name} ${L.filter(q => S.stamps.includes(q)).length} of ${L.length}`).join(' · ')}. Finish a town for ${money(150)}.</p>`;
+    h = fav.list(row, btn) + list.sort((a, b) => a.d - b.d).map(p => row(p.name[0].toUpperCase() + p.name.slice(1), `${WHAT[p.id] || (SIGHT[p.id] || FOOD[p.id] || DEAL[town]).d}${S.stamps.includes(p.id) ? ' <b>Stamped.</b>' : ''} About a ${Math.max(1, Math.round(p.d / 9 / 5)) * 5}-second walk.`, btn('guide:' + p.id, 'Show me', false, false))).join('') + `<h4>Coast passport</h4><p class="lead">${Object.entries(G.SIGHTS).map(([t, L]) => `${G.PORTS[t].name} ${L.filter(q => S.stamps.includes(q)).length} of ${L.length}`).join(' · ')}. Finish a town for ${money(150)}.</p>`;
   } else if (SIGHT[place]) {
     const q = SIGHT[place]; head(q.n, q.b, q.c); h = q.t.map(t => `<p class="lead">${t}</p>`).join('');
     if (q.fun) h += fun ? `<p class="mood">${fun}</p>` : btn('fun', q.fun[0], false, false);
@@ -222,10 +235,12 @@ function draw() {
     else if (tale.end) h = `<p class="big">${tale.end}</p>` + btn('leave', 'Take a bow');
     else { const t = TALES[tale.q[tale.i]]; h = `<p class="mood">${tale.react ? `<b>${tale.react}</b> ` : ''}${MOOD[tale.want[tale.i]][tale.q[tale.i] % 3]}</p><h3 class="ask">“${t[0]}”</h3><div class="stack">${tale.order[tale.i].map(k => btn('say:' + k, t[1][k], false, false)).join('')}</div>`; }
   }
-  el.innerHTML = h; $('p-leave').textContent = place === 'map' ? 'Close' : place === 'crates' ? 'Stay dry' : 'Back outside';
+  if (place !== 'map' && place !== 'favor') h = (note ? `<h4>The quarry payroll</h4><blockquote>${note}</blockquote>` : fav.hunt(place)) + h;
+  el.innerHTML = h; $('p-leave').textContent = place === 'favor' ? 'Not right now' : place === 'map' ? 'Close' : place === 'crates' ? 'Stay dry' : 'Back outside';
 }
 function click(e) {
   const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; const [k, i, j] = b.dataset.do.split(':');
+  if (k === 'favor') { leave(); return fav.go(); } if (k === 'hunt') { const n = fav.dig(place); if (n === null) return leave(); note = n; draw(); $('p-body').scrollTop = 0; return api.save(); }
   if (k === 'treat') { if (G.treat(S, i)) { Snd.play('cash'); api.toast({ bait: 'Fresh herring aboard. You’ll smell it till Thursday.', coffee: 'Hot, black and bottomless.', chowder: 'You can feel your hands again.', pie: 'Wendell got the biggest slice. +1 reputation' }[i], 2800, 'good'); } }
   else if (k === 'fun') { const L = SIGHT[place].fun[1]; fun = L[(S.day + place.length) % L.length]; Snd.play('good'); }
   else if (k === 'stand') { const n = G.stand(S, town); if (n) { Snd.play('cash'); fun = DEAL[town].yes; api.toast(G.STANDS[town].traps ? `${n} trap${n > 1 ? 's' : ''} aboard` : `Sold for ${money(n)}`, 2600, 'good'); } }
@@ -233,12 +248,12 @@ function click(e) {
   else if (k === 'wear') { const had = G.owns(S, i, j); if (G.wear(S, i, j)) Snd.play(had ? 'tap' : 'cash'); }
   else if (k === 'crates') return crates();
   else if (k === 'leave') return leave();
-  else if (k === 'guide') { guide = i === 'boat' ? START : W.shore.places.find(p => p.id === i); return leave(); }
+  else if (k === 'guide') { guide = i === 'favor' ? fav.asker : i === 'boat' ? START : W.shore.places.find(p => p.id === i); return leave(); }
   else if (k === 'tale') { if (!G.claim(S, 'tale')) return draw(); const r = G.rng(G.hash(S.seed, 'tale', S.day)), pick = n => Math.floor(r() * n), q = [0, 1, 2, 3, 4].map(v => [r(), v]).sort((a, c) => a[0] - c[0]).map(v => v[1]).slice(0, 3); tale = { q, want: q.map(() => pick(3)), order: q.map(() => [0, 1, 2].map(v => [r(), v]).sort((a, c) => a[0] - c[0]).map(v => v[1])), i: 0, pts: 0 }; Snd.play('horn'); }
   else if (k === 'say') { const off = +i - tale.want[tale.i], good = !off; tale.pts += good ? 2 : Math.abs(off) === 1 ? 1 : 0; tale.react = good ? 'The whole room roars!' : off > 0 ? 'Too tall. Somebody coughs.' : 'A little dry. Somebody yawns.'; Snd.play(good ? 'good' : 'bad'); if (++tale.i === 3) { const p = tale.pts, [n, rep, t] = p === 6 ? [80, 3, 'A standing ovation! They carry you around the block.'] : p >= 4 ? [40, 1, 'Second place, and a firm handshake from Hattie.'] : [10, 0, 'Polite applause. One tomato. It was a good tomato.']; G.prize(S, n, rep); tale.end = `${t} You win ${money(n)}.`; Snd.play(p >= 4 ? 'big' : 'tap'); } }
   draw(); api.save();
 }
-function leave() { api.walk(); if (place === 'map') return; if (place === 'shop') me.cheer = .8; me.yaw = at.f; me.a = at.f; }
+function leave() { api.walk(); if (place === 'map' || place === 'favor') return; if (place === 'shop') me.cheer = .8; me.yaw = at.f; me.a = at.f; }
 
 // ---------- The crate race, on a 360 x 480 canvas with a single button ----------
 function play(g, title) {
@@ -275,9 +290,9 @@ window.Shore = {
   init(a) { api = a; $('p-body').addEventListener('click', click); $('p-leave').addEventListener('click', leave); $('g-quit').addEventListener('click', quit); $('g-again').addEventListener('click', () => { crates(); }); $('g-canvas').addEventListener('pointerdown', e => { e.preventDefault(); if (game) game.tap(); }); },
   enter, watch, step, context, act, leave, quit, canReach, ground,
   tap() { if (game) game.over ? $('g-again').click() : game.tap(); },
-  map() { place = 'map'; $('say').hidden = true; api.mode('place'); api.show('place'); draw(); $('p-body').scrollTop = 0; }, get inside() { return place !== 'map'; }, get town() { return town; }, get start() { return START; }, get word() { return TOWNWORD[town]; }, survey, get guide() { return guide; },
-  hush() { guide = null; say = null; $('say').hidden = true; },
-  view: () => me && { x: me.x, y: me.y, z: me.z, a: me.a, yaw: me.yaw, speed: me.v, cheer: me.cheer, pet: me.pet > 0, people: watching || people, dog, lost, at },
+  map() { place = 'map'; $('say').hidden = true; api.mode('place'); api.show('place'); draw(); $('p-body').scrollTop = 0; }, get inside() { return place !== 'map'; }, get town() { return town; }, get start() { return START; }, get word() { return TOWNWORD[town]; }, survey, get guide() { return guide; }, get way() { return guide || fav.way(); }, get job() { return fav.hud(); }, get marks() { return fav.marks(); }, favors: fav,
+  hush() { fav.stop(); guide = null; say = null; $('say').hidden = true; },
+  view: () => me && { x: me.x, y: me.y, z: me.z, a: me.a, yaw: me.yaw, speed: me.v, cheer: me.cheer, pet: me.pet > 0, people: watching || people, dog, lost, at, marks: watching ? [] : fav.marks() },
   get me() { return me; }, get people() { return people; }, get lost() { return lost; }, get game() { return game; }, turn(d) { if (me) me.yaw += d; },
 };
 })();

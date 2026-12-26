@@ -1,5 +1,24 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-26 — Adventures ashore, and a first day that pays
+
+### New Features
+- Every town has someone who needs a hand each day (`game/favors.js`): lobsters loose in the street, a delivery against the clock, something lost that Chowder can sniff out, and in Stonington, following Slick Rick without being seen
+- The quarry payroll: a treasure hunt that starts with a letter in the Stonington library and goes through four towns
+- Tap the autopilot button to travel at 4x speed in fair weather
+- The season screen's challenge button opens the phone's share menu
+
+### Changes
+- Your first five traps come up full, so the first day earns a few hundred dollars
+- Clean hauls are worth a quarter more, and every fifth lobster in a row sorted right pays a bonus
+- In the ten-day season Rick starts with less and grows slower, and the night report points to Camden suppers and Rockland contracts while you're behind
+- Messages move below a banner and no longer cover it
+- Opening a building picks a view with no other house in the way
+
+### Bug Fixes
+- Autopilot out of Camden drove onto the ledge by the float and gave up. It now finds its way around
+- You could walk underneath the crate-race wharf and get stuck
+
 ## 2026-12-26 — Everything up close
 
 ### New Features
