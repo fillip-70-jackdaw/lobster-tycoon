@@ -67,7 +67,7 @@ function play({ seed, days }) {
     }
   }
 
-  Game.begin({ seed, days: days > 10 ? 30 : 10 });
+  Game.begin({ seed, days: days > 10 ? 30 : days > 7 ? 10 : 7 });
   for (let d = 0; d < days; d++) {
     const S = Game.S, day = S.day;
     if (Game.mode === 'dock') $('d-leave').click();
@@ -119,7 +119,7 @@ function play({ seed, days }) {
   }
   const S = Game.S;
   const bad = [S.cash, S.rep, S.hour, S.boat.x, S.boat.z, Sim.lbs(S.hold), Sim.lbs(S.tank)].some(v => !Number.isFinite(v));
-  return { races: `${S.stats.races || 0} won of ${races}`, log, stuck, caught, stats: S.stats, goal: S.step, crew: S.crew.length, build: S.build, bad };
+  return { races: `${S.stats.races || 0} won of ${races}`, log, stuck, caught, stats: S.stats, goal: Object.keys(S.got || {}).length, crew: S.crew.length, build: S.build, bad };
 }
 
 (async () => {

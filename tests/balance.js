@@ -2,7 +2,7 @@
 const G = require('../game/sim.js');
 // A bold player spends the evening before Rick arrives setting on the offshore run, and stays home when a gale is due
 const WAY = {}; for (const id in G.PORTS) { const a = G.PORTS.stonington.dock, b = G.PORTS[id].dock, p = G.path(a.x, a.z, b.x, b.z); WAY[id] = p.reduce((n, q, i) => i ? n + G.dist(p[i - 1], q) : 0, 0); }
-function play(seed, skill, days = 10, bold = false) {
+function play(seed, skill, days = 7, bold = false) {
   const S = G.newGame({ seed, days }); const log = []; let from = 'stonington';
   const sellAll = p => { for (const o of [...S.orders]) G.fillOrder(S, o.id, p); for (const g of G.GK) G.sell(S, p, g, 1e9); };
   while (S.day <= days) {
@@ -21,7 +21,7 @@ function play(seed, skill, days = 10, bold = false) {
     if (skill > .5 && !S.contract && from === 'rockland') G.signContract(S, skill > .8 ? 'medium' : 'small');
     if (from === 'rockland' && G.deliver(S)) S.stats.dropped = (S.stats.dropped || 0) + 1; if (from === 'camden') { const h = S.hour; S.hour = Math.min(h, 16); G.serve(S); S.hour = h; }
     sellAll(from); G.inspect(S);
-    const want = [['trap', 5], ...(days === 10 ? [['trap', 5], ['hull']] : []), ['gear', 'sternman'], ['gear', 'hauler'], ['build', 'tanks'], ['trap', 10], ['crew', 'ben'], ['crew', 'joe'], ['hull'], ['build', 'bait'], ['build', 'shack'], ['build', 'truck'], ['build', 'station'], ['crew', 'jim'], ['crew', 'sarah'], ['build', 'tanks'], ['crew', 'lucy'], ['build', 'shack'], ['build', 'station'], ['build', 'truck'], ['build', 'tanks'], ['hull'], ['build', 'shack'], ['build', 'station']];
+    const want = [['trap', 5], ...(days < 30 ? [['trap', 5], ['hull']] : []), ['gear', 'sternman'], ['gear', 'hauler'], ['build', 'tanks'], ['trap', 10], ['crew', 'ben'], ['crew', 'joe'], ['hull'], ['build', 'bait'], ['build', 'shack'], ['build', 'truck'], ['build', 'station'], ['crew', 'jim'], ['crew', 'sarah'], ['build', 'tanks'], ['crew', 'lucy'], ['build', 'shack'], ['build', 'station'], ['build', 'truck'], ['build', 'tanks'], ['hull'], ['build', 'shack'], ['build', 'station']];
     S._w = S._w || 0; while (skill > .3 && S.day < days - 1 && S._w < want.length) { const b = S.cash; S.cash -= 150; const ok = G.buy(S, ...want[S._w]); S.cash += 150; if (!ok) { const [k, i] = want[S._w]; if (k === 'trap' && b > 400) S._w++; else break; } else S._w++; }
     if (skill <= .3 && S.cash > 300) G.buy(S, 'trap', 2);
     for (const c of S.crew) c.ground = G.bestGround(S);
@@ -31,7 +31,7 @@ function play(seed, skill, days = 10, bold = false) {
   return { S, log, worth: Math.round(G.worth(S)) };
 }
 module.exports = play;
-if (require.main === module) for (const days of [10, 30]) for (const [name, k] of [['careless', .3], ['average', .6], ['expert', 1], ['bold', 1]]) {
+if (require.main === module) for (const days of [7, 10, 30]) for (const [name, k] of [['careless', .3], ['average', .6], ['expert', 1], ['bold', 1]]) {
   const r = Array.from({ length: 12 }, (_, i) => play(100 + i, k, days, name === 'bold')), w = r.map(q => q.worth).sort((a, b) => a - b);
   console.log(String(days).padEnd(3), name.padEnd(9), 'net worth', w[0], w[6], w[11], '| stars', G.starsFor(r[0].S, w[6]), '| Rick', r[0].S.rick.cash, '| hauls', r[0].S.stats.hauls, '| contracts', r.reduce((n, q) => n + (q.S.stats.contracts || 0), 0), '| suppers', r.reduce((n, q) => n + (q.S.stats.suppers || 0), 0), '\n   ', r[0].log.join(' '));
 }

@@ -3,7 +3,7 @@
 A 3D lobster fishing and business game for the browser, set on a compressed Penobscot Bay. Vanilla JavaScript, no build step.
 
 ## What the game is
-You start a 10-day (or 30-day) summer in Stonington with $1,500, a skiff and ten traps. Steer the boat, set and haul traps, gauge every lobster, sell in five harbors, build up the wharf, hire captains, and finish worth more than Slick Rick. The 2025 original is kept in `classic/`.
+You start a 7-day (or 30-day) summer in Stonington with $1,500, a skiff and ten traps. Steer the boat, set and haul traps, gauge every lobster, sell in five harbors, build up the wharf, hire captains, and finish worth more than Slick Rick. The 2025 original is kept in `classic/`.
 
 ## Files
 - `index.html`: all screens and HUD markup
@@ -25,6 +25,7 @@ You start a 10-day (or 30-day) summer in Stonington with $1,500, a skiff and ten
   - Season length is `S.len` (`len(S)`; missing means 30). Set-piece days are in `BIG`. `weatherOn(S, day)` is the day's headline, `skyNow(S)` is the sky at this hour. Prices for upgrades go through `costOf`, never straight from the tables
 - `game/main.js`: input, driving, screens, saving, main loop. The tutorial is `LESSONS`: each step has its text, a test for when it's done, and where the guiding light stands. It runs on a practice season (`S.tut`) that is never saved
   - Goals are `GOALS` in `main.js`; one that sits for two days makes way for the next. In a first season (`S.first`) pages open by `OPENS`. The morning's bold or safe choice is `choices`, `takePlan` and `finishPlan` in `sim.js`, and `planGoal` turns it into the goal card. Buying a boat plays `launch`
+  - `len(S)` is 7 or 30 for new seasons. Ten-day saves and `&days=10` links still play as ten, so keep `TEN` in `BIG`; `short(S)` means anything under 30
   - Keep words short: a page on the wharf should be under about 70 words
 - `game/life.js`: sailboats, the cruise ship, seals and the fireworks, exposes `Life` (called once by `world.js`, loads before it). Drawing only. Where boats lie at anchor is in `sim.js` (`ANCHORED`, `SHIP`), because they block the way; keep them out of the routes between harbors
 - `game/harbors.js`: Rockland, Camden, Bar Harbor and Matinicus: streets, landmarks and shops, exposes `Harbors` (called once by `world.js`, loads before it). Positions are harbor-local: +z out to sea, x along the shore. `lay` sets a building down, `solid` gives it walls, `place` gives it a door. Streets and lots come from `shores.js`; `spot` stands a landmark on its lot, `fill` builds the ordinary buildings, `nook` finds open ground. `street(id, x, z)` in `sim.js` is the distance to the nearest street; landmark facts and locals are in `town.js` (`SIGHT`, `FOLKS`)

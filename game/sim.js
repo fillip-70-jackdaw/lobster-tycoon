@@ -161,13 +161,13 @@ const groundAt = (x, z) => { let b = null, bd = 1e9; for (const g of GROUNDS) { 
 const GRADES = { chix: { name: 'Chix', price: 6.2, lb: 1.15 }, quarter: { name: 'Quarters', price: 7.6, lb: 1.5 }, select: { name: 'Selects', price: 10.4, lb: 2.3 } };
 const GK = Object.keys(GRADES);
 const MIN_CARAPACE = 3.25, MAX_CARAPACE = 5;
-const SHORT = 10, LONG = 30, DAWN = 5, DUSK = 20;
-const len = S => S.len || LONG, short = S => len(S) === SHORT; // seasons saved before there was a choice run 30 days
+const SHORT = 7, TEN = 10, LONG = 30, DAWN = 5, DUSK = 20;
+const len = S => S.len || LONG, short = S => len(S) < LONG; // seasons saved before there was a choice run 30 days; ten-day saves and challenge links still work
 const cal = (S, day) => 1 + (day - 1) * LONG / len(S); // every season runs on the same 1 to 30 scale
 // The season always ends on the Fourth of July
 const dateOf = (S, day) => { const n = 34 - len(S) + day; return day > len(S) ? '' : n > 30 ? `July ${n - 30}` : `June ${n}`; };
 const RANKS = ['Dock hand', 'Highliner', 'Established dealer', 'Lobster tycoon', 'Lobster legend'];
-const stars = S => (short(S) ? [4000, 11000, 19000, 30000, 45000] : [10000, 25000, 60000, 120000, 250000]).map((v, i) => [v, RANKS[i]]);
+const stars = S => (len(S) === SHORT ? [3000, 7000, 11500, 17000, 25000] : short(S) ? [4000, 11000, 19000, 30000, 45000] : [10000, 25000, 60000, 120000, 250000]).map((v, i) => [v, RANKS[i]]);
 
 const HULLS = [
   { name: 'Outboard skiff', cost: 0, speed: 25, hold: 90, sea: 1.7, blurb: 'Sixteen feet of patched fiberglass. She floats.' },
@@ -210,7 +210,7 @@ const WEATHER = {
 const seasonOf = (S, day) => ['Summer', 'Fall', 'Winter', 'Spring'][Math.floor((day - 1) / len(S)) % 4];
 
 // ---------- The season's big days ----------
-const BIG = { [SHORT]: { 3: 'storm', 5: 'races', 7: 'festival', 9: 'storm', 10: 'showdown' }, [LONG]: { 6: 'storm', 10: 'races', 15: 'festival', 20: 'storm', 25: 'races', 29: 'storm', 30: 'showdown' } };
+const BIG = { [SHORT]: { 3: 'storm', 5: 'races', 7: 'showdown' }, [TEN]: { 3: 'storm', 5: 'races', 7: 'festival', 9: 'storm', 10: 'showdown' }, [LONG]: { 6: 'storm', 10: 'races', 15: 'festival', 20: 'storm', 25: 'races', 29: 'storm', 30: 'showdown' } };
 const BIGNAME = { storm: 'Big storm', races: 'Lobster boat races', festival: 'Fishermen’s Day', showdown: 'The Fourth of July' };
 const bigDay = (S, day) => (S.tut === undefined && BIG[len(S)][day]) || '';
 function weatherOn(S, day) { // the day's headline; skyNow says what it's doing at this hour
@@ -275,7 +275,7 @@ function newGame(opt) {
   opt = opt || {};
   const seed = opt.seed === undefined ? (Math.random() * 2 ** 31) | 0 : opt.seed;
   const S = {
-    v: 2, len: opt.days === LONG ? LONG : SHORT, bilge: 0, landed: [], seed, mode: opt.mode || 'free', rival: opt.rival || null, day: 1, hour: DAWN, cash: 1500, debt: 0, rep: 5, heat: 0,
+    v: 2, len: BIG[opt.days] ? opt.days : SHORT, bilge: 0, landed: [], seed, mode: opt.mode || 'free', rival: opt.rival || null, day: 1, hour: DAWN, cash: 1500, debt: 0, rep: 5, heat: 0,
     hull: 0, gear: {}, build: { tanks: 0, bait: 0, station: 0, shack: 0, truck: 0, hatchery: 0 }, crew: [],
     boat: { x: PORTS.stonington.dock.x, z: PORTS.stonington.dock.z, a: 0 },
     traps: [], aboard: 5, hold: bins(), tank: bins(), fresh: 1, tankFresh: 1, stock: new Array(CX * CZ).fill(1), sold: {}, orders: [], nextId: 1,
@@ -291,7 +291,7 @@ function newGame(opt) {
     if (depth(x, z) > 5 && !mooredHit(x, z, 12) && !S.traps.some(t => Math.hypot(t.x - x, t.z - z) < 20)) { S.traps.push({ id: S.nextId++, x, z, day: -1, hour: 6, full: 1 }); n++; }
   }
   for (const [g, c] of [['jericho', 7], ['frenchman', 7], ['merchant', 5], ['hurricane', 5]]) rickSet(S, g, c, r);
-  S.orders = makeOrders(S); if (short(S)) S.rick.cash = 3500;
+  S.orders = makeOrders(S); if (short(S)) S.rick.cash = len(S) === SHORT ? 3000 : 3500;
   return ashore(S);
 }
 const draw = S => rng(hash(S.seed, 'roll', S.rolls++))();
@@ -438,7 +438,7 @@ const RUSH = { barharbor: ['The Claremont', 'A cruise ship galley'], camden: ['T
 const along = pts => { let n = 0; for (let i = 1; i < pts.length; i++) n += dist(pts[i - 1], pts[i]); return n; };
 // Race days are few, so each one matters: two in the ten-day season and one about every four days in the long one, besides the regattas
 function raceDays(S) {
-  const L = short(S) ? [[2, 4], [6, 8]] : Array.from({ length: Math.ceil(Math.max(len(S), S.day) / 4) }, (_, i) => [3 + i * 4, 5 + i * 4]);
+  const L = len(S) === SHORT ? [[2, 4], [6, 6]] : short(S) ? [[2, 4], [6, 8]] : Array.from({ length: Math.ceil(Math.max(len(S), S.day) / 4) }, (_, i) => [3 + i * 4, 5 + i * 4]);
   return L.map(([a, b], i) => { const D = []; for (let d = a; d <= b; d++) if (!bigDay(S, d) && weatherOn(S, d) !== 'gale') D.push(d); return D.length ? D[Math.floor(rng(hash(S.seed, 'raceday', i))() * D.length)] : 0; }).filter(Boolean);
 }
 function rushOffer(S) { // checked after each haul; one that was never offered waits for the next good day
@@ -467,7 +467,7 @@ function dropFreight(S, port) { const w = S.work; if (!w || !w.on || w.day !== S
 const groundOf = id => GROUNDS.find(g => g.id === id), PLAN = { run: [26, 60, 110], coop: [30, 60, 110] };
 function choices(S) {
   if (S.tut !== undefined || S.day < 2 || S.day > len(S) || ['races', 'showdown'].includes(bigDay(S, S.day))) return null; // those days ask a question of their own
-  const u = runOn(S, S.day), f = front(S, S.day), r10 = v => Math.round(v / 10) * 10, base = (short(S) ? 80 + 26 * S.day : 90 + 9 * S.day) * (1 + .25 * S.hull), o = S.day > 2 ? supper(S) : null;
+  const u = runOn(S, S.day), f = front(S, S.day), r10 = v => Math.round(v / 10) * 10, base = (short(S) ? 80 + 26 * S.day * TEN / len(S) : 90 + 9 * S.day) * (1 + .25 * S.hull), o = S.day > 2 ? supper(S) : null;
   const bold = { kind: 'run', ground: u.g.id, lb: PLAN.run[S.hull], pay: 0, rick: u.last && !S.rick.out ? Math.floor(u.rick) : 0, gale: f && f.wx === 'gale' ? Math.floor(f.from) : 0 };
   const safe = o && !o.done ? { kind: 'supper', who: o.who, lb: o.lb, pay: r10(base * .2), plus: o.pay, by: o.by } : { kind: 'coop', lb: PLAN.coop[S.hull], pay: r10(base * .8), by: 15 };
   bold.pay = r10(Math.max(base * 1.4, (safe.pay + (safe.plus || 0)) * 1.25)); // the long shot always pays best
@@ -727,7 +727,7 @@ function endDay(S, opt) {
   const R = S.rick;
   if (!R.out) {
     const behind = S.tut === undefined && worth(S) > R.cash; // he can't stand being second
-    R.cash += Math.round((280 + R.traps.length * 18 * (.7 + .6 * draw(S)) + R.cash * .012) * (short(S) ? .98 : 1) * (behind ? 1.18 : 1) + (behind ? (worth(S) - R.cash) * (short(S) ? .1 : .02) : 0));
+    R.cash += Math.round((280 + R.traps.length * 18 * (.7 + .6 * draw(S)) + R.cash * .012) * (len(S) === SHORT ? .8 : short(S) ? .98 : 1) * (behind ? 1.18 : 1) + (behind ? (worth(S) - R.cash) * (short(S) ? .1 : .02) : 0));
     if (behind && !R.stung) { R.stung = 1; say('Slick Rick', null, 'You passed him. He’s fishing harder'); }
     const mine = GROUNDS.map(g => ({ g, c: control(S, g.id) })).filter(q => q.c.you > 2).sort((a, b) => b.c.you - a.c.you);
     const target = mine.length && draw(S) < .3 + R.anger * .08 ? mine[Math.floor(draw(S) * Math.min(3, mine.length))].g : GROUNDS[Math.floor(draw(S) * GROUNDS.length)];

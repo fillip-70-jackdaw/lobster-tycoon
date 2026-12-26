@@ -1,5 +1,15 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-26 — Seven days to the Fourth
+
+### New Features
+- The first night of a first season has its own card, "You made it!", with what you hauled, landed and earned
+
+### Changes
+- The standard season is 7 days, June 28 to July 4 (was 10): a storm on day 3, the races on day 5 and Rick's showdown on day 7. Rick, the star levels, race days and bonus pay are set for it. Fishermen's Day and the second storm are only in longer seasons
+- In a first season captains open on day 5 and orders on day 6
+- Ten-day seasons in progress, and challenge links for ten days, still play as ten
+
 ## 2026-12-26 — Pick your day, and a boat worth saving for
 
 ### New Features

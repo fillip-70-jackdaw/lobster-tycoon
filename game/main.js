@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const G = window.Sim, W = window.World, Snd = window.Sound, $ = id => document.getElementById(id), money = G.money, { clamp, lerp } = G;
-const SAVE = 'lt2.save', BEST = s => G.short(s) ? 'lt2.best10' : 'lt2.best', esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const SAVE = 'lt2.save', BEST = s => ({ 7: 'lt2.best7', 10: 'lt2.best10' })[G.len(s)] || 'lt2.best', esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 // Anonymous counts of how far players get: no names, no ids of ours. Each step counts once per browser.
 const sent = store.get('lt2.sent') || {}; function track(name, data, once) { if (once) { if (sent[name]) return; sent[name] = 1; store.set('lt2.sent', sent); } try { if (window.gtag) window.gtag('event', name, data || {}); } catch (e) { /* blocked */ } }
@@ -14,15 +14,15 @@ const Reel = window.Reel; const q = new URLSearchParams(location.search), rival 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function save() { if (mode !== 'title' && S && S.tut === undefined) { S.port = mode === 'dock' || ashore ? port : null; store.set(SAVE, S); } }
 function title() {
-  ashore = false; Shore.hush();  mode = 'title'; show('title'); const s = store.get(SAVE), has = s && s.v === 2, b = [['10 days', store.get('lt2.best10')], ['30 days', store.get('lt2.best')]].filter(q => q[1]).map(q => `${money(q[1])} in ${q[0]}`).join(', ');
+  ashore = false; Shore.hush();  mode = 'title'; show('title'); const s = store.get(SAVE), has = s && s.v === 2, b = [['7 days', store.get('lt2.best7')], ['10 days', store.get('lt2.best10')], ['30 days', store.get('lt2.best')]].filter(q => q[1]).map(q => `${money(q[1])} in ${q[0]}`).join(', ');
   S = has ? G.settle(s) : G.newGame({ seed: 7 }); W.setHeat(S); Reel.start(has ? S : null); $('title').scrollTop = 0; const fresh = isNew();
   $('t-continue').hidden = !has; if (has) { $('tc-t').textContent = `Continue day ${s.day}`; $('tc-s').textContent = `${G.HULLS[S.hull].name}, ${money(S.cash)} in hand`; } $('t-new').className = has ? 'btn' : 'btn primary'; $('t-new').textContent = fresh ? 'Start fishing' : 'New season'; $('t-daily').hidden = !b; $('hero').className = has ? 'back' : ''; const got = found(); $('t-book').hidden = !got; $('t-bookb').textContent = `Catch book: ${got} of ${BOOK.length} found`;
   $('t-rival').hidden = !rival; if (rival) $('t-rival').textContent = `Take the challenge: beat ${money(rival.beat)}`; $('t-best').textContent = b ? `Your best: ${b}` : '';
 }
-const isNew = () => !store.get(SAVE) && !store.get('lt2.met') && !store.get('lt2.best') && !store.get('lt2.best10');
+const isNew = () => !store.get(SAVE) && !store.get('lt2.met') && !store.get('lt2.best') && !store.get('lt2.best10') && !store.get('lt2.best7');
 // A first season opens beside a trap that's ready to haul: the fun part first, steering second
 function alongside() { const t = nearest(S.traps), h = home(), a0 = Math.atan2(h.x - t.x, h.z - t.z); for (let i = 0; i < 24; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .26, x = t.x + Math.sin(a) * 9, z = t.z + Math.cos(a) * 9; if ([0, 4, -4].every(k => G.depth(x + Math.sin(a) * k, z + Math.cos(a) * k) > 3) && G.dist(h, { x, z }) > 14 && !G.afloat(S).some(q => G.dist(q, { x, z }) < 9)) { Object.assign(S.boat, { x, z, a: Math.atan2(t.x - x, t.z - z) }); return true; } } return false; }
-function begin(opt) { ashore = false; Snd.race = false;  const first = !!opt.first; S = G.newGame(opt); S.seen.sets = 0; if (first && alongside()) S.first = 1; W.cam.yaw = 0; store.set('lt2.met', 1); track('season_start', { kind: opt.mode, days: G.len(S), first }); speed = 0; auto = null; W.snap(); port = null; sail(); W.setHeat(S); save(); if (S.first) return banner('Stonington, Maine', 'Ten days to the Fourth of July'); toast('Five of your grandfather’s traps are soaking just south.', 5000); banner('Stonington, Maine', `${G.len(S)} days of summer. $1,500. One leaky skiff.`); }
+function begin(opt) { ashore = false; Snd.race = false;  const first = !!opt.first; S = G.newGame(opt); S.seen.sets = 0; if (first && alongside()) S.first = 1; W.cam.yaw = 0; store.set('lt2.met', 1); track('season_start', { kind: opt.mode, days: G.len(S), first }); speed = 0; auto = null; W.snap(); port = null; sail(); W.setHeat(S); save(); if (S.first) return banner('Stonington, Maine', 'Seven days to the Fourth of July'); toast('Five of your grandfather’s traps are soaking just south.', 5000); banner('Stonington, Maine', `${G.len(S)} days of summer. $1,500. One leaky skiff.`); }
 function resume() { W.snap(); if (S.port && asking()) return bigMorning(); if (S.port) openDock(S.port, true); else sail(); Snd.race = !!S.rush; }
 function show(id) { for (const e of document.querySelectorAll('.screen')) e.hidden = e.id !== id; 
   if (id !== '') { $('stick').hidden = true; touch = { on: false, x: 0, y: 0 }; for (const k in key) key[k] = 0; } // let go of the helm
@@ -55,8 +55,8 @@ const GOALS = [
   { id: 'ground', t: 'Hold a fishing ground with 5 or more traps', done: () => G.GROUNDS.some(g => G.control(S, g.id).yours) },
 ];
 // In a first season the game opens up a page at a time. After that everything is there from the start.
-const OPENS = { jobs: 3, wharf: 4, crew: 6, orders: 8 }, known = k => !S.first || S.day >= (OPENS[k] || 1);
-const NEWS = { 2: 'Your boat can steer herself. Tap the round map.', 3: 'Camden buys suppers, and Rockland signs contracts.', 4: 'You can build on your wharf.', 6: 'Captains will fish for you.', 8: 'Chefs are sending orders.' };
+const OPENS = { jobs: 3, wharf: 4, crew: 5, orders: 6 }, known = k => !S.first || S.day >= (OPENS[k] || 1);
+const NEWS = { 2: 'Your boat can steer herself. Tap the round map.', 3: 'Camden buys suppers, and Rockland signs contracts.', 4: 'You can build on your wharf.', 5: 'Captains will fish for you.', 6: 'Chefs are sending orders.' };
 // Good water nearby for the next trap, remembered until it's used
 let glow = null; function goodSpot(c, r) {
   if (!S.aboard) return null; const key = c ? c.id + S.day : ''; if (glow && glow.key === key && !G.canSet(S, glow.x, glow.z) && (c || G.dist(glow, S.boat) < 95)) return glow; let best = null; const o = c || S.boat, R = c ? c.r * .75 : 62;
@@ -338,10 +338,18 @@ const launchShot = () => { const b = S.boat, t = clamp(launchT / LAUNCH, 0, 1), 
 // ---------- Night, events, end of season ----------
 let rep = null; function night(towed) { // true: towed in after dark, 'swamp': went under
   auto = null; course = null; Snd.race = false; if (towed) { const p = G.PORTS.stonington; port = 'stonington'; S.boat.x = p.dock.x; S.boat.z = p.dock.z; }
-  if (S.stats.earned > 0) track('first_sale', null, true); track(`day_${S.day}_done`, null, true); rep = G.endDay(S, { towed: towed === true, swamped: towed === 'swamp', port }); W.setHeat(S); mode = 'report'; show('report'); Snd.play('bell');
+  if (S.stats.earned > 0) track('first_sale', null, true); track(`day_${S.day}_done`, null, true); rep = G.endDay(S, { towed: towed === true, swamped: towed === 'swamp', port }); W.setHeat(S); mode = 'report'; show('report'); $('banner').classList.remove('go'); const one = !!S.first && rep.day === 1; $('report').classList.toggle('one', one); Snd.play(one ? 'big' : 'bell');
   $('r-title').textContent = towed === 'swamp' ? 'Swamped!' : `Day ${rep.day} of ${Math.max(rep.day, G.len(S))}`; $('r-net').textContent = (rep.net >= 0 ? '+' : '') + money(rep.net); $('r-net').className = rep.net >= 0 ? 'good' : 'bad'; $('r-sub').textContent = `${rep.hauls} trap${rep.hauls === 1 ? '' : 's'} hauled, ${rep.catch.toFixed(0)} lb landed`;
   $('r-lines').innerHTML = rep.lines.filter(l => known('orders') || l.label !== 'Orders lapsed').map(l => `<li><b>${esc(l.label)}</b><span>${esc(l.text)}</span><em class="${l.money > 0 ? 'good' : l.money < 0 ? 'bad' : ''}">${l.money === null ? '' : (l.money > 0 ? '+' : '') + money(l.money)}</em></li>`).join('') || '<li><b>A quiet night</b><span>All quiet.</span><em></em></li>';
   $('r-chart').innerHTML = chartWorth(); $('r-next').textContent = rep.seasonOver ? '' : `Tomorrow: ${rep.next}.`; $('r-go').textContent = rep.seasonOver ? 'Watch the fireworks' : `Start day ${S.day}`; S.port = port; store.set(SAVE, S);
+  if (one) firstNight(towed);
+}
+// The first night of a first season gets its own card: you did it, here's what you did, come back tomorrow
+function firstNight(towed) {
+  const n = [[rep.hauls, rep.hauls === 1 ? 'trap hauled' : 'traps hauled'], [Math.round(rep.catch), 'lb of lobster'], [money(S.stats.earned), 'earned']];
+  $('r-title').textContent = 'You made it!'; $('r-net').textContent = ''; $('r-sub').textContent = 'Your first day as a lobsterman is done.'; $('r-chart').innerHTML = '';
+  $('r-lines').innerHTML = n.map(q => `<li><b>${q[0]}</b><span>${q[1]}</span></li>`).join('');
+  $('r-next').innerHTML = (towed ? '“Everybody gets towed once. Your traps are filling while you sleep.”' : '“Your grandfather would be proud. Your traps are filling while you sleep.”') + '<small>Hattie, on the wharf</small>';
 }
 function chartWorth() {
   const H = S.history.slice(-60), w = 560, h = 120, all = H.flatMap(p => [p[1], p[2]]), top = Math.max(...all, 5000), low = Math.min(0, ...all), X = i => H.length < 2 ? w / 2 : 8 + i / (H.length - 1) * (w - 190), Y = v => h - 10 - (v - low) / (top - low) * (h - 26), ln = k => H.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p[k]).toFixed(1)}`).join(''), z = H[H.length - 1]; let ya = Y(z[1]), yb = Y(z[2]); if (Math.abs(ya - yb) < 32) { const m = clamp((ya + yb) / 2, 24, h - 22), s = ya <= yb ? 1 : -1; ya = m - 16 * s; yb = m + 16 * s; } const e = X(H.length - 1);
