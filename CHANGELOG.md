@@ -1,5 +1,13 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-26 — A younger captain, and Chowder's eyes
+
+### Changes
+- Your fisherman is young, clean-shaven and dark-haired, to fit the story about a grandfather's traps
+
+### Bug Fixes
+- Chowder's eyes were buried under his fur. They now sit out at the coat, and the fur around them is short
+
 ## 2026-12-26 — Seven days to the Fourth
 
 ### New Features

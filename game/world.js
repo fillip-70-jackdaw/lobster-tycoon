@@ -276,7 +276,7 @@ function shoreFx(S, v, dt) {
   const w = v.walk, st = S.style || {}, sk = [st.hat, st.coat].join(); boat.man.g.visible = !(w && v.mode !== 'dock');
   if (crateLine) { for (let i = 0; i < 16; i++) { const x = wx_(46) + Math.sin(i * .9) * .4, z = wz_(50) + i * 1.9; dummy.position.set(x, wave(x, z) + .1, z); dummy.rotation.set(Math.sin(time * 1.3 + i) * .06, Math.sin(i) * .2, Math.cos(time * 1.1 + i) * .06); dummy.scale.setScalar(1); dummy.updateMatrix(); crateLine.setMatrixAt(i, dummy.matrix); } crateLine.instanceMatrix.needsUpdate = true; }
   if (!w) { if (signage) signs([]); if (walker) { walker.g.visible = false; pup.g.visible = false; for (const L of crowds.values()) for (const f of L) f.g.visible = false; lost.visible = doors.visible = false; } return; }
-  if (!walker || styleKey !== sk) { if (walker) scene.remove(walker.g); styleKey = sk; walker = person({ coat: st.coat || '#f3b521', hat: st.hat || 'souwester', legs: st.coat || '#f3b521', bib: '#e09a18', oil: true, beard: true, hair: '#c9c1b4', fine: true }); }
+  if (!walker || styleKey !== sk) { if (walker) scene.remove(walker.g); styleKey = sk; walker = person({ coat: st.coat || '#f3b521', hat: st.hat || 'souwester', legs: st.coat || '#f3b521', bib: '#e09a18', oil: true, hair: '#4a3020', fine: true }); }
   if (!pup) { pup = dogModel();
     lost = new T.InstancedMesh(buoyGeo('#ff5a1f', '#fff3d8'), MAT, 12); lost.frustumCulled = false; lost.castShadow = true; scene.add(lost); const d = new T.CylinderGeometry(1.15, 1.15, .12, 24, 1, true); doors = new T.InstancedMesh(d, new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .85, side: T.DoubleSide }), 12); doors.frustumCulled = false; scene.add(doors); }
   if (!crowds.has(w.people)) crowds.set(w.people, w.people.map(person)); folk = crowds.get(w.people); for (const L of crowds.values()) if (L !== folk) for (const f of L) f.g.visible = false;
@@ -642,7 +642,7 @@ function hull(k, L, Bm, top, stripe, white, N) { // one fair curve from keel to 
   k.as(was); return dk;
 }
 
-function captain(coat, hat) { return L.figure({ coat, hat: hat === true ? 'souwester' : hat, legs: coat, bib: '#e09a18', oil: true, glove: '#e0692a', beard: true, hair: '#c9c1b4', fine: true }); }
+function captain(coat, hat) { return L.figure({ coat, hat: hat === true ? 'souwester' : hat, legs: coat, bib: '#e09a18', oil: true, glove: '#e0692a', hair: '#4a3020', fine: true }); }
 function lettering(text, w, h, bow) { // hand-lettered name, hailing port underneath
   const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const g = c.getContext('2d'), q = c.height; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const put = (t, y, f) => { g.font = f; g.lineWidth = q * .06; g.strokeStyle = 'rgba(20,28,34,.85)'; g.strokeText(t, 256, y, 490); g.fillStyle = '#fbf6e8'; g.fillText(t, 256, y, 490); };
   put(text, bow ? q * .5 : q * .36, `italic 700 ${q * (bow ? .62 : .46)}px Georgia,"Times New Roman",serif`); if (!bow) put('STONINGTON, MAINE', q * .8, `700 ${q * .2}px Arial,Helvetica,sans-serif`); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
