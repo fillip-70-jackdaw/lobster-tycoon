@@ -39,6 +39,11 @@ const SHORES = typeof module !== 'undefined' && typeof require === 'function' ? 
 const BAY = typeof module !== 'undefined' && typeof require === 'function' ? require('./bay.js') : root.BAY;
 // The coast from Port Clyde to Schoodic, one byte a cell: above 128 is height, below it is distance offshore (tools/bake-bay.py)
 const COAST = (() => { const s = typeof atob === 'function' ? atob(BAY.v) : Buffer.from(BAY.v, 'base64').toString('binary'), f = new Float32Array(NX * NZ); for (let i = 0; i < f.length; i++) { const v = s.charCodeAt(i) - 128; f[i] = v > 0 ? (v / 12) ** 2 : -((v / 11) ** 2); } return f; })();
+// The real seabed from NOAA's survey, a byte every eight units, thirds of a meter; past 20 meters it is squeezed, or most of the bay would be out of a trap line's reach. feet() undoes that
+const SEACHART = typeof module !== 'undefined' && typeof require === 'function' ? require('./chart.js') : root.SEACHART;
+const BED = (() => { const s = typeof atob === 'function' ? atob(SEACHART.floor) : Buffer.from(SEACHART.floor, 'base64').toString('binary'), f = new Float32Array(s.length); for (let i = 0; i < f.length; i++) f[i] = s.charCodeAt(i) / 3; return f; })();
+const bed = (x, z) => { const u = clamp((x + 800) / 8, 0, 199.99), v = clamp((z + 600) / 8, 0, 149.99), i = u | 0, j = v | 0, k = j * 201 + i; return lerp(lerp(BED[k], BED[k + 1], u - i), lerp(BED[k + 201], BED[k + 202], u - i), v - j); };
+const feet = d => Math.round((d <= 20 ? d : 20 + (d - 20) / .36) * 3.281);
 const HX = 35, HZ = -156; // where the real harbor's origin sits in the bay
 const NAMED = HARBOR.isles.map(i => ({ ...i, x: i.x + HX, z: i.z + HZ }));
 // Signed distance to an island's real outline, positive inside.
@@ -69,10 +74,10 @@ const GROUNDS = [
   { id: 'jericho', name: 'Jericho Bay', x: 325, z: -95, r: 90 },
   { id: 'iah', name: 'Isle au Haut Bay', x: -10, z: 185, r: 120 },
   { id: 'east', name: 'East Penobscot', x: -200, z: -215, r: 90 },
-  { id: 'hurricane', name: 'Hurricane Sound', x: -350, z: 105, r: 100 },
+  { id: 'hurricane', name: 'West Penobscot', x: -350, z: 105, r: 100 },
   { id: 'frenchman', name: 'Blue Hill Bay', x: 318, z: -215, r: 90 },
   { id: 'matinicus', name: 'Matinicus Ledge', x: -110, z: 400, r: 120 },
-  { id: 'outer', name: 'The Outer Fall', x: 320, z: 300, r: 170 },
+  { id: 'outer', name: 'The Outer Fall', x: 315, z: 295, r: 170 },
 ];
 
 function rawHeight(x, z) {
@@ -86,10 +91,7 @@ function rawHeight(x, z) {
     const h = bh * (1 - Math.exp(-best / (bh * 1.5))) * (.8 + n * 1.3);
     return Math.max(h, Math.min(best * .35, 1.2)) + n2 * 1.5 * smooth(3, 12, best);
   }
-  const floor = 20 + 42 * smooth(-200, 480, z) + 16 * smooth(150, 700, x);
-  const ridge = (fbm(x * .011 - 20, z * .011 + 9, 3) - .5) * 30 + n2 * 9;
-  const k = 1 - Math.exp(best / 42);
-  return Math.min(-.15 + best * .06, -(floor + ridge) * k);
+  return Math.min(-.15 + best * .06, -(Math.max(5, bed(x, z)) + n2 * 5) * (1 - Math.exp(best / 14)));
 }
 const H = new Float32Array(NX * NZ);
 // Town maps meet the bay along a ragged line, never a ruled one
@@ -230,7 +232,7 @@ function forecast(S, day) {
 }
 
 // ---------- Offshore: the best fishing, and nowhere to hide ----------
-const exposure = (x, z) => smooth(90, 340, z + .12 * Math.max(0, x));
+const exposure = (x, z) => smooth(120, 360, z + .12 * Math.max(0, x));
 // Every two days the lobsters crawl on one offshore ground. Rick hears about it on the second day.
 function runOn(S, day) {
   if (day < 2 || S.tut !== undefined) return null; // practice days are quiet
@@ -242,7 +244,7 @@ const runGone = (S, u) => u.last && S.hour >= u.rick && !S.rick.out;
 // How much more the sea is than this boat can shrug off, right here and now
 const strain = S => Math.max(0, WEATHER[skyNow(S)].sea * (.45 + .9 * exposure(S.boat.x, S.boat.z)) - HULLS[S.hull].sea);
 function seaTick(S, dt, throttle) { // water in the boat: slowing down helps, shelter helps most
-  const k = strain(S); S.bilge = clamp((S.bilge || 0) + (k ? k * 11 * (.45 + .55 * clamp(throttle, 0, 1)) * (S.gear.pumps ? .5 : 1) : -9) * dt, 0, 100); return S.bilge >= 100;
+  const k = strain(S); S.bilge = clamp((S.bilge || 0) + (k ? k * 9.6 * (.45 + .55 * clamp(throttle, 0, 1)) * (S.gear.pumps ? .5 : 1) : -9) * dt, 0, 100); return S.bilge >= 100;
 }
 function dump(S) { for (const g of GK) S.hold[g] *= .5; S.bilge = Math.max(0, (S.bilge || 0) - 45); }
 
@@ -759,6 +761,6 @@ function settle(S) {
   for (const p of [S.boat, ...S.traps, ...S.rick.traps]) if (depth(p.x, p.z) < 2.5 || mooredHit(p.x, p.z, 5)) wet(p);
   return ashore(S);
 }
-const Sim = { RARE, oddity, ANCHORED, SHIP, afloat, dateOf, spoil, freshWord, cruise, nextShip, contracts, signContract, deliver, SUPPER, supper, serve, SHORES, street, ROCK, inland, outward, townAt, BREAKWATER, CURTIS, SIGHTS, ALLSIGHTS, stamp, STANDS, stand, len, short, SHORT, LONG, stars, BIG, BIGNAME, bigDay, front, skyNow, forecast, oclock, exposure, runOn, inRun, runGone, strain, seaTick, dump, recent, derbyStakes, derbyStart, derbyRick, regatta, capOf, costOf, rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, HARBOR, HX, HZ, NAMED, BAY, MOORED, islandNear, mooredHit, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, DAWN, DUSK, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path, settle, DAILY, KEEPS, STYLE, LOST, perk, ashore, treat, keep, owns, wear, prize, claim, findBuoy };
+const Sim = { feet, RARE, oddity, ANCHORED, SHIP, afloat, dateOf, spoil, freshWord, cruise, nextShip, contracts, signContract, deliver, SUPPER, supper, serve, SHORES, street, ROCK, inland, outward, townAt, BREAKWATER, CURTIS, SIGHTS, ALLSIGHTS, stamp, STANDS, stand, len, short, SHORT, LONG, stars, BIG, BIGNAME, bigDay, front, skyNow, forecast, oclock, exposure, runOn, inRun, runGone, strain, seaTick, dump, recent, derbyStakes, derbyStart, derbyRick, regatta, capOf, costOf, rushOffer, rushStart, rushTick, rushBump, rushWin, rushLose, rng, hash, clamp, lerp, smooth, dist, fbm, vnoise, W, NX, NZ, H, height, depth, HARBOR, HX, HZ, NAMED, BAY, MOORED, islandNear, mooredHit, PORTS, GROUNDS, groundAt, GRADES, GK, MIN_CARAPACE, MAX_CARAPACE, DAWN, DUSK, HULLS, GEAR, BUILD, TANK_CAP, TRAP_COST, TRAP_MAX, CAPTAINS, WEATHER, seasonOf, weatherOn, bestDepth, habitat, bottomType, cellOf, lbs, newGame, control, trapsOwned, canSet, setTrap, soak, expected, haulTrap, takeAboard, cull, byTheBook, legal, gradeOf, weigh, warnRick, cutRick, RICK_PRICE, buyOutRick, price, quote, sell, fillOrder, move, inspect, buy, groundQuality, bestGround, endDay, worth, starsFor, money, EVENTS, resolveEvent, path, settle, DAILY, KEEPS, STYLE, LOST, perk, ashore, treat, keep, owns, wear, prize, claim, findBuoy };
 if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

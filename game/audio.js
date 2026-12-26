@@ -19,6 +19,7 @@ const FX = {
   tap: t => tone(520, t, .06, .08, 'triangle'), good: t => { tone(660, t, .12, .12, 'triangle'); tone(990, t + .06, .16, .1, 'triangle'); }, bad: t => tone(180, t, .28, .16, 'square', 90),
   cash: t => [880, 1174, 1568].forEach((f, i) => tone(f, t + i * .06, .3, .09, 'triangle')), splash: t => { noise(t, .5, .5, 900); noise(t + .05, .3, .3, 2400); },
   bell: t => [1, 2.76, 5.4].forEach((m, i) => tone(523 * m, t, 2.4 - i * .6, .12 / (i + 1))), bump: t => { noise(t, .3, .9, 160); tone(70, t, .25, .3, 'sine', 40); }, winch: t => tone(120, t, .5, .05, 'sawtooth', 190),
+  toll: t => [1, 2.4, 3.9].forEach((m, i) => tone(392 * m, t, 2.8 - i * .7, .034 / (i + 1))), gong: t => { tone(262, t, 2, .035); tone(330, t + .7, 2, .03); }, whistle: t => { tone(196, t, 1.5, .02, 'triangle', 185); noise(t, 1.3, .05, 420); },
   horn: t => { tone(147, t, 1.4, .13, 'sawtooth'); tone(185, t, 1.4, .08, 'sawtooth'); }, big: t => [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .1, .7, .1, 'triangle')),
   burst: t => { noise(t, .9, 1.1, 700); noise(t + .02, .5, .7, 2600); noise(t + .25, .7, .35, 1500); }, creak: t => { tone(210 + Math.random() * 60, t, .16, .035, 'sawtooth', 150); tone(95, t, .2, .04, 'square', 80); },
   thump: t => { noise(t, .16, .8, 220); tone(110, t, .14, .22, 'sine', 55); }, flap: t => { for (let i = 0; i < 5; i++) noise(t + i * .055, .05, .28, 1900 + Math.random() * 900); }, radio: t => { noise(t, .22, .22, 2200); tone(1180, t + .2, .09, .06, 'square'); tone(880, t + .32, .13, .06, 'square'); noise(t + .46, .12, .16, 2200); },

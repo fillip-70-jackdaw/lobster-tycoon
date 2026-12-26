@@ -93,7 +93,7 @@
 </section>
 
 <section id="chart" class="screen panel" hidden>
-  <div id="m-box"><canvas id="m-canvas" width="1600" height="1200"></canvas></div>
+  <div id="m-box"><canvas id="m-canvas" width="1600" height="1200"></canvas><div id="m-zoom"><button id="m-in" aria-label="Closer">+</button><button id="m-out" aria-label="Farther">−</button><button id="m-me" aria-label="Center on your boat">◎</button></div></div>
   <aside><div id="m-info"></div><button class="btn primary" id="m-go" disabled>Set course</button><button class="btn" id="m-close">Close the chart</button></aside>
 </section>
 
@@ -142,14 +142,16 @@
   <h2>Hove to</h2>
   <dl><dt>Steer</dt><dd>WASD or arrows. On a phone, drag on the left.</dd><dt>Act</dt><dd>E or space, or tap the button</dd><dt>Bring a trap aboard</dt><dd>Q</dd><dt>Chart and autopilot</dt><dd>M, or tap the round map</dd><dt>Look around</dt><dd>Drag, and scroll to zoom</dd><dt>Sounder colors</dt><dd>H</dd><dt>Go ashore</dt><dd>Tie up at Stonington, then use the button on the harbor screen</dd></dl>
   <div class="stack"><button class="btn primary" id="mn-back">Back to the boat</button><button class="btn" id="mn-book">Catch book</button><button class="btn" id="mn-tut">Play the tutorial</button><button class="btn" id="mn-sound"></button><button class="btn" id="mn-quit">Save and quit to title</button></div>
-  <p class="muted"><small>The whole bay, and the five harbors’ streets, buildings and shop names, are drawn from real map data, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>. Hills from the US Geological Survey and Mapzen terrain tiles.</small></p>
+  <p class="muted"><small>The whole bay, and the five harbors’ streets, buildings and shop names, are drawn from real map data, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>. Hills from the US Geological Survey and Mapzen terrain tiles. Depths from NOAA, buoys and lights from the US Coast Guard Light List. The chart is for the game, not for navigation.</small></p>
 </section>
 
 <script src="game/vendor/three.min.js"></script>
 <script src="game/bay.js"></script>
+<script src="game/chart.js"></script>
 <script src="game/harbor.js"></script>
 <script src="game/shores.js"></script>
 <script src="game/sim.js"></script>
+<script src="game/navchart.js"></script>
 <script src="game/looks.js"></script>
 <script src="game/harbors.js"></script>
 <script src="game/life.js"></script>

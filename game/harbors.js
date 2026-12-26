@@ -100,7 +100,7 @@ function lighthouse(c, x, z, f, kind, y) { // built where it stands; returns the
     k.box(3.7, .2, 3.7, '#22272b', -3.6, 8.1, 1.7); for (const a of [-1, 1]) for (let i = 0; i < 5; i++) k.box(.05, .8, .05, '#22272b', -3.6 + a * 1.75, 8.6, 1.7 - 1.75 + i * .87).box(.05, .8, .05, '#22272b', -3.6 - 1.75 + i * .87, 8.6, 1.7 + a * 1.75); for (const a of [-1, 1]) k.box(.05, .05, 3.5, '#22272b', -3.6 + a * 1.75, 9, 1.7).box(3.5, .05, .05, '#22272b', -3.6, 9, 1.7 + a * 1.75);
     k.cyl(.95, .95, .3, 8, '#22272b', -3.6, 8.35, 1.7).cyl(1.1, 1.1, .2, 8, '#22272b', -3.6, 10, 1.7).add(new T.ConeGeometry(1.2, 1, 8), '#22272b', -3.6, 10.6, 1.7).ball(.18, '#22272b', -3.6, 11.2, 1.7, 1); top = [-3.6, 11.25, 1.7]; k.m = w.m = m; }
   else if (kind === 'curtis') { k.as(6).cyl(1.5, 1.8, 7, 14, '#f7f4ec', 0, 3.2, 0).as(0).cyl(2, 1.7, .4, 14, '#33383d', 0, 6.8, 0).cyl(1.05, 1.05, .25, 10, '#33383d', 0, 7.1, 0).cyl(1.15, 1.15, .2, 10, '#33383d', 0, 8.9, 0).add(new T.ConeGeometry(1.25, 1, 10), '#33383d', 0, 9.5, 0); const m = k.m; k.m = w.m = m.clone().multiply(M(-5.6, 0, -1)); t.far(true); cottage(k, w, 4.6, 6, 3.4, '#f7f4ec', '#50565b', { free: 1, plain: 1 }); t.far(false); k.m = w.m = m; top = [0, 8, 0]; }
-  const v = new T.Vector3(...top).applyMatrix4(k.m); t.beacon(v.x, v.y, v.z);
+  const v = new T.Vector3(...top).applyMatrix4(k.m); t.beacon(v.x, v.y, v.z, kind === 'curtis' ? 'Oc G 4s' : 'Fl W 5s');
 }
 function hydrant(c, x, z) { c.at(x, z, 0); c.k.cyl(.13, .16, .6, 8, '#b8352a', 0, .3, 0).ball(.15, '#b8352a', 0, .64, 0, 1).cyl(.08, .08, .4, 6, '#d9b23a', 0, .42, 0, 0, Math.PI / 2); }
 

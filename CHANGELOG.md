@@ -1,5 +1,22 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-26 — A true chart, a real seabed, and the real lights and buoys
+
+### New Features
+- The chart is a true one: the exact coastline in its real proportions, real soundings in feet and depth contours, hills, 571 real buoys, beacons and lights with their numbers and flash patterns, latitude and longitude, a compass rose and a scale in nautical miles. Drag it, pinch or scroll to zoom, or use the buttons (`game/chart.js`, `game/navchart.js`)
+- The seabed is the real one, from NOAA's survey, so the depth readout agrees with the chart. Deep water is squeezed for the fishing and shown in true feet
+- Every lighthouse is built like the real one and flashes its own pattern and color: Goose Rocks stands in the water on its iron base, Isle au Haut has its footbridge, Saddleback Ledge is bare granite
+- 139 of the bay's real buoys ride on the water: red nuns, green cans, and lighted ones that flash at night. Bells, gongs and whistles sound as you pass
+
+### Changes
+- The colors showing lobster sign on the water blend smoothly instead of in blocks
+- Hurricane Sound is now West Penobscot, which is where that ground really lies
+- Sheltered water reaches a little farther south, and a gale fills the boat a little slower, to suit the real depths
+- Lighthouse beams fade as they swing past you
+
+### Fixes
+- A trap close to a harbor can be tapped on the chart
+
 ## 2026-12-26 — The real bay, and truer towns
 
 ### New Features

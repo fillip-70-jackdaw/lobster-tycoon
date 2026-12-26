@@ -17,8 +17,8 @@ function play({ seed, days }) {
   // Set a course on the chart, like a player would
   function steer(x, z, until) {
     Game.openChart();
-    const c = $('m-canvas'), r = c.getBoundingClientRect();
-    c.dispatchEvent(new MouseEvent('click', { clientX: r.left + (x + 800) / 1600 * r.width, clientY: r.top + (z + 600) / 1200 * r.height, bubbles: true }));
+    const c = $('m-canvas'), port = Object.values(Sim.PORTS).find(p => Sim.dist(p.dock, { x, z }) < 3), q = Game.chartSpot(x, z, port && port.id);
+    c.dispatchEvent(new MouseEvent('click', { clientX: q.x, clientY: q.y, bubbles: true }));
     if ($('m-go').disabled) { stuck.push(`no route to ${Math.round(x)},${Math.round(z)}`); $('m-close').click(); return false; }
     $('m-go').click();
     let n = 0;
