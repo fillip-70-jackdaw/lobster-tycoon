@@ -9,18 +9,18 @@ const ASK = {
   stonington: {
     loose: ['Dot', 'Lobsters loose downtown', 'I set the crate down to find my glasses, and it tipped. There’s eight of Mrs. Eaton’s supper walking up the hill, and they’re faster than they look!', 'Mrs. Eaton counted her supper twice.'],
     hot: ['Wendell', 'Chowder run', 'There’s a pot of haddock chowder on the cafe counter for the crate race crew. They’ve been wet since breakfast, and my knee’s gone on strike. It’s no good cold. Run it over, and don’t bounce it off anything.', 'They ate it standing up, dripping.', { from: 'cafe', to: 'crates', what: 'chowder', cold: 'The chowder went cold.' }],
-    seek: ['Marguerite', 'The missing paintbrush', 'My best sable brush! I set it down to look at a gull. Give your dog a sniff of this paint rag. She’ll know more than I do.', 'She painted Chowder a small portrait on the spot.', { what: 'the paintbrush' }],
+    seek: ['Marguerite', 'The missing paintbrush', 'My best sable brush! I set it down to look at a gull. Give your dog a sniff of this paint rag. He’ll know more than I do.', 'She painted Chowder a small portrait on the spot.', { what: 'the paintbrush' }],
     tail: ['Hattie', 'Follow Slick Rick', 'Rick’s in his good hat, and he keeps looking over his shoulder. Follow him. When he stops, you stop. Don’t let him out of your sight.', ''],
   },
   rockland: {
     loose: ['Gloria', 'Lobsters loose on Main Street', 'Somebody left the lid off the festival tank. Eight of them, headed for the art museum. I’d chase them, but I’d enjoy it too much.', 'Gloria put a brick on the lid.'],
     hot: ['Gloria', 'Butter for the cooker', 'Four hundred lobsters coming out of the cooker in Harbor Park, and not a drop of butter. The diner’s melted a bucket of it. Fetch it over while it’s hot!', 'You got the first claw. Extra butter.', { from: 'diner', to: 'stand_rockland', what: 'the butter', cold: 'The butter set solid.' }],
-    seek: ['Gloria', 'Lost keys', 'My keys, dear. House, car and the parade float. Let the dog smell my glove and see what she makes of it.', 'The parade is back on.', { what: 'the keys' }],
+    seek: ['Gloria', 'Lost keys', 'My keys, dear. House, car and the parade float. Let the dog smell my glove and see what he makes of it.', 'The parade is back on.', { what: 'the keys' }],
   },
   camden: {
     loose: ['Winnie', 'Lobsters loose on the landing', 'The schooner’s supper got out of its crate! Eight of them, going every which way between the tourists.', 'The passengers gave you a round of applause.'],
     hot: ['Winnie', 'The wedding cake', 'There’s a wedding up at the church, and the cake is still at the Chowder House, in the sun. It’s mostly buttercream. Quick and gentle, now.', 'The bride cried. The good kind.', { from: 'chowder', to: 'camchurch', what: 'the cake', cold: 'The cake slid off its plate.' }],
-    seek: ['Winnie', 'The wedding ring', 'It was my mother’s ring, and it was on this finger at breakfast. That dog of yours has an honest face. Would she try?', 'Winnie isn’t taking it off again.', { what: 'the ring' }],
+    seek: ['Winnie', 'The wedding ring', 'It was my mother’s ring, and it was on this finger at breakfast. That dog of yours has an honest face. Would he try?', 'Winnie isn’t taking it off again.', { what: 'the ring' }],
   },
   barharbor: {
     loose: ['Beatrice', 'Lobsters loose by the green', 'Ollie’s cart hit a curb, and his lunch special got up and left. Eight of them. A child is naming them, so hurry.', 'Ollie saved you a roll. You didn’t ask which one.'],
@@ -98,9 +98,9 @@ window.Favors = {
       },
       seek(q) { // Chowder leads to the right corner of town, then you search
         const { me, dog } = at(), item = q.spot || spotAt(me, 45, 105); if (!item) return null; const g = kit.ground(item.x, item.z); item.y = g === null ? 2 : g; const near = spotAt(item, 9, 15) || item, lead = route(dog, near); if (!lead) return null; let nosing = false, tick = 0, t = 0;
-        return { marks: () => [], lead: () => nosing ? null : lead, way: () => t > 40 ? item : null, hud: () => { const d = far(item, at().me); return nosing ? { t: `Search for ${q.what}`, s: d < 5 ? 'Hot! It’s right here somewhere' : d < 9 ? 'Warm. Her tail’s going' : d < 16 ? 'Cool. Try another way' : 'Cold. You’ve wandered off', p: clamp(1 - d / 20, 0, 1) } : { t: 'Follow Chowder', s: far(dog, at().me) > 9 ? 'She’s waiting for you' : 'She’s got the scent', p: null }; }, step(dt) {
-          const d = far(item, at().me); if (!nosing) { if (lead.length < 3 && far(dog, at().me) < 5) { nosing = true; Snd.play('woof'); kit.talk(dog, '(She’s lost it, but it’s close. Look around.)'); } return; }
-          if (t < 40 && t + dt >= 40) { Snd.play('woof'); kit.talk(dog, 'Woof! (She’s found it for you.)'); } t += dt; tick -= dt; if (d < 9) dog.happy = Math.max(dog.happy, .3); if (tick < 0 && d < 16) { tick = .25 + d * .09; Snd.play('tap'); } if (d < 1.9) { at().me.cheer = 1.6; dog.happy = 6; finish(1, `You found ${q.what}`); } } };
+        return { marks: () => [], lead: () => nosing ? null : lead, way: () => t > 40 ? item : null, hud: () => { const d = far(item, at().me); return nosing ? { t: `Search for ${q.what}`, s: d < 5 ? 'Hot! It’s right here somewhere' : d < 9 ? 'Warm. His tail’s going' : d < 16 ? 'Cool. Try another way' : 'Cold. You’ve wandered off', p: clamp(1 - d / 20, 0, 1) } : { t: 'Follow Chowder', s: far(dog, at().me) > 9 ? 'He’s waiting for you' : 'He’s got the scent', p: null }; }, step(dt) {
+          const d = far(item, at().me); if (!nosing) { if (lead.length < 3 && far(dog, at().me) < 5) { nosing = true; Snd.play('woof'); kit.talk(dog, '(He’s lost it, but it’s close. Look around.)'); } return; }
+          if (t < 40 && t + dt >= 40) { Snd.play('woof'); kit.talk(dog, 'Woof! (He’s found it for you.)'); } t += dt; tick -= dt; if (d < 9) dog.happy = Math.max(dog.happy, .3); if (tick < 0 && d < 16) { tick = .25 + d * .09; Snd.play('tap'); } if (d < 1.9) { at().me.cheer = 1.6; dog.happy = 6; finish(1, `You found ${q.what}`); } } };
       },
       tail() { // red light, green light, with a man in a skipper's hat
         const rick = at().people.find(p => p.name === 'Slick Rick'), s = rick && spotAt(asker, 11, 17), e = s && spotAt(s, 85, 120), R = e && route(s, e); if (!R) return null; if (rick.road) moved.push({ p: rick, road: rick.road }); Object.assign(rick, { led: true, road: null, x: s.x, z: s.z, v: 0 }); R.shift(); const all = R.length; let t = 4.5, look = 0, seen = 0, lost = 0;

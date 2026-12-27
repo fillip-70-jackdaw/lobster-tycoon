@@ -7,6 +7,9 @@
 - A few tourists in every other town, and a couple of lost ones on Matinicus
 - Tourists stop you to ask things (55 questions, some only in one town), and you answer. Three answers in a day earn a point of reputation
 
+### Changes
+- Chowder is a he everywhere in the game
+
 ## 2026-12-26 — A younger captain, and Chowder's eyes
 
 ### Changes

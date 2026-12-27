@@ -32,7 +32,7 @@ const ANY = [
   ['Are you a real fisherman?', 'Smell the coat.'],
 ];
 const KIDS = [
-  ['Are you a pirate?', 'Only on weekends.'], ['Is your dog in charge?', 'She thinks so. Don’t tell her.'], ['Do lobsters have grandmas?', 'Big ones.'], ['Do you know any mermaids?', 'Just the one. She owes me money.'],
+  ['Are you a pirate?', 'Only on weekends.'], ['Is your dog in charge?', 'He thinks so. Don’t tell him.'], ['Do lobsters have grandmas?', 'Big ones.'], ['Do you know any mermaids?', 'Just the one. She owes me money.'],
   ['Why are you wearing a raincoat? It’s sunny.', 'Give it ten minutes.'], ['Have you ever been bitten by a shark?', 'Pinched by supper. It’s worse.'], ['Can I name a lobster?', 'Name him Butter.'],
 ];
 const HERE = {
