@@ -99,7 +99,8 @@ function arrive(id) { // change towns: swap in its people, paths and pier
   id = id || 'stonington'; if (id === town && people.length) { W.goTown(id); return; } if (people.length) kept[town] = { people, lost, reach }; town = id; W.goTown(id); START = id === 'stonington' ? HOME : W.shore.start; guide = say = here = null;
   const k = kept[id]; if (k) ({ people, lost, reach } = k); else { reach = null; id === 'stonington' ? populate() : settle(); } if (!dog) dog = { x: 0, z: 0, y: 3, a: 0, v: 0, happy: 0 };
 }
-function populate() {
+let strolls = []; function populate() {
+  strolls = HB.roads.filter(r => r.length > 5).map(r => r.map((p, i) => { const a = r[Math.max(0, i - 1)], b = r[Math.min(r.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = HB.street - .1; return { x: p[0] + G.HX, z: p[1] + G.HZ, sx: -(b[1] - a[1]) / l * w, sz: (b[0] - a[0]) / l * w }; }));
   const R = HB.roads.filter(r => r.length > 5 && r.some(p => p[0] > -100 && p[0] < 70 && p[1] > -45)).map(r => r.map((p, i) => { const a = r[Math.max(0, i - 1)], b = r[Math.min(r.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = HB.street - .7; return { x: p[0] + G.HX, z: p[1] + G.HZ, sx: -(b[1] - a[1]) / l * w, sz: (b[0] - a[0]) / l * w }; }).filter(p => canReach(p.x, p.z) && p.z > -215)).filter(r => r.length > 4), rnd = G.rng(77);
   people = FOLK.map((f, i) => { const road = R[i % R.length], k = Math.floor(rnd() * road.length), p = road[k]; return { ...f, road, k, dir: rnd() < .5 ? 1 : -1, x: p.x, z: p.z, y: 0, a: rnd() * 6, v: 0, wait: rnd() * 5, talk: 0, cheer: 0, n: 0, pace: 1.6 + rnd() * .9 }; });
   // somebody to meet as soon as you're up the pier
@@ -111,9 +112,10 @@ function populate() {
 
 // ---------- Adventures: favors.js ----------
 const fav = window.Favors.start({ now: () => ({ S, me, dog, people, town, start: START }), ground, blocked, canReach, closest, talk: (p, t) => talk(p, t), places: () => W.shore.places, toast: (...a) => api.toast(...a), banner: (...a) => api.banner(...a), save: () => api.save(), track: (...a) => api.track(...a), heel: () => { trail = []; }, quiet: () => { say = null; $('say').hidden = true; }, button: (d, t) => btn(d, t) }); let note = '';
+const crowd = window.Crowd.start({ now: () => ({ S, me, town, start: START, places: W.shore.places, walks: W.shore.walks || strolls, quiet: !!fav.job || me.pet > 0 || !!say && say.p !== crowd.asking }), canReach, level: (x, z) => survey().get(Math.round(x) * 1000 + Math.round(z)), talk: (p, t) => talk(p, t), toast: (...a) => api.toast(...a), save: () => api.save(), track: (...a) => api.track(...a) }); // the tourists: crowd.js
 
 // ---------- Walking ----------
-function enter(state, id) { S = G.ashore(state); arrive(id); me = { x: START.x, z: START.z, y: 2.97, a: START.a, yaw: START.a, v: 0, cheer: 0 }; here = null; W.cam.yaw = 0; W.cam.pitch = 0; for (const q of lost) q.got = S.found.includes(q.i); watching = null; heel(); fav.arrive(); }
+function enter(state, id) { S = G.ashore(state); arrive(id); me = { x: START.x, z: START.z, y: 2.97, a: START.a, yaw: START.a, v: 0, cheer: 0 }; here = null; W.cam.yaw = 0; W.cam.pitch = 0; for (const q of lost) q.got = S.found.includes(q.i); watching = null; heel(); fav.arrive(); crowd.arrive(); }
 let trail = [], watching = null, hit = 0; function heel() { trail = []; for (const [a, b] of [[1.3, .4], [-1.3, .4], [0, -1.5], [0, 0]]) { const x = me.x + a, z = me.z + b, y = ground(x, z, me.y); if (y !== null && !blocked(x, z, .3)) { Object.assign(dog, { x, z, y, a: me.a, v: 0, s: 0, go: false, name: 'Chowder' }); return; } } }
 // Everybody comes down to the end of the pier for the fireworks
 function watch(state) {
@@ -131,7 +133,7 @@ function step(dt, right, fwd, steady) {
     if (Math.hypot(me.x - X, me.z - Z) < me.v * dt * .3) { if (me.v > 5.5 && !hit) { bump = true; hit = 1.2; } me.v *= .5; } // up against something
   }
   const g = ground(me.x, me.z, me.y); if (g !== null) me.y = lerp(me.y, g, 1 - Math.exp(-dt * 14));
-  fav.step(dt, bump); for (const p of people) {
+  fav.step(dt, bump); if (!watching) crowd.step(dt); for (const p of people) {
     p.talk = Math.max(0, p.talk - dt); const d = Math.hypot(p.x - me.x, p.z - me.z); p.y = ground(p.x, p.z) || p.y || 2; if (p.led) continue;
     if (d < 4.2 || !p.road) { p.v = 0; if (d < 7) p.a += wrap(Math.atan2(me.x - p.x, me.z - p.z) - p.a) * dt * 5; continue; } if (p.wait > 0) { p.wait -= dt; p.v = 0; continue; }
     const c = p.road[p.k], t = { x: c.x + c.sx * p.dir, z: c.z + c.sz * p.dir }, e = Math.hypot(t.x - p.x, t.z - p.z); // keep to the side, out of your way
@@ -160,12 +162,13 @@ function bubble() { const e = $('say'), p = say && W.project(say.p.x, (say.p.y |
 function talk(p, text) { say = { p, t: 3 + text.length * .055 }; $('say-n').textContent = p.name; $('say-t').textContent = text; bubble(); }
 function context() {
   const d = p => Math.hypot(p.x - me.x, p.z - me.z), q = W.shore.places.filter(p => d(p) < 2.8).sort((a, b) => d(a) - d(b))[0], f = people.filter(p => d(p) < 4).sort((a, b) => d(a) - d(b))[0];
-  here = fav.prompt() || (q ? { id: 'place', p: q, t: q.id === 'crates' ? 'Run the crates' : q.id === 'lobster' ? 'Pose with Big Larry' : /^stand_|^(pie|green|amphi|falls|balance)$/.test(q.id) ? `Stop at ${q.name}` : `Go in ${q.name}` } : f ? { id: 'talk', p: f, t: `Talk to ${f.name}` } : d(START) < 5 ? { id: 'board', t: 'Back to your boat' } : d(dog) < 3 && me.v < .4 && !dog.happy ? { id: 'dog', t: 'Pet Chowder' } : null); return here;
+  const near = f && d(f), A = watching ? null : crowd.prompt(); here = fav.prompt() || (A && !(q && d(q) < d(A.p)) && !(near < d(A.p)) ? A : q ? { id: 'place', p: q, t: q.id === 'crates' ? 'Run the crates' : q.id === 'lobster' ? 'Pose with Big Larry' : /^stand_|^(pie|green|amphi|falls|balance)$/.test(q.id) ? `Stop at ${q.name}` : `Go in ${q.name}` } : f ? { id: 'talk', p: f, t: `Talk to ${f.name}` } : d(START) < 5 ? { id: 'board', t: 'Back to your boat' } : !watching && crowd.closest() || (d(dog) < 3 && me.v < .4 && !dog.happy ? { id: 'dog', t: 'Pet Chowder' } : null)); return here;
 }
 function act() {
   if (!here) return; const h = here;
   if (h.id === 'board') return api.board();
   if (h.id === 'favor') { h.p.talk = 3; const p = h.p, f = Math.atan2(me.x - p.x, me.z - p.z), seen = a => [2, 3.5, 5, 6.4].every(d => !blocked(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, .6)), a = [1.2, -1.2, .9, -.9, 1.6, -1.6, .6, -.6, 2.1, -2.1].map(t => f + t).find(seen); return open({ id: 'favor', x: p.x, z: p.z, bx: p.x, bz: p.z, f: a === undefined ? f + .6 : a, y: p.y, person: 1 }); } // seen from a side with no house in the way
+  if (h.id === 'answer') { Snd.play('tap'); return crowd.answer(); } if (h.id === 'visitor') { Snd.play('tap'); return crowd.ask(h.p); }
   if (h.id === 'talk') { const l = h.p.lines; h.p.talk = 3; Snd.play('tap'); return talk(h.p, l[h.p.n++ % l.length]()); }
   if (h.id === 'dog') { // kneel facing her, wherever there's room for her to stand side-on
     const a0 = Math.atan2(dog.x - me.x, dog.z - me.z); for (const t of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) { const a = a0 + t, x = me.x + Math.sin(a) * .86, z = me.z + Math.cos(a) * .86, y = ground(x, z, me.y); me.sit = { x, z }; me.a = a; if (y !== null && Math.abs(y - me.y) < .35 && !blocked(x, z, .5)) break; }
@@ -290,9 +293,9 @@ window.Shore = {
   init(a) { api = a; $('p-body').addEventListener('click', click); $('p-leave').addEventListener('click', leave); $('g-quit').addEventListener('click', quit); $('g-again').addEventListener('click', () => { crates(); }); $('g-canvas').addEventListener('pointerdown', e => { e.preventDefault(); if (game) game.tap(); }); },
   enter, watch, step, context, act, leave, quit, canReach, ground,
   tap() { if (game) game.over ? $('g-again').click() : game.tap(); },
-  map() { place = 'map'; $('say').hidden = true; api.mode('place'); api.show('place'); draw(); $('p-body').scrollTop = 0; }, get inside() { return place !== 'map'; }, get town() { return town; }, get start() { return START; }, get word() { return TOWNWORD[town]; }, survey, get guide() { return guide; }, get way() { return guide || fav.way(); }, get job() { return fav.hud(); }, get marks() { return fav.marks(); }, favors: fav,
-  hush() { fav.stop(); guide = null; say = null; $('say').hidden = true; },
-  view: () => me && { x: me.x, y: me.y, z: me.z, a: me.a, yaw: me.yaw, speed: me.v, cheer: me.cheer, pet: me.pet > 0, people: watching || people, dog, lost, at, marks: watching ? [] : fav.marks() },
+  map() { place = 'map'; $('say').hidden = true; api.mode('place'); api.show('place'); draw(); $('p-body').scrollTop = 0; }, get inside() { return place !== 'map'; }, get town() { return town; }, get start() { return START; }, get word() { return town === 'barharbor' && G.cruise(S, S.day) ? ['Bar Harbor', 'A cruise ship is in, and so is everybody on it.'] : TOWNWORD[town]; }, survey, get guide() { return guide; }, get way() { return guide || fav.way(); }, get job() { return fav.hud(); }, get marks() { return fav.marks(); }, favors: fav, tourists: crowd,
+  hush() { fav.stop(); crowd.hush(); guide = null; say = null; $('say').hidden = true; },
+  view: () => me && { x: me.x, y: me.y, z: me.z, a: me.a, yaw: me.yaw, speed: me.v, cheer: me.cheer, pet: me.pet > 0, people: watching || people, crowd: watching ? [] : crowd.list, dog, lost, at, marks: watching ? [] : fav.marks() },
   get me() { return me; }, get people() { return people; }, get lost() { return lost; }, get game() { return game; }, turn(d) { if (me) me.yaw += d; },
 };
 })();

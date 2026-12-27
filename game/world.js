@@ -250,7 +250,7 @@ function house(k, w, x, y, z, ry, r, big) {
   k.m = w.m = new T.Matrix4().makeRotationY(ry).setPosition(x, y, z); far_ = true; cottage(k, w, W, D, H, wall, roof, { free: 1 }); far_ = false; k.m = w.m = null;
 }
 // ---------- On foot ----------
-const crowds = new Map(); let crateLine, walker, folk = [], pup, lost, doors, bubble = 0;
+const crowds = new Map(); let throng, crateLine, walker, folk = [], pup, lost, doors, bubble = 0;
 const HOME = { id: 'stonington', solids: [], wharf: [], decks: [], places: [] }, towns = {}; let shore = HOME, stage = null; // shore: the town you're in. stage: where signs go while a town is being built
 function goTown(id) { const t = towns[id] || HOME; if (t === shore && t.turf) return; shore = t; t.turf = 1; if (t !== HOME) { const p = G.PORTS[id], Q = G.SHORES[id], x = p.sx + Q.x0 + Q.nx * 2, z = p.sz + Q.z0 + Q.nz * 2; L.turfMap(t.solids.concat(t.decks), t.lines.flatMap(R => R.map(([a, b]) => [a, b, HW + 1.7])).concat(t.places.map(q => [q.x, q.z, 1.3])), [x - 150, z - 150, 300, 300]); } else L.turfMap(...HOME.map); }
 const deck = (x, z, f, w, d, y) => shore.decks.push({ x, z, s: Math.sin(f), c: Math.cos(f), w: w / 2, d: d / 2, y });
@@ -275,13 +275,14 @@ let styleKey = '', petting = 0;
 function shoreFx(S, v, dt) {
   const w = v.walk, st = S.style || {}, sk = [st.hat, st.coat].join(); boat.man.g.visible = !(w && v.mode !== 'dock');
   if (crateLine) { for (let i = 0; i < 16; i++) { const x = wx_(46) + Math.sin(i * .9) * .4, z = wz_(50) + i * 1.9; dummy.position.set(x, wave(x, z) + .1, z); dummy.rotation.set(Math.sin(time * 1.3 + i) * .06, Math.sin(i) * .2, Math.cos(time * 1.1 + i) * .06); dummy.scale.setScalar(1); dummy.updateMatrix(); crateLine.setMatrixAt(i, dummy.matrix); } crateLine.instanceMatrix.needsUpdate = true; }
-  if (!w) { if (signage) signs([]); if (walker) { walker.g.visible = false; pup.g.visible = false; for (const L of crowds.values()) for (const f of L) f.g.visible = false; lost.visible = doors.visible = false; } return; }
+  if (!w) { if (signage) signs([]); if (walker) { walker.g.visible = false; pup.g.visible = false; for (const L of crowds.values()) for (const f of L) f.g.visible = false; lost.visible = doors.visible = false; if (throng) throng.hide(); } return; }
   if (!walker || styleKey !== sk) { if (walker) scene.remove(walker.g); styleKey = sk; walker = person({ coat: st.coat || '#f3b521', hat: st.hat || 'souwester', legs: st.coat || '#f3b521', bib: '#e09a18', oil: true, hair: '#4a3020', fine: true }); }
   if (!pup) { pup = dogModel();
     lost = new T.InstancedMesh(buoyGeo('#ff5a1f', '#fff3d8'), MAT, 12); lost.frustumCulled = false; lost.castShadow = true; scene.add(lost); const d = new T.CylinderGeometry(1.15, 1.15, .12, 24, 1, true); doors = new T.InstancedMesh(d, new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .85, side: T.DoubleSide }), 12); doors.frustumCulled = false; scene.add(doors); }
   if (!crowds.has(w.people)) crowds.set(w.people, w.people.map(person)); folk = crowds.get(w.people); for (const L of crowds.values()) if (L !== folk) for (const f of L) f.g.visible = false;
   walker.g.visible = lost.visible = doors.visible = true; pup.g.visible = true; walker.g.position.set(w.x, w.y, w.z); walker.g.rotation.y = w.a; stride(walker, w.speed, dt, w.cheer > 0); petting = lerp(petting, w.pet ? 1 : 0, 1 - Math.exp(-dt * 6)); if (petting < .002) petting = 0; L.kneel(walker, petting, time);
   w.people.forEach((p, i) => { const o = folk[i]; o.g.visible = Math.hypot(p.x - w.x, p.z - w.z) < 130; o.g.position.set(p.x, p.y, p.z); o.g.rotation.y = p.a; stride(o, p.v, dt, p.cheer > 0); if (!p.v && p.talk > 0) { o.arms[1].rotation.x = -.7 + Math.sin(time * 5) * .2; o.fore[1].rotation.x = -.9 + Math.sin(time * 7) * .3; } });
+  if (w.crowd && w.crowd.length) { if (!throng) { throng = L.throng(150); for (const m of throng.all) scene.add(m); } throng.draw(w.crowd, cam, time, dt, [44, 76, 150][tier], v.mode === 'place'); } else if (throng) throng.hide();
   L.groom(pup, Math.hypot(w.dog.x - cam.position.x, w.dog.y - cam.position.y, w.dog.z - cam.position.z), !tier);
   { const d = w.dog; pup.g.position.set(d.x, d.y, d.z); pup.g.rotation.set(-(d.tilt || 0), d.a, 0, 'YXZ'); L.gait(pup, d.v, dt); pup.tail.rotation.set(.7, Math.sin(time * (d.happy ? 17 : 7)) * .7, 0); }
   signs(v.mode === 'place' ? [] : w.marks || []); let n = 0; for (const q of w.lost) { if (q.got) continue; dummy.position.set(q.x, q.y + .75 + Math.sin(time * 2.4 + n) * .14, q.z); dummy.rotation.set(.25, time * 1.6 + n, 0); dummy.scale.setScalar(1.15); dummy.updateMatrix(); lost.setMatrixAt(n++, dummy.matrix); } lost.count = n; lost.instanceMatrix.needsUpdate = true;
@@ -956,7 +957,7 @@ function setLook(n, hold) {
 }
 function paint(S, v) { // reflections first, then the scene, then the finishing passes
   const h = S.hour, day = U.uLight.value, low = Math.max(0, 1 - Math.abs(h - 6.4) / 2.6, 1 - Math.abs(h - 18.4) / 2.4); R.shadowMap.autoUpdate = true;
-  if (tier === 2) { L.mirror(R, scene, cam, [water, sky, L.lawn.mesh, L.wild, rain, way, ring, ...beams, ...beams.map(m => m.userData.glare), ...trees.filter(m => m.userData.k === 'rock' || m.userData.k === 'kelp')], .5); U.uRefOn.value = 1; }
+  if (tier === 2) { L.mirror(R, scene, cam, [water, sky, L.lawn.mesh, L.wild, rain, way, ring, ...(throng ? throng.all : []), ...beams, ...beams.map(m => m.userData.glare), ...trees.filter(m => m.userData.k === 'rock' || m.userData.k === 'kelp')], .5); U.uRefOn.value = 1; }
   if (!tier) { R.setRenderTarget(null); R.render(scene, cam); return; }
   rayK = (.1 + .34 * low) * (1 - cur.grey * .85) * smooth(.15, .4, day); L.draw(R, scene, cam, { ao: true, rays: rayK, th: lerp(.62, 1.5, smooth(.2, .8, day)), glow: lerp(.5, .16, smooth(.2, .8, day)) }); R.shadowMap.autoUpdate = true;
 }

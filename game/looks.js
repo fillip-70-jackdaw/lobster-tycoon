@@ -15,8 +15,8 @@ class Soft extends Kit {
   }
   geo() { const g = new T.BufferGeometry(); for (const [n, a, s] of [['position', this.p, 3], ['color', this.c, 3], ['mk', this.k, 1], ['normal', this.nn, 3]]) g.setAttribute(n, new T.Float32BufferAttribute(a, s)); return g; }
   mesh(shadow) { const m = new T.Mesh(this.geo(), SOFT); m.castShadow = shadow !== false; m.receiveShadow = true; return m; }
-  egg(rx, ry, rz, color, x, y, z, a, b, c) { return this.add(new T.SphereGeometry(1, 14, 10).scale(rx, ry, rz), color, x, y, z, a, b, c); }
-  turn(pts, sx, sz, color, from, len, x, y, z) { return this.add(new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), len ? 5 : 16, from || 0, len || Math.PI * 2).scale(sx, 1, sz), color, x, y, z); }
+  egg(rx, ry, rz, color, x, y, z, a, b, c) { return this.add(new T.SphereGeometry(1, this.lo ? 8 : 14, this.lo ? 5 : 10).scale(rx, ry, rz), color, x, y, z, a, b, c); }
+  turn(pts, sx, sz, color, from, len, x, y, z) { return this.add(new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), len ? this.lo ? 3 : 5 : this.lo || 16, from || 0, len || Math.PI * 2).scale(sx, 1, sz), color, x, y, z); }
   // A smooth skin over rows of points. col: a color, or a function of the row
   sheet(P, col, flip) {
     const n = P.length, m = P[0].length, N = [], p = [], q = [], c = [], a = new T.Vector3(), b = new T.Vector3(), V3 = v => new T.Vector3(...v);
@@ -25,10 +25,10 @@ class Soft extends Kit {
     const at = this.c.length, g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(q, 3)); this.add(g, '#fff'); if (!this.mono) for (let i = 0; i < c.length; i++) this.c[at + i] = c[i]; return this;
   }
   loft(pts, col, n) { // a tube along a path: [x, y, z, half width, half height]
-    n = n || 12; const V3 = v => new T.Vector3(v[0], v[1], v[2]), P = pts.map((q, i) => { const t = V3(pts[Math.min(pts.length - 1, i + 1)]).sub(V3(pts[Math.max(0, i - 1)])).normalize(), s = new T.Vector3(0, 1, 0).cross(t); if (s.lengthSq() < 1e-4) s.set(1, 0, 0); s.normalize(); const u = t.clone().cross(s); return Array.from({ length: n + 1 }, (_, j) => { const a = -j / n * 6.28319, w = Math.cos(a) * q[3], h = Math.sin(a) * (q[4] === undefined ? q[3] : q[4]); return [q[0] + s.x * w + u.x * h, q[1] + s.y * w + u.y * h, q[2] + s.z * w + u.z * h]; }); }); P.loop = 1; return this.sheet(P, col, true);
+    n = this.lo ? 5 : n || 12; const V3 = v => new T.Vector3(v[0], v[1], v[2]), P = pts.map((q, i) => { const t = V3(pts[Math.min(pts.length - 1, i + 1)]).sub(V3(pts[Math.max(0, i - 1)])).normalize(), s = new T.Vector3(0, 1, 0).cross(t); if (s.lengthSq() < 1e-4) s.set(1, 0, 0); s.normalize(); const u = t.clone().cross(s); return Array.from({ length: n + 1 }, (_, j) => { const a = -j / n * 6.28319, w = Math.cos(a) * q[3], h = Math.sin(a) * (q[4] === undefined ? q[3] : q[4]); return [q[0] + s.x * w + u.x * h, q[1] + s.y * w + u.y * h, q[2] + s.z * w + u.z * h]; }); }); P.loop = 1; return this.sheet(P, col, true);
   }
   pill(w, h, d, e, color, x, y, z, ry, rx, rz) { // a box with rounded edges
-    const g = new T.BoxGeometry(2, 2, 2, 6, 6, 6), a = g.attributes.position, b = g.attributes.normal, H = [w / 2 - e, h / 2 - e, d / 2 - e], v = new T.Vector3(); for (let i = 0; i < a.count; i++) { const q = [a.getX(i), a.getY(i), a.getZ(i)], inn = q.map((c, k) => Math.abs(c) > .5 ? Math.sign(c) * H[k] : c * 2 * H[k]); v.set(...q.map(c => Math.abs(c) > .5 ? Math.sign(c) * (Math.abs(c) - .5) * 2 : 0)); v.normalize(); a.setXYZ(i, inn[0] + v.x * e, inn[1] + v.y * e, inn[2] + v.z * e); b.setXYZ(i, v.x, v.y, v.z); } return this.add(g, color, x, y, z, rx, ry, rz);
+    const n = this.lo ? 2 : 6, g = new T.BoxGeometry(2, 2, 2, n, n, n), a = g.attributes.position, b = g.attributes.normal, H = [w / 2 - e, h / 2 - e, d / 2 - e], v = new T.Vector3(); for (let i = 0; i < a.count; i++) { const q = [a.getX(i), a.getY(i), a.getZ(i)], inn = q.map((c, k) => Math.abs(c) > .5 ? Math.sign(c) * H[k] : c * 2 * H[k]); v.set(...q.map(c => Math.abs(c) > .5 ? Math.sign(c) * (Math.abs(c) - .5) * 2 : 0)); v.normalize(); a.setXYZ(i, inn[0] + v.x * e, inn[1] + v.y * e, inn[2] + v.z * e); b.setXYZ(i, v.x, v.y, v.z); } return this.add(g, color, x, y, z, rx, ry, rz);
   }
   limb(r1, r2, L, color, x, y, z, rx, rz) { return this.turn([[.001, -L - r2 * .7], [r2 * .75, -L - r2 * .4], [r2, -L], [(r1 + r2) / 2 * 1.04, -L / 2], [r1, 0], [r1 * .75, r1 * .6], [.001, r1 * .9]], 1, 1, color, 0, 0, x, y, z); }
 }
@@ -37,9 +37,10 @@ const SOFT = airy(new T.MeshStandardMaterial({ vertexColors: true, roughness: .8
 // ---------- People ----------
 const TORSO = [[.17, -.06], [.225, -.02], [.215, .12], [.205, .24], [.222, .42], [.232, .53], [.222, .61], [.19, .68], [.125, .745], [.075, .79]];
 const grow = (d, a, b) => TORSO.filter(p => p[1] >= a && p[1] <= b).map(p => [p[0] + d, p[1]]), SX = 1.26, SZ = .86;
-function hat(k, id, coat, y) {
+function hat(k, id, coat, y, own) {
   const crown = (r, c) => k.turn([[r, -.03], [r * 1.02, .06], [r * .92, .15], [r * .62, .22], [.001, .25]], 1, 1.08, c, 0, 0, 0, y - .06, -.01);
-  if (id === 'cap') { k.as(10); crown(.232, '#b3282d'); k.add(new T.SphereGeometry(1, 14, 6, 0, 6.3, 0, 1.57).scale(.18, .035, .24), '#9c2227', 0, y - .07, .2, .14).as(0).egg(.02, .014, .02, '#9c2227', 0, y + .19, -.01); }
+  if (id === 'straw') { k.as(10); k.turn([[.226, -.03], [.224, .06], [.2, .14], [.13, .165], [.001, .17]], 1, 1.08, '#e6cf98', 0, 0, 0, y - .06, -.01).turn([[.23, 0], [.34, -.02], [.43, -.055], [.43, -.063], [.34, -.03], [.23, -.012]], .98, 1.05, '#dcc386', 0, 0, 0, y - .07, -.01).turn([[.23, 0], [.231, .045]], 1, 1.08, '#8a3f3a', 0, 0, 0, y - .07, -.01).as(0); }
+  else if (id === 'cap') { const c = own ? coat : '#b3282d', c2 = own ? C(coat).multiplyScalar(.85).getStyle() : '#9c2227'; k.as(10); crown(.232, c); k.add(new T.SphereGeometry(1, 14, 6, 0, 6.3, 0, 1.57).scale(.18, .035, .24), c2, 0, y - .07, .2, .14).as(0).egg(.02, .014, .02, c2, 0, y + .19, -.01); }
   else if (id === 'watch') { k.as(14); crown(.235, '#2b3f55'); k.turn([[.24, -.05], [.262, -.02], [.262, .05], [.236, .08]], 1, 1.08, '#3a546f', 0, 0, 0, y - .07, -.01).egg(.065, .06, .065, '#e9e2d2', 0, y + .22, -.01).as(0); }
   else if (id === 'skipper') k.as(10).turn([[.24, -.05], [.245, .03], [.33, .1], [.32, .145], [.001, .17]], 1, 1.08, '#f8f4ea', 0, 0, 0, y - .05, 0).as(0).turn([[.247, -.055], [.25, .03]], 1, 1.08, '#1d2a3a', 0, 0, 0, y - .05, 0).add(new T.SphereGeometry(1, 14, 6, 0, 6.3, 0, 1.57).scale(.17, .03, .17), '#14181b', 0, y - .11, .19, .3).egg(.045, .04, .015, '#f2c230', 0, y - .01, .275);
   else if (id === 'lobster') { const c = '#d8351f'; k.as(10); crown(.24, c); for (const s of [-1, 1]) { k.egg(.055, .2, .055, c, s * .24, y + .26, 0, 0, 0, -s * .5).egg(.14, .19, .1, c, s * .4, y + .5, 0, 0, 0, -s * .25).egg(.05, .15, .05, c, s * .33, y + .7, 0, 0, 0, s * .15).egg(.05, .13, .05, c, s * .5, y + .68, 0, 0, 0, -s * .35).as(0).egg(.05, .05, .05, '#fff', s * .09, y + .15, .17).egg(.025, .025, .025, '#111', s * .09, y + .15, .215).as(10); } for (let i = 0; i < 3; i++) k.egg(.14 - i * .03, .05, .1, c, 0, y - .04 - i * .05, -.26 - i * .1, -.4); k.as(0); }
@@ -57,17 +58,18 @@ function face(u, v, puff) { // u: -1 to 1 around from the back, v: 0 at the crow
 }
 const skull = (k, col, nu, nv, v0, v1, puff) => { const P = []; for (let i = 0; i <= nv; i++) { P.push([]); for (let j = 0; j <= nu; j++) P[i].push(face(j / nu * 2 - 1, lerp(v0, v1, i / nv), puff)); } P.loop = 1; return k.sheet(P, col, false); };
 function head(k, o) { // face forward is +z; origin at the base of the neck
-  const F = o.fine ? 1 : .6, n = v => Math.round(v * F), s = o.skin || '#e3ab8b', d = C(s).multiplyScalar(.86).getStyle(), hr = o.hair || '#6b4a30', y = .3, keep = k.m, brow = C(hr).multiplyScalar(.8).getStyle(), lip = C(s).lerp(C('#a04a40'), .5).getStyle(); k.m = (keep ? keep.clone() : new T.Matrix4()).multiply(new T.Matrix4().makeScale(.7, .72, .7)); k.as(11).limb(.092, .105, .14, s, 0, .11, -.015); skull(k, s, n(44), n(36), .001, .999);
+  const F = o.fine ? 1 : o.coarse ? .36 : .6, n = v => Math.round(v * F), s = o.skin || '#e3ab8b', d = C(s).multiplyScalar(.86).getStyle(), hr = o.hair || '#6b4a30', y = .3, keep = k.m, brow = C(hr).multiplyScalar(.8).getStyle(), lip = C(s).lerp(C('#a04a40'), .5).getStyle(); k.m = (keep ? keep.clone() : new T.Matrix4()).multiply(new T.Matrix4().makeScale(.7, .72, .7)); k.as(11).limb(.092, .105, .14, s, 0, .11, -.015); skull(k, s, n(44), n(36), .001, .999);
   for (const e of [-1, 1]) { const E = [e * .07, y + .029, .168], ball = (q, c, ...p) => k.add(new T.SphereGeometry(1, n(12), n(8)).scale(...q), c, ...p); // ears, eyes with lids, brows
     k.loft([[e * .178, y + .045, -.03, .012, .008], [e * .196, y + .035, -.034, .016, .024], [e * .196, y - .005, -.026, .013, .026], [e * .182, y - .045, -.01, .012, .012]], d, 8);
     k.as(0); ball([.0265, .0265, .0265], '#e9e3d8', ...E); ball([.0125, .0125, .005], o.eyes || '#4a6a74', E[0] - e * .002, E[1] - .001, E[2] + .0245); ball([.0058, .0058, .003], '#0c0f10', E[0] - e * .002, E[1] - .001, E[2] + .0282); if (o.fine) ball([.0022, .0022, .001], '#fff', E[0] + .004, E[1] + .004, E[2] + .031); k.as(11);
     k.add(new T.SphereGeometry(.0295, n(14), n(6), 0, 6.2832, 0, 1.32), d, ...E, .12).add(new T.SphereGeometry(.029, n(14), n(5), 0, 6.2832, 0, 1.12), s, ...E, Math.PI - .02);
-    k.as(14); for (let i = 0; i < 5; i++) ball([.013, .0065, .008], brow, e * (.036 + i * .0165), y + .068 + Math.sin(i / 4 * 2.6) * .011, .204 - i * i * .0021, 0, e * i * .16, e * (.5 - i * .24)); k.as(11); }
+    k.as(14); if (o.coarse) k.box(.075, .014, .012, brow, e * .07, y + .072, .197, 0, 0, -e * .1); else for (let i = 0; i < 5; i++) ball([.013, .0065, .008], brow, e * (.036 + i * .0165), y + .068 + Math.sin(i / 4 * 2.6) * .011, .204 - i * i * .0021, 0, e * i * .16, e * (.5 - i * .24)); k.as(11); }
   k.as(0).loft([[-.045, y - .114, .182, .003], [-.022, y - .1135, .199, .005], [0, y - .115, .204, .0055], [.022, y - .1135, .199, .005], [.045, y - .114, .182, .003]], lip, 6);
   k.as(14); if (o.beard) skull(k, hr, n(44), n(22), .52, .985, (x, y, z, ax) => { const cheek = -.05 + .062 * smooth(.09, .165, ax), m = smooth(cheek + .012, cheek - .03, y) * smooth(-.06, .0, z), mouth = smooth(.052, .034, ax) * bell(y, -.115, .015), lipT = smooth(.066, .05, ax) * bell(y, -.088, .013), nose = smooth(.034, .024, ax) * smooth(-.082, -.074, y); return -.012 + m * (.03 + .018 * smooth(-.1, -.2, y) + .006 * Math.sin(x * 160 + y * 50) * Math.sin(y * 130)) * (1 - mouth) * (1 - nose) + .014 * lipT * (1 - nose); });
   if (o.hat === 'hair') skull(k, hr, n(36), n(18), .001, .62, (x, y, z, ax) => { const line = z > 0 ? .1 + .02 * Math.sin(x * 22) - smooth(.12, .17, ax) * .11 : -.1; return -.012 + smooth(line - .012, line + .03, y) * (.036 + .007 * Math.sin(x * 90 + z * 60 + y * 30)); });
   else skull(k, hr, n(28), n(12), .3, .72, (x, y, z, ax) => -.012 + smooth(.07, .0, z) * smooth(-.15, -.09, y) * .024);
-  if (o.long) { k.egg(.17, .24, .09, hr, 0, y - .12, -.13); for (const e of [-1, 1]) k.egg(.04, .17, .08, hr, e * .175, y - .07, -.04); } k.as(0); hat(k, o.hat, o.coat, y + (o.hat === 'souwester' ? .188 : .165)); k.m = keep;
+  if (o.shades) { k.as(0); for (const e of [-1, 1]) k.egg(.043, .032, .012, '#16191c', e * .066, y + .026, .2, 0, e * .3); k.box(.05, .008, .008, '#16191c', 0, y + .034, .213); for (const e of [-1, 1]) k.box(.006, .008, .2, '#16191c', e * .183, y + .034, .1); }
+  if (o.long) { k.egg(.17, .24, .09, hr, 0, y - .12, -.13); for (const e of [-1, 1]) k.egg(.04, .17, .08, hr, e * .175, y - .07, -.04); } k.as(0); hat(k, o.hat, o.hatc || o.coat, y + (o.hat === 'souwester' ? .188 : .165), !!o.hatc); k.m = keep;
 }
 function torso(k, o) { // origin at the hips
   const c = o.coat, dk = C(c).multiplyScalar(.72).getStyle(), F = o.oil ? 13 : 10; k.as(F).turn(TORSO, SX, SZ, c).turn([[.2, -.13], [.262, -.12], [.235, .06]], SX, SZ, c).turn([[.1, .715], [.118, .745], [.112, .79], [.09, .785]], 1.12, 1.02, dk); for (const s of [-1, 1]) k.egg(.085, .075, .09, c, s * .222, .615, 0, 0, 0, -s * .5);
@@ -95,6 +97,45 @@ function stride(o, spd, dt, cheer, time) {
   o.t += dt * spd * 1.45; const k = Math.min(1, spd / 3), s = Math.sin(o.t), c = Math.cos(o.t), id = time * 1.7 + (o.seed || 0);
   [1, -1].forEach((e, i) => { o.legs[i].rotation.x = (-s * e * .52 - .06) * k; o.low[i].rotation.x = (.14 + .85 * Math.max(0, c * e) ** 1.4) * k; if (cheer) { o.arms[i].rotation.x = -2.75 + Math.sin(time * 15) * .25 * e; o.fore[i].rotation.x = -.25; } else { o.arms[i].rotation.x = s * e * .55 * k - .03 + Math.sin(id) * .02 * (1 - k); o.fore[i].rotation.x = -.22 - (.3 + .22 * Math.max(0, -s * e)) * k; } });
   o.body.position.y = HIP - .025 * k + Math.abs(c) * .045 * k + (cheer ? Math.abs(Math.sin(time * 7.5)) * .06 : 0); o.body.rotation.set(Math.min(.13, spd * .015), s * .1 * k, c * .03 * k + Math.sin(id * .6) * .014 * (1 - k)); o.head.rotation.set(Math.sin(id * .5) * .04 - .05 * k, -s * .08 * k + Math.sin(id * .37) * .38 * (1 - k), 0); o.body.scale.y = 1 + Math.sin(id * 1.2) * .004;
+}
+// ---------- A crowd: every tourist drawn from one shared set of parts, tinted per person, so a hundred cost about as many draws as three townspeople ----------
+const WHO = [ // heads. skin also colors the arms and legs
+  { hat: 'straw', hair: '#6b4a30', skin: '#e3ab8b', long: 1 }, { hat: 'cap', hatc: '#2f5f86', hair: '#4a3328', skin: '#e8b596', shades: 1 }, { hat: 'hair', hair: '#d9b36a', skin: '#efbfa0', long: 1 }, { hat: 'lobster', hair: '#6b4a30', skin: '#e6b090' },
+  { hat: 'hair', hair: '#1f1c1b', skin: '#8a5a3c' }, { hat: 'straw', hair: '#d8d2c6', skin: '#e9b89c', shades: 1 }, { hat: 'hair', hair: '#22201f', skin: '#d9a87e', long: 1 }, { hat: 'cap', hatc: '#f1ece0', hair: '#b9b2a6', skin: '#e3a486', beard: 1 },
+  { hat: 'hair', hair: '#2a1d18', skin: '#5f3d2a', long: 1, shades: 1 }, { hat: 'cap', hatc: '#3f7a4c', hair: '#22201f', skin: '#b07a52' }, { hat: 'hair', hair: '#8a3f22', skin: '#f0c4a8' }, { hat: 'straw', hair: '#22201f', skin: '#a9714b', long: 1 } ];
+const SHIRTS = ['#e8604c', '#f2ede0', '#3d8fb0', '#f0b93a', '#6fae7a', '#d97ba0', '#2f4f73', '#f4f1e8', '#8a6cc0', '#e98f3f', '#58b3b0', '#c23a3a'], SHORTS = ['#c9b38c', '#51677a', '#e3dccb', '#3a4654', '#8b9a72', '#a8876a'];
+function throng(max) {
+  const mat = airy(new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: T.DoubleSide })), all = [], P = {}, W3 = '#ffffff', col = {}, tint = h => col[h] || (col[h] = C(h).clone());
+  const add = (id, n, f) => { const k = new Soft(); k.lo = 9; f(k); const m = new T.InstancedMesh(k.geo(), mat, n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.count = 0; m.frustumCulled = false; m.castShadow = /head|shirt|skirt|short|shin/.test(id); m.receiveShadow = true; m.visible = false; all.push(m); P[id] = m; };
+  WHO.forEach((o, i) => add('head' + i, max, k => head(k, { ...o, coarse: true })));
+  add('shirt', max, k => { k.as(10).turn(TORSO, SX, SZ, W3).turn([[.215, -.15], [.25, -.13], [.236, .06]], SX, SZ, W3).turn([[.1, .715], [.118, .745], [.108, .775]], 1.12, 1.02, '#d8d8d8'); for (const s of [-1, 1]) k.egg(.085, .075, .09, W3, s * .222, .615, 0, 0, 0, -s * .5); });
+  add('skirt', max, k => k.as(10).turn([[.225, .02], [.27, -.12], [.31, -.28], [.35, -.45]], SX * .9, SZ * 1.05, W3));
+  add('sleeve', max * 2, k => k.as(10).limb(.094, .086, .2, W3, 0, 0, 0)); add('arm', max * 2, k => k.as(11).limb(.058, .054, .34, W3, 0, 0, 0));
+  add('fore', max * 2, k => { k.as(11).limb(.055, .04, .25, W3, 0, 0, 0).egg(.032, .075, .046, W3, 0, -.345, .004); });
+  add('short', max * 2, k => k.as(10).turn([[.001, .1], [.1, .07], [.128, 0], [.122, -.2], [.128, -.36], [.1, -.35]], 1, 1, W3)); add('shin', max * 2, k => k.as(11).limb(.075, .068, .1, W3, 0, .06, 0).limb(.074, .046, .3, W3, 0, -.04, 0)); add('leg', max * 2, k => k.as(11).limb(.105, .078, .36, W3, 0, 0, 0));
+  add('shoe', max * 2, k => k.as(10).turn([[.05, -.33], [.058, -.35], [.06, -.39]], 1, 1, '#f2efe6').as(0).egg(.07, .055, .145, W3, 0, -.38, .05).egg(.075, .026, .155, '#f4f1ea', 0, -.415, .05));
+  add('pack', max, k => { k.as(10).pill(.34, .42, .18, .07, W3, 0, .4, -.27).pill(.24, .2, .08, .03, '#d0d0d0', 0, .32, -.38); for (const s of [-1, 1]) k.turn(grow(.02, .3, .72), SX, SZ, '#8d8d8d', s * .45 - .08, .16); });
+  add('phone', max, k => k.as(0).pill(.085, .17, .016, .007, '#1d2226', 0, 0, 0).box(.07, .14, .004, '#8fb7c9', 0, 0, -.01)); add('cone', max, k => { k.as(0).add(new T.ConeGeometry(.04, .13, 8), '#c98f4a', 0, -.05, 0, Math.PI).egg(.052, .05, .052, '#f6d9dc', 0, .04, 0).egg(.042, .04, .042, '#6b63a8', 0, .1, 0); });
+  // one skeleton, posed for each of them in turn
+  const O = (x, y, z, to) => { const o = new T.Object3D(); o.position.set(x, y, z); if (to) to.add(o); return o; }, g = O(0, 0, 0), body = O(0, HIP, 0, g), hd = O(0, .775, 0, body), arms = [-1, 1].map(s => O(s * .25, SH - .078, 0, body)), fore = arms.map(a => O(0, -.34, 0, a)), legs = [-1, 1].map(s => O(s * .125, HIP, 0, g)), low = legs.map(l => O(0, -.41, 0, l)), hand = O(.01, -.4, .02, fore[1]), rig = { g, body, head: hd, arms, fore, legs, low, t: 0 }, pick = [];
+  const put = (id, o, c) => { const m = P[id], i = m.count++; m.setMatrixAt(i, o.matrixWorld); if (c) m.setColorAt(i, tint(c)); };
+  function draw(list, cam, time, dt, cap, still) {
+    for (const m of all) m.count = 0; pick.length = 0; const c = cam.position, F = sp.set(0, 0, -1).transformDirection(cam.matrixWorld);
+    for (const p of list) { const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z); if (d > 95 || d < (still ? 7 : 1.1)) continue; if (x * F.x + z * F.z < -9) continue; p.far = d; pick.push(p); } // behind you, only the ones near enough to throw a shadow
+    if (pick.length > cap) { pick.sort((a, b) => a.far - b.far); pick.length = cap; }
+    for (const p of pick) {
+      const w = WHO[p.look], v = still ? 0 : p.v, s = p.size; rig.t = p.t; rig.seed = p.seed; stride(rig, v, dt, false, time); p.t = rig.t; g.position.set(p.x, p.y, p.z); g.rotation.y = p.a; g.scale.setScalar(1.06 * s); hd.scale.setScalar(p.kid ? 1.22 : 1); arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * .13; a.rotation.y = 0; }); hand.rotation.set(0, 0, 0);
+      const snap = p.snap > 0 || p.hold === 'phone' && !(p.talk > 0) && v < .2, cone = !snap && p.hold === 'cone', A = arms, E = fore;
+      if (snap) { A[0].rotation.x = A[1].rotation.x = -1.02; E[0].rotation.x = E[1].rotation.x = -1.12; A[0].rotation.y = .42; A[1].rotation.y = -.42; A[0].rotation.z = A[1].rotation.z = 0; hd.rotation.x = .06; hd.rotation.y *= .2; hand.rotation.x = 2.14; }
+      else if (cone) { const lick = Math.max(0, Math.sin(time * .9 + p.seed)) ** 6; A[1].rotation.x = -.5 - lick * .3; E[1].rotation.x = -1.7 - lick * .3; A[1].rotation.z = .02; hand.rotation.x = 2.2 + lick * .6 - .15; hd.rotation.x += lick * .15; }
+      else if (p.talk > 0 && v < .2) { A[1].rotation.x = -.7 + Math.sin(time * 5) * .2; E[1].rotation.x = -.9 + Math.sin(time * 7) * .3; }
+      g.updateMatrixWorld(true); const coat = SHIRTS[p.shirt], sk = w.long && p.skirt; put('head' + p.look, hd); put('shirt', body, coat); if (sk) put('skirt', body, coat); if (p.pack) put('pack', body, SHIRTS[(p.shirt + 6) % 12]);
+      for (let i = 0; i < 2; i++) { put('sleeve', arms[i], coat); put('arm', arms[i], w.skin); put('fore', fore[i], w.skin); put(sk ? 'leg' : 'short', legs[i], sk ? w.skin : SHORTS[p.legs]); put('shin', low[i], w.skin); put('shoe', low[i], p.shirt % 3 ? '#f1ede3' : SHIRTS[(p.shirt + 3) % 12]); }
+      if (snap) put('phone', hand); else if (cone) put('cone', hand);
+    }
+    for (const m of all) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+  }
+  return { all, draw, hide() { for (const m of all) m.visible = false; } };
 }
 // Put a hand on a point in the world: shoulder and elbow work out the rest. i: 0 or 1, w: how much (0 leaves the arm as it was)
 const UP = .34, FO = .37, rq = new T.Quaternion(), rA = new T.Vector3(), rB = new T.Vector3(), rC = new T.Vector3(), rM = new T.Matrix4(), rN = new T.Matrix4();
@@ -347,5 +388,5 @@ function draw(R, scene, cam, o) { // o: ao, sun haze strength, bloom threshold a
   const bl = (src, a, b2, w, h) => { const q = px.blur.uniforms; q.tC.value = src.texture; q.uE.value.set(1 / w, 0); go(px.blur, b2); q.tC.value = b2.texture; q.uE.value.set(0, 1 / h); go(px.blur, a); }; bl(t.q1, t.q1, t.q2, t.q1.width, t.q1.height); bl(t.q1, t.s1, t.s2, t.s1.width, t.s1.height); bl(t.s1, t.s1, t.s2, t.s1.width * .6, t.s1.height * .6);
   u.tC.value = t.main.texture; u.tA.value = t.b.texture; u.tB.value = t.q1.texture; u.tW.value = t.s1.texture; u.tR.value = t.r.texture; u.uB.value = o.glow; u.uAO.value = o.ao ? 1 : 0; go(px.last, null); R.shadowMap.autoUpdate = sh;
 }
-return { wood, snag, pineFar, groom, YARD, Soft, SOFT, figure, pose, stride, kneel, reach, dog, gait, gull, land, forest, focus, near, spruceFar, broadFar, rock, turfMap, grass, mow, lawn, garden, get wild() { return wild; }, picture, size, draw, mirror };
+return { wood, snag, pineFar, groom, YARD, Soft, SOFT, figure, pose, stride, throng, kneel, reach, dog, gait, gull, land, forest, focus, near, spruceFar, broadFar, rock, turfMap, grass, mow, lawn, garden, get wild() { return wild; }, picture, size, draw, mirror };
 };

@@ -1,5 +1,12 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-27 — Tourists
+
+### New Features
+- Bar Harbor is busy: about 130 visitors on a fine day and 190 with a cruise ship in, strolling Main Street, taking pictures, eating ice cream and lining up for lobster rolls. Fewer early, late and in a gale
+- A few tourists in every other town, and a couple of lost ones on Matinicus
+- Tourists stop you to ask things (55 questions, some only in one town), and you answer. Three answers in a day earn a point of reputation
+
 ## 2026-12-26 — A younger captain, and Chowder's eyes
 
 ### Changes
