@@ -1,5 +1,10 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-28 — Feet on the street
+
+### Bug Fixes
+- Everybody walked on the ground under the paving, so boots, paws and tourists sank into the road, up to the waist on Stonington's steep streets. They now stand on the street and sidewalk itself, in all five towns
+
 ## 2026-12-28 — Easier to go ashore
 
 ### Changes

@@ -48,6 +48,7 @@ You start a 7-day (or 30-day) summer in Stonington with $1,500, a skiff and ten 
 - `node tests/towns.js [town]` after changing `harbors.js`, `shores.js` or anything ashore outside Stonington
 - `node tests/favors.js [town]` after changing `favors.js`, streets or anything you can bump into ashore
 - `node tests/explore.js [folder]` after touching the title buttons, the menu, the dock buttons or the autopilot: every way ashore works
+- `node tests/feet.js` after touching streets, the ground or who walks on it: nobody sinks into the road
 - `node tests/thumb.js` after touching the thumb circle, boat handling or walking: an imperfect hand steers straight, turns, backs up and reaches a mark
 - `node tests/docks.js` after moving a dock or the shoreline: every dock joins the land and can be walked onto
 - `node tests/crowd.js` after changing `crowd.js`, streets or anything the tourists stand near

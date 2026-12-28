@@ -7,9 +7,15 @@ let api, S, me = null, people = [], dog, lost = [], reach = null, here = null, s
 const HOME = { x: 47, z: -84, a: Math.PI }; let START = HOME, town = 'stonington', kept = {}; // kept: people and paths of each harbor you've walked
 
 // ---------- Where you can walk ----------
+// Streets are laid on top of the ground, and on a hill the low side stands well proud of it. Feet go on the paving
+const CELL = 4; function paving(x, z) {
+  const s = W.shore; if (!s.tiles) { s.tiles = new Map(); for (const [a, b, c, d] of s.paved) for (const t of [[a, b, c], [a, c, d]]) { const X = t.map(p => p[0]), Z = t.map(p => p[2]); for (let i = Math.floor(Math.min(...X) / CELL); i <= Math.floor(Math.max(...X) / CELL); i++) for (let j = Math.floor(Math.min(...Z) / CELL); j <= Math.floor(Math.max(...Z) / CELL); j++) { const k = i * 1000 + j; s.tiles.has(k) ? s.tiles.get(k).push(t) : s.tiles.set(k, [t]); } } }
+  let top = -99; for (const [a, b, c] of s.tiles.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)) || []) { const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(d) < 1e-6) continue; const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d; if (u > -.001 && v > -.001 && u + v < 1.001) top = Math.max(top, a[1] * u + b[1] * v + c[1] * (1 - u - v)); }
+  return top;
+}
 function ground(x, z, y) {
   for (const d of W.shore.decks) { const a = x - d.x, b = z - d.z; if (Math.abs(a * d.c - b * d.s) < d.w && Math.abs(a * d.s + b * d.c) < d.d && (y === undefined || d.y - y < 2)) return d.y; } // a high enough step that you can't end up underneath
-  const h = G.height(x, z); return h > .7 && (y === undefined || h - y < 1.75) ? h : null;
+  const h = G.height(x, z); return h > .7 && (y === undefined || h - y < 1.75) ? Math.max(h, paving(x, z)) : null;
 }
 const blocked = (x, z, r) => [W.shore.solids, W.shore.wharf].some(L => L.some(q => { const a = x - q.x, b = z - q.z; return Math.abs(a) < q.r && Math.abs(b) < q.r && Math.abs(a * q.c - b * q.s) < q.w + r && Math.abs(a * q.s + b * q.c) < q.d + r; }));
 const within = (x, z) => { if (town === 'stonington') return x >= -115 && x <= 205 && z >= -255 && z <= -60; if (G.street(town, x, z) < 27) return true; const [a, b] = G.inland(G.PORTS[town], x, z); return Math.abs(a) < 45 && b > -20 && b < 40 || town === 'rockland' && a > 30 && a < 118 && b > 100 && b < 150; }; // the streets, the wharf, and out along the breakwater
@@ -112,7 +118,7 @@ let strolls = []; function populate() {
 
 // ---------- Adventures: favors.js ----------
 const fav = window.Favors.start({ now: () => ({ S, me, dog, people, town, start: START }), ground, blocked, canReach, closest, talk: (p, t) => talk(p, t), places: () => W.shore.places, toast: (...a) => api.toast(...a), banner: (...a) => api.banner(...a), save: () => api.save(), track: (...a) => api.track(...a), heel: () => { trail = []; }, quiet: () => { say = null; $('say').hidden = true; }, button: (d, t) => btn(d, t) }); let note = '';
-const crowd = window.Crowd.start({ now: () => ({ S, me, town, start: START, places: W.shore.places, walks: W.shore.walks || strolls, quiet: !!fav.job || me.pet > 0 || !!say && say.p !== crowd.asking }), canReach, level: (x, z) => survey().get(Math.round(x) * 1000 + Math.round(z)), talk: (p, t) => talk(p, t), toast: (...a) => api.toast(...a), save: () => api.save(), track: (...a) => api.track(...a) }); // the tourists: crowd.js
+const crowd = window.Crowd.start({ now: () => ({ S, me, town, start: START, places: W.shore.places, walks: W.shore.walks || strolls, quiet: !!fav.job || me.pet > 0 || !!say && say.p !== crowd.asking }), canReach, level: (x, z) => { const v = survey().get(Math.round(x) * 1000 + Math.round(z)), g = v === undefined ? null : ground(x, z, v); return g === null ? v : g; }, talk: (p, t) => talk(p, t), toast: (...a) => api.toast(...a), save: () => api.save(), track: (...a) => api.track(...a) }); // the tourists: crowd.js
 
 // ---------- Walking ----------
 function enter(state, id) { S = G.ashore(state); arrive(id); me = { x: START.x, z: START.z, y: 2.97, a: START.a, yaw: START.a, v: 0, cheer: 0 }; here = null; W.cam.yaw = 0; W.cam.pitch = 0; for (const q of lost) q.got = S.found.includes(q.i); watching = null; heel(); fav.arrive(); crowd.arrive(); }
