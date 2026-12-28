@@ -47,6 +47,7 @@ You start a 7-day (or 30-day) summer in Stonington with $1,500, a skiff and ten 
 - `node tests/ashore.js` after changing the town, the shops or anything in `makeStonington`. It fails if a place can't be reached on foot
 - `node tests/towns.js [town]` after changing `harbors.js`, `shores.js` or anything ashore outside Stonington
 - `node tests/favors.js [town]` after changing `favors.js`, streets or anything you can bump into ashore
+- `node tests/thumb.js` after touching the thumb circle, boat handling or walking: an imperfect hand steers straight, turns, backs up and reaches a mark
 - `node tests/docks.js` after moving a dock or the shoreline: every dock joins the land and can be walked onto
 - `node tests/crowd.js` after changing `crowd.js`, streets or anything the tourists stand near
 - `node tests/courses.js` after changing `path`, the seabed, harbors or anything at anchor. The autopilot sails from every harbor to every other one

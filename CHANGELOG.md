@@ -1,5 +1,18 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-28 — Easier steering
+
+### Changes
+- The thumb circle is calmer: a dead spot in the middle, a clear "straight ahead," no jitter, and the circle follows a thumb that slides away. A small slip off center used to swing the boat 50 degrees in four seconds; now it's under 10
+- A thumb held low makes a hard turn. The boat backs up only when you pull straight down
+- The boat eases off the throttle to come round tight
+- Ashore, the view comes round half as fast, so holding a side doesn't walk you in circles
+- Boat names are painted up on the bow, along the curve of the hull
+
+### Bug Fixes
+- In a gale the hull's mirror image looked like something red under the waves. Reflections now break up as the sea builds
+- White water no longer hangs in the air under a bow that's lifted off a wave
+
 ## 2026-12-28 — The mail boat landing
 
 ### Bug Fixes

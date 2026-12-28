@@ -124,7 +124,7 @@ function watch(state) {
 }
 function step(dt, right, fwd, steady) {
   const m = Math.hypot(right, fwd), top = 9.4 * (G.perk(S, 'coffee') ? 1.12 : 1); let want = 0;
-  if (m > .15) { me.pet = 0; const a = Math.atan2(Math.sin(me.yaw) * fwd - Math.cos(me.yaw) * right, Math.cos(me.yaw) * fwd + Math.sin(me.yaw) * right); want = top * Math.min(1, m); me.a += wrap(a - me.a) * (1 - Math.exp(-dt * 12)); const da = wrap(a - me.yaw); if (!steady && Math.abs(da) < 2.5) me.yaw += clamp(da, -1, 1) * dt * 1.7; }
+  if (m > .15) { me.pet = 0; const a = Math.atan2(Math.sin(me.yaw) * fwd - Math.cos(me.yaw) * right, Math.cos(me.yaw) * fwd + Math.sin(me.yaw) * right); want = top * Math.min(1, m); me.a += wrap(a - me.a) * (1 - Math.exp(-dt * 12)); const da = wrap(a - me.yaw); if (!steady && Math.abs(da) < 2.5) me.yaw += clamp(da, -1, 1) * dt * .85 * Math.min(1, m); } // the view comes round slowly, so holding a side doesn't spin you in circles
   if (me.pet > 0) { me.pet -= dt; if (me.pet <= 0) trail = []; else if (!steady) me.yaw += wrap(me.a + 1.15 - me.yaw) * (1 - Math.exp(-dt * 3)); } // swing round to see it
   let bump = false; hit = Math.max(0, hit - dt); me.v = lerp(me.v, want, 1 - Math.exp(-dt * 9)); me.cheer = Math.max(0, me.cheer - dt);
   if (me.v > .05) { const X = me.x, Z = me.z;
