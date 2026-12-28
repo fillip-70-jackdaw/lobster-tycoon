@@ -1,5 +1,10 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-28 — The mail boat landing
+
+### Bug Fixes
+- The Isle au Haut mail boat's dock in Stonington stood out in the water on its own. It now runs back to the ledge, with a granite landing, and you can walk out to the boat
+
 ## 2026-12-27 — Tourists
 
 ### New Features
