@@ -1,5 +1,13 @@
 # Lobster Tycoon Development Log
 
+## 2026-12-28 — Easier to go ashore
+
+### Changes
+- "Explore the towns" on the title screen puts you straight on the street in Stonington, with the season still ahead of you. With a saved season it picks that up and takes you to the nearest town
+- A gold "Go ashore" button appears at every town dock, next to "Tie up"
+- "Go ashore" in the menu works anywhere: out in the bay the autopilot takes you in to the nearest town and you step off
+- "Go ashore" on the harbor screen is gold too
+
 ## 2026-12-28 — Easier steering
 
 ### Changes
